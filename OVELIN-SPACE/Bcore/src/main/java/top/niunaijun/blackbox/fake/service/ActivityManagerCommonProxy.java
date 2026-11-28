@@ -76,6 +76,8 @@ public class ActivityManagerCommonProxy {
             // Photo/video pickers open the host's shared gallery (one gallery for all clones).
             Intent galleryPick = top.niunaijun.blackbox.media.MediaPickerRedirect.redirect(intent);
             if (galleryPick != null) {
+                top.niunaijun.blackbox.app.GuestTrace.log("picker", "photo/video picker " + intent.getAction()
+                        + " type=" + intent.getType() + " -> shared gallery");
                 replaceIntentArg(args, intent, galleryPick);
                 return method.invoke(who, args);
             }

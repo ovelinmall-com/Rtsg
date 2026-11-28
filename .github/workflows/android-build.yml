@@ -1,13 +1,9 @@
-name: OVELIN SPACE Gallery APK
+name: Build Iskander 64 APK
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'OVELIN-SPACE/**'
-      - '.github/workflows/android-build.yml'
   workflow_dispatch:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -15,13 +11,12 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -31,8 +26,7 @@ jobs:
         with:
           packages: 'platform-tools'
 
-      - name: Install Android SDK packages
-        shell: bash
+      - name: Install Android SDK and NDK
         run: |
           set +o pipefail
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
@@ -50,30 +44,23 @@ jobs:
 
       - name: Build APK
         working-directory: OVELIN-SPACE
-        run: |
-          gradle assembleDebug --stacktrace
+        run: gradle assembleDebug --stacktrace
 
-      - name: Find APK
+      - name: Locate APK
         id: apk
-        shell: bash
         run: |
-          APK="$(find OVELIN-SPACE -type f \
-            -path '*/build/outputs/apk/*/*.apk' \
-            | head -n 1)"
-
+          APK="$(find OVELIN-SPACE -type f -path '*/build/outputs/apk/*/*.apk' | head -n 1)"
           if [ -z "$APK" ]; then
-            echo "No APK file was generated."
+            echo "APK not found"
             exit 1
           fi
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+          echo "Found: $APK"
 
-          mkdir -p "$RUNNER_TEMP/ovelin-apk"
-          cp "$APK" "$RUNNER_TEMP/ovelin-apk/OVELIN-SPACE-GALLERY.apk"
-          echo "APK_PATH=$RUNNER_TEMP/ovelin-apk/OVELIN-SPACE-GALLERY.apk" >> "$GITHUB_ENV"
-
-      - name: Upload APK artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: OVELIN-GALLERY-APK
-          path: ${{ env.APK_PATH }}
+          name: ISKANDER-64-APK
+          path: ${{ steps.apk.outputs.path }}
           if-no-files-found: error
           retention-days: 30

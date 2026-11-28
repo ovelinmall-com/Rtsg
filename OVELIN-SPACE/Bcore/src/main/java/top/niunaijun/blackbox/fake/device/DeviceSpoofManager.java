@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.text.TextUtils;
 
+import java.security.SecureRandom;
 import java.util.Locale;
 
 import top.niunaijun.blackbox.BlackBoxCore;
@@ -89,7 +90,58 @@ public final class DeviceSpoofManager {
                 .commit();
     }
 
+    // ---- Per-clone random identity: generated once at clone creation, stored under that user ----
+    private static final SecureRandom RANDOM = new SecureRandom();
+    private static final char[] HEX = "0123456789abcdef".toCharArray();
+    private static final char[] SERIAL_CHARS = "0123456789ABCDEFGHJKLMNPQRSTUVWXYZ".toCharArray();
+    private static final String[] BUILD_PREFIXES = {"SP1A", "SQ3A", "TP1A", "TQ3A", "UP1A", "UQ1A", "AP3A", "AP4A", "BP1A"};
+
+    public static DeviceSpoofProfile saveRandomProfile(int userId, String manufacturer, String model) {
+        DeviceSpoofProfile base = TextUtils.isEmpty(model) && TextUtils.isEmpty(manufacturer)
+                ? getDefaultProfile(userId)
+                : buildCustomProfile(userId, manufacturer, model, null);
+        DeviceSpoofProfile profile = new DeviceSpoofProfile(
+                base.manufacturer, base.brand, base.model, base.device, base.product,
+                randomFingerprint(base.brand, base.product, base.device),
+                randomString(SERIAL_CHARS, 10 + RANDOM.nextInt(3)),
+                randomString(HEX, 16));
+        prefs().edit()
+                .putString(KEY_MANUFACTURER + userId, profile.manufacturer)
+                .putString(KEY_BRAND + userId, profile.brand)
+                .putString(KEY_MODEL + userId, profile.model)
+                .putString(KEY_DEVICE + userId, profile.device)
+                .putString(KEY_PRODUCT + userId, profile.product)
+                .putString(KEY_FINGERPRINT + userId, profile.fingerprint)
+                .putString(KEY_SERIAL + userId, profile.serial)
+                .putString(KEY_ANDROID_ID + userId, profile.androidId)
+                .commit();
+        DeviceSpoofIds.generate(userId, profile);
+        Slog.d(TAG, "Generated random identity for user " + userId);
+        return profile;
+    }
+
+    private static String randomString(char[] alphabet, int length) {
+        char[] out = new char[length];
+        for (int i = 0; i < length; i++) {
+            out[i] = alphabet[RANDOM.nextInt(alphabet.length)];
+        }
+        return new String(out);
+    }
+
+    private static String randomFingerprint(String brand, String product, String device) {
+        String release = android.os.Build.VERSION.RELEASE;
+        if (TextUtils.isEmpty(release)) {
+            release = "13";
+        }
+        String buildId = String.format(Locale.US, "%s.%02d%02d%02d.%03d",
+                BUILD_PREFIXES[RANDOM.nextInt(BUILD_PREFIXES.length)],
+                22 + RANDOM.nextInt(4), 1 + RANDOM.nextInt(12), 1 + RANDOM.nextInt(28), 1 + RANDOM.nextInt(60));
+        String incremental = String.valueOf(1000000L + (long) (RANDOM.nextDouble() * 8999999L));
+        return brand + "/" + product + "/" + device + ":" + release + "/" + buildId + "/" + incremental + ":user/release-keys";
+    }
+
     public static void resetToDefaults(int userId) {
+        DeviceSpoofIds.clear(userId);
         prefs().edit()
                 .remove(KEY_MANUFACTURER + userId)
                 .remove(KEY_BRAND + userId)
@@ -119,6 +171,7 @@ public final class DeviceSpoofManager {
             }
             DeviceSpoofProfile profile = getProfile(userId);
             DeviceBuildSpoofer.apply(profile);
+            DeviceBuildSpoofer.applyExtras(DeviceSpoofIds.get(userId));
             NativeCore.setDeviceSpoof(
                     profile.manufacturer,
                     profile.brand,

@@ -8,7 +8,6 @@ import com.ovelin.space.data.WorkspaceDao
 import java.io.File
 import java.util.UUID
 import java.util.zip.ZipFile
-import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -82,9 +81,8 @@ class BlackBoxEngine(
                         for (pkg in GMS_PACKAGES) ensureNativeLibsForHostPackage(pkg)
                     }
                 }
-                if (identity != null) {
-                    DeviceSpoofManager.saveUserProfile(userId, identity.manufacturer, identity.model, randomAndroidId())
-                }
+                // Every clone gets its own random identity, generated once here.
+                DeviceSpoofManager.saveRandomProfile(userId, identity?.manufacturer, identity?.model)
                 dao.upsertInstance(
                     VirtualInstanceEntity(
                         id = UUID.randomUUID().toString(),
@@ -178,6 +176,14 @@ class BlackBoxEngine(
         line("Device", "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
         line("ABIs", android.os.Build.SUPPORTED_ABIS.joinToString())
         line("Host targetSdk", context.applicationInfo.targetSdkVersion.toString())
+        if (context.applicationInfo.targetSdkVersion >= 31) {
+            line(
+                "WARNING",
+                "this APK targets API ${context.applicationInfo.targetSdkVersion}, but the engine needs 28 " +
+                    "(app/build.gradle.kts). Cloned apps that target lower will crash, e.g. the PendingIntent " +
+                    "FLAG_IMMUTABLE error. Rebuild with targetSdk = 28.",
+            )
+        }
         line(
             "Page size",
             runCatching { android.system.Os.sysconf(android.system.OsConstants._SC_PAGE_SIZE).toString() }
@@ -218,6 +224,12 @@ class BlackBoxEngine(
         }.getOrElse { emptyList() }
         out.append(if (extraction.isEmpty()) "(nothing logged)\n" else extraction.joinToString("\n") + "\n")
 
+        out.append("\n--- Cloned-app trace (newest last; CRASH / STALL / activity steps) ---\n")
+        out.append(runCatching { top.niunaijun.blackbox.app.GuestTrace.tail(250) }.getOrElse { "(trace unavailable: ${it.message})" })
+
+        out.append("\n--- Why processes exited (Android's own record) ---\n")
+        out.append(exitReasonsReport())
+
         out.append("\n--- Recent engine errors ---\n")
         val errors = runCatching {
             val process = Runtime.getRuntime().exec(arrayOf("logcat", "-d", "-t", "1500", "-v", "threadtime"))
@@ -230,6 +242,29 @@ class BlackBoxEngine(
         }.getOrElse { listOf("logcat unavailable: ${it.message}") }
         out.append(if (errors.isEmpty()) "(none)\n" else errors.joinToString("\n"))
         out.toString()
+    }
+
+    /** Android's record of why this app's processes (host + every clone process) ended. API 30+. */
+    private fun exitReasonsReport(): String {
+        if (android.os.Build.VERSION.SDK_INT < 30) return "(needs Android 11+)\n"
+        return runCatching {
+            val am = context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+            val infos = am.getHistoricalProcessExitReasons(context.packageName, 0, 15)
+            if (infos.isEmpty()) return@runCatching "(none recorded)\n"
+            val names = mapOf(
+                0 to "UNKNOWN", 1 to "EXIT_SELF", 2 to "SIGNALED", 3 to "LOW_MEMORY", 4 to "CRASH",
+                5 to "CRASH_NATIVE", 6 to "ANR", 7 to "INITIALIZATION_FAILURE", 8 to "PERMISSION_CHANGE",
+                9 to "EXCESSIVE_RESOURCE_USAGE", 10 to "USER_REQUESTED", 11 to "USER_STOPPED",
+                12 to "DEPENDENCY_DIED", 13 to "OTHER", 14 to "FREEZER", 15 to "PACKAGE_STATE_CHANGE",
+                16 to "PACKAGE_UPDATED",
+            )
+            val fmt = java.text.SimpleDateFormat("MM-dd HH:mm:ss", java.util.Locale.US)
+            infos.joinToString("\n", postfix = "\n") { i ->
+                "${fmt.format(java.util.Date(i.timestamp))} ${i.processName} pid=${i.pid} " +
+                    "reason=${names[i.reason] ?: i.reason} status=${i.status} " +
+                    "importance=${i.importance} desc=${i.description ?: "-"}"
+            }
+        }.getOrElse { "(unavailable: ${it.message})\n" }
     }
 
     /**
@@ -325,9 +360,6 @@ class BlackBoxEngine(
             else -> null
         }
     }
-
-    private fun randomAndroidId(): String =
-        (1..16).joinToString("") { Random.nextInt(16).toString(16) }
 
     companion object {
         const val STATE_READY = "READY"

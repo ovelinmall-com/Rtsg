@@ -474,6 +474,8 @@ public class BActivityThread extends IBActivityThread.Stub {
         if (BuildCompat.isS()) {
             BRCompatibility.get().setTargetSdkVersion(applicationInfo.targetSdkVersion);
         }
+        GuestCompatChanges.install(applicationInfo.targetSdkVersion);
+        GuestTrace.begin(packageName, processName, applicationInfo.targetSdkVersion);
 
         NativeCore.init(Build.VERSION.SDK_INT);
         assert packageContext != null;
@@ -544,6 +546,8 @@ public class BActivityThread extends IBActivityThread.Stub {
                 throw new RuntimeException("Unable to create application - all creation methods failed");
             }
             
+            GuestTrace.log("app", "Application object created: " + application.getClass().getName());
+            GuestTrace.watchLifecycle(application);
             mInitialApplication = application;
             BRActivityThread.get(BlackBoxCore.mainThread())._set_mInitialApplication(mInitialApplication);
             ContextCompat.fix((Context) BRActivityThread.get(BlackBoxCore.mainThread()).getSystemContext());
@@ -551,12 +555,15 @@ public class BActivityThread extends IBActivityThread.Stub {
             installProviders(mInitialApplication, bindData.processName, bindData.providers);
 
             onBeforeApplicationOnCreate(packageName, processName, application);
+            GuestTrace.log("app", "Application.onCreate BEGIN");
             AppInstrumentation.get().callApplicationOnCreate(application);
+            GuestTrace.log("app", "Application.onCreate END");
             onAfterApplicationOnCreate(packageName, processName, application);
 
             HookManager.get().checkEnv(HCallbackProxy.class);
         } catch (Exception e) {
             Slog.e(TAG, "Critical error in handleBindApplication", e);
+            GuestTrace.log("CRASH", "handleBindApplication failed", e);
             throw new RuntimeException("Unable to makeApplication", e);
         }
     }
