@@ -20,6 +20,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -33,7 +35,7 @@ import top.niunaijun.blackbox.utils.Slog;
 public final class BlackBoxMediaStore {
     private static final String TAG = "BlackBoxMediaStore";
     private static final String DATABASE_NAME = "media-index.db";
-    private static final int DATABASE_VERSION = 2;
+    private static final int DATABASE_VERSION = 3;
 
     /** Every virtual user reads and writes this one id: there is a single gallery for all clones. */
     public static final int SHARED_USER_ID = 0;
@@ -147,39 +149,94 @@ public final class BlackBoxMediaStore {
         }
     }
 
+    private static final Pattern LIMIT_PATTERN =
+            Pattern.compile("(?i)\\s*\\bLIMIT\\s+(\\d+)(?:\\s*(,|OFFSET)\\s*(\\d+))?\\s*$");
+    private static final Pattern COUNT_PATTERN =
+            Pattern.compile("(?i)^\\s*count\\s*\\(\\s*\\*\\s*\\)(?:\\s+as\\s+(\\w+))?\\s*$");
+
     public static Cursor query(int userId, Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder) {
+        return query(userId, uri, projection, selection, selectionArgs, sortOrder, -1, 0);
+    }
+
+    /**
+     * Always answers with EXACTLY the columns the app asked for (unknown ones come back as
+     * null/0). Gallery pickers ask for columns such as orientation and read them with
+     * getColumnIndexOrThrow, so returning the raw table columns made them fail with
+     * "couldn't load the album". limit/offset come from the Bundle query API or from a
+     * trailing "LIMIT n" in the sort order.
+     */
+    public static Cursor query(int userId, Uri uri, String[] projection, String selection, String[] selectionArgs,
+                               String sortOrder, int limit, int offset) {
         userId = SHARED_USER_ID;
         int mediaType = resolveMediaType(uri);
+        top.niunaijun.blackbox.app.GuestTrace.log("media", "query " + uri.getPath()
+                + " proj=" + java.util.Arrays.toString(projection) + " sel=" + selection
+                + " args=" + java.util.Arrays.toString(selectionArgs) + " sort=" + sortOrder
+                + " limit=" + limit + " offset=" + offset);
         ensureFresh(userId, mediaType);
+
+        String order = sortOrder;
+        if (!TextUtils.isEmpty(order)) {
+            Matcher matcher = LIMIT_PATTERN.matcher(order);
+            if (matcher.find()) {
+                int first = Integer.parseInt(matcher.group(1));
+                String separator = matcher.group(2);
+                String second = matcher.group(3);
+                if (second == null) {
+                    limit = first;
+                } else if (",".equals(separator)) {
+                    offset = first;
+                    limit = Integer.parseInt(second);
+                } else {
+                    limit = first;
+                    offset = Integer.parseInt(second);
+                }
+                order = order.substring(0, matcher.start()).trim();
+            }
+        }
+
         synchronized (DB_LOCK) {
             SQLiteDatabase database = getDatabaseLocked();
             String finalSelection = buildSelection(uri, userId, mediaType, selection);
-            String[] finalSelectionArgs = buildSelectionArgs(uri, userId, selectionArgs);
-            String orderBy = TextUtils.isEmpty(sortOrder)
-                    ? BlackBoxMediaContract.COL_DATE_MODIFIED + " DESC, " + BlackBoxMediaContract.COL_ID + " DESC"
-                    : sortOrder;
-            try {
-                return database.query(
-                        BlackBoxMediaContract.TABLE_MEDIA,
-                        normalizeProjection(projection),
-                        finalSelection,
-                        finalSelectionArgs,
-                        null,
-                        null,
-                        orderBy
-                );
-            } catch (Throwable firstError) {
-                Slog.w(TAG, "Media query fallback for projection/selection: " + firstError.getMessage());
-                try {
-                    List<BlackBoxMediaEntry> entries = queryEntriesLocked(database, finalSelection, finalSelectionArgs, null);
-                    return buildCompatCursor(projection, entries);
-                } catch (Throwable secondError) {
-                    Slog.w(TAG, "Media query broad fallback: " + secondError.getMessage());
-                    String broadSelection = buildSelection(uri, userId, mediaType, null);
-                    List<BlackBoxMediaEntry> entries = queryEntriesLocked(database, broadSelection, null, null);
-                    return buildCompatCursor(projection, entries);
+
+            if (projection != null && projection.length == 1) {
+                Matcher count = COUNT_PATTERN.matcher(projection[0]);
+                if (count.matches()) {
+                    try (Cursor c = database.rawQuery("SELECT COUNT(*) FROM " + BlackBoxMediaContract.TABLE_MEDIA
+                            + " WHERE " + finalSelection, selectionArgs)) {
+                        long total = c.moveToFirst() ? c.getLong(0) : 0;
+                        String name = count.group(1) != null ? count.group(1) : projection[0];
+                        MatrixCursor result = new MatrixCursor(new String[]{name});
+                        result.addRow(new Object[]{total});
+                        return result;
+                    } catch (Throwable ignored) {
+                        // fall through to the normal path
+                    }
                 }
             }
+
+            String orderBy = TextUtils.isEmpty(order)
+                    ? BlackBoxMediaContract.COL_DATE_MODIFIED + " DESC, " + BlackBoxMediaContract.COL_ID + " DESC"
+                    : order;
+            List<BlackBoxMediaEntry> entries;
+            try {
+                entries = queryEntriesLocked(database, finalSelection, selectionArgs, orderBy);
+            } catch (Throwable firstError) {
+                Slog.w(TAG, "Media query retry without custom sort: " + firstError.getMessage());
+                try {
+                    entries = queryEntriesLocked(database, finalSelection, selectionArgs, null);
+                } catch (Throwable secondError) {
+                    Slog.w(TAG, "Media query broad fallback: " + secondError.getMessage());
+                    entries = queryEntriesLocked(database, buildSelection(uri, userId, mediaType, null), null, null);
+                }
+            }
+            if (offset > 0 || limit >= 0) {
+                int from = Math.min(Math.max(offset, 0), entries.size());
+                int to = limit >= 0 ? Math.min(from + limit, entries.size()) : entries.size();
+                entries = new ArrayList<>(entries.subList(from, to));
+            }
+            top.niunaijun.blackbox.app.GuestTrace.log("media", "query result rows=" + entries.size());
+            return buildCompatCursor(projection, entries);
         }
     }
 
@@ -299,7 +356,14 @@ public final class BlackBoxMediaStore {
             case "orientation":
             case "is_favorite":
             case "is_trashed":
+            case "is_download":
+            case "is_drm":
+            case "generation_added":
+            case "generation_modified":
+            case "mini_thumb_magic":
                 return 0;
+            case "resolution":
+                return entry.getWidth() + "x" + entry.getHeight();
             case "volume_name":
                 return BlackBoxMediaContract.EXTERNAL_VOLUME;
             case "owner_package_name":
@@ -961,6 +1025,9 @@ public final class BlackBoxMediaStore {
         // Files already live under <root>/DCIM/Iskander/... (or Movies/Iskander/...), so the
         // path below the root IS the relative path; don't prepend the default a second time.
         String relative = suffix.replace(File.separatorChar, '/');
+        if ("DCIM/Iskander".equals(relative) || "Movies/Iskander".equals(relative)) {
+            return base; // folders from earlier versions: show them in the camera album
+        }
         return relative.endsWith("/") ? relative : relative + "/";
     }
 

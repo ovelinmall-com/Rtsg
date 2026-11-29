@@ -15,8 +15,10 @@ public final class BlackBoxMediaContract {
     public static final String USER_ID_QUERY_PARAM = "bbx_user_id";
     public static final String EXTERNAL_VOLUME = "external";
 
-    public static final String ROOT_IMAGES = "DCIM/Iskander/";
-    public static final String ROOT_VIDEOS = "Movies/Iskander/";
+    // The shared gallery looks like the phone's normal camera roll, so apps that open "the Camera
+    // album" (DCIM/Camera, bucket "Camera") find the shared photos and videos there.
+    public static final String ROOT_IMAGES = "DCIM/Camera/";
+    public static final String ROOT_VIDEOS = "DCIM/Camera/";
 
     public static final String TABLE_MEDIA = "media_entries";
     public static final String TABLE_SCAN_STATE = "scan_state";
@@ -137,10 +139,15 @@ public final class BlackBoxMediaContract {
         return mediaTypeForMime(mimeType) != MediaStore.Files.FileColumns.MEDIA_TYPE_NONE;
     }
 
+    /** "external" (old style) or "external_primary" (what MediaStore.VOLUME_EXTERNAL_PRIMARY returns). */
+    private static boolean isExternalVolume(String segment) {
+        return EXTERNAL_VOLUME.equals(segment) || "external_primary".equals(segment);
+    }
+
     public static boolean isImagesUri(Uri uri) {
         return uri != null
                 && uri.getPathSegments().size() >= 3
-                && EXTERNAL_VOLUME.equals(uri.getPathSegments().get(0))
+                && isExternalVolume(uri.getPathSegments().get(0))
                 && "images".equals(uri.getPathSegments().get(1))
                 && "media".equals(uri.getPathSegments().get(2));
     }
@@ -148,7 +155,7 @@ public final class BlackBoxMediaContract {
     public static boolean isVideosUri(Uri uri) {
         return uri != null
                 && uri.getPathSegments().size() >= 3
-                && EXTERNAL_VOLUME.equals(uri.getPathSegments().get(0))
+                && isExternalVolume(uri.getPathSegments().get(0))
                 && "video".equals(uri.getPathSegments().get(1))
                 && "media".equals(uri.getPathSegments().get(2));
     }
@@ -156,7 +163,7 @@ public final class BlackBoxMediaContract {
     public static boolean isFilesUri(Uri uri) {
         return uri != null
                 && uri.getPathSegments().size() >= 2
-                && EXTERNAL_VOLUME.equals(uri.getPathSegments().get(0))
+                && isExternalVolume(uri.getPathSegments().get(0))
                 && "file".equals(uri.getPathSegments().get(1));
     }
 

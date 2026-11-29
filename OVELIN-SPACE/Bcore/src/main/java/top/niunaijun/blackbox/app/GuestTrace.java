@@ -268,7 +268,9 @@ public final class GuestTrace {
                 trimIfNeeded(file);
                 try (FileOutputStream out = new FileOutputStream(file, true)) {
                     out.write(line.toString().getBytes("UTF-8"));
-                    out.getFD().sync();
+                    if ("CRASH".equals(tag)) {
+                        out.getFD().sync();
+                    }
                 }
             }
         } catch (Throwable ignored) {

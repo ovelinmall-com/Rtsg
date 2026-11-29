@@ -11,6 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -26,11 +27,12 @@ jobs:
         with:
           packages: 'platform-tools'
 
-      - name: Install Android SDK and NDK
+      - name: Install SDK and NDK
         run: |
           set +o pipefail
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
           set -o pipefail
+
           sdkmanager \
             "platform-tools" \
             "platforms;android-35" \
@@ -49,13 +51,21 @@ jobs:
       - name: Locate APK
         id: apk
         run: |
-          APK="$(find OVELIN-SPACE -type f -path '*/build/outputs/apk/*/*.apk' | head -n 1)"
+          APK="$(find OVELIN-SPACE/app/build/outputs/apk/debug \
+            -type f -name '*.apk' 2>/dev/null | head -n 1)"
+
+          if [ -z "$APK" ]; then
+            APK="$(find OVELIN-SPACE -type f \
+              -path '*/build/outputs/apk/*/*.apk' | head -n 1)"
+          fi
+
           if [ -z "$APK" ]; then
             echo "APK not found"
             exit 1
           fi
+
           echo "path=$APK" >> "$GITHUB_OUTPUT"
-          echo "Found: $APK"
+          echo "APK found: $APK"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

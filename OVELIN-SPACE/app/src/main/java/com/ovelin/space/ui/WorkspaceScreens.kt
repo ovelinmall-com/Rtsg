@@ -620,7 +620,7 @@ fun SettingsScreen(
                     .padding(top = 4.dp)
                     .clickable {
                         tapCount.intValue++
-                        if (tapCount.intValue >= 5) {
+                        if (tapCount >= 5) {
                             tapCount.intValue = 0
                             onRunDiagnostics()
                         }

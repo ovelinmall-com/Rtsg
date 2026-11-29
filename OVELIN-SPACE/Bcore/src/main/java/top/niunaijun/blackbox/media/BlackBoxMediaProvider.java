@@ -1,12 +1,15 @@
 package top.niunaijun.blackbox.media;
 
 import android.content.ContentProvider;
+import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.CancellationSignal;
 import android.os.ParcelFileDescriptor;
 import android.provider.MediaStore;
+import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -28,6 +31,38 @@ public class BlackBoxMediaProvider extends ContentProvider {
                         @Nullable String[] selectionArgs,
                         @Nullable String sortOrder) {
         return BlackBoxMediaStore.query(BlackBoxMediaContract.getUserId(uri), uri, projection, selection, selectionArgs, sortOrder);
+    }
+
+    /** Modern apps query with a Bundle (selection, sort columns, limit, offset). */
+    @Nullable
+    @Override
+    public Cursor query(@NonNull Uri uri,
+                        @Nullable String[] projection,
+                        @Nullable Bundle queryArgs,
+                        @Nullable CancellationSignal cancellationSignal) {
+        String selection = null;
+        String[] selectionArgs = null;
+        String sortOrder = null;
+        int limit = -1;
+        int offset = 0;
+        if (queryArgs != null) {
+            selection = queryArgs.getString(ContentResolver.QUERY_ARG_SQL_SELECTION);
+            selectionArgs = queryArgs.getStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS);
+            sortOrder = queryArgs.getString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER);
+            if (sortOrder == null) {
+                String[] columns = queryArgs.getStringArray(ContentResolver.QUERY_ARG_SORT_COLUMNS);
+                if (columns != null && columns.length > 0) {
+                    boolean descending = queryArgs.getInt(ContentResolver.QUERY_ARG_SORT_DIRECTION,
+                            ContentResolver.QUERY_SORT_DIRECTION_ASCENDING)
+                            == ContentResolver.QUERY_SORT_DIRECTION_DESCENDING;
+                    sortOrder = TextUtils.join(", ", columns) + (descending ? " DESC" : " ASC");
+                }
+            }
+            limit = queryArgs.getInt(ContentResolver.QUERY_ARG_LIMIT, -1);
+            offset = queryArgs.getInt(ContentResolver.QUERY_ARG_OFFSET, 0);
+        }
+        return BlackBoxMediaStore.query(BlackBoxMediaContract.getUserId(uri), uri, projection, selection,
+                selectionArgs, sortOrder, limit, offset);
     }
 
     @Nullable
