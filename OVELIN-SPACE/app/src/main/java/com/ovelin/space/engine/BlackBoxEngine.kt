@@ -227,6 +227,12 @@ class BlackBoxEngine(
         out.append("\n--- Cloned-app trace (newest last; CRASH / STALL / activity steps) ---\n")
         out.append(runCatching { top.niunaijun.blackbox.app.GuestTrace.tail(300) }.getOrElse { "(trace unavailable: ${it.message})" })
 
+        out.append("\n--- Host permissions (clones are checked against these) ---\n")
+        out.append(permissionsReport())
+
+        out.append("\n--- Audio / voice related log lines ---\n")
+        out.append(audioLogLines())
+
         out.append("\n--- Shared gallery self-test (host side, no clone involved) ---\n")
         out.append(galleryProbe())
 
@@ -246,6 +252,34 @@ class BlackBoxEngine(
         out.append(if (errors.isEmpty()) "(none)\n" else errors.joinToString("\n"))
         out.toString()
     }
+
+    private fun permissionsReport(): String {
+        val names = mutableListOf("RECORD_AUDIO", "CAMERA", "READ_PHONE_STATE")
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            names += listOf("POST_NOTIFICATIONS", "READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO")
+        }
+        return names.joinToString("\n", postfix = "\n") { name ->
+            val granted = context.checkSelfPermission("android.permission.$name") ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+            "$name: ${if (granted) "granted" else "NOT granted"}"
+        }
+    }
+
+    /** Last audio/recording related lines of this app's own log (clones log under this UID). */
+    private fun audioLogLines(): String = runCatching {
+        val process = ProcessBuilder("logcat", "-d", "-v", "time", "-t", "4000")
+            .redirectErrorStream(true).start()
+        val pattern = Regex(
+            "AudioRecord|MediaRecorder|AudioFlinger|AudioPolicy|RECORD_AUDIO|not owned by uid|" +
+                "AttributionSource|AppOps|voice|audio_hw|MediaCodec|MediaMuxer",
+            RegexOption.IGNORE_CASE,
+        )
+        val lines = process.inputStream.bufferedReader().useLines { seq ->
+            seq.filter { pattern.containsMatchIn(it) }.toList()
+        }
+        runCatching { process.destroy() }
+        if (lines.isEmpty()) "(none)\n" else lines.takeLast(60).joinToString("\n", postfix = "\n")
+    }.getOrElse { "(logcat unavailable: ${it.message})\n" }
 
     /** Runs the same kind of query a gallery picker sends, against our own provider. */
     private fun galleryProbe(): String = runCatching {

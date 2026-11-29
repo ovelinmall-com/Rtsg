@@ -548,6 +548,7 @@ public class BActivityThread extends IBActivityThread.Stub {
             
             GuestTrace.log("app", "Application object created: " + application.getClass().getName());
             GuestTrace.watchLifecycle(application);
+            GuestIdentityFix.install(application);
             mInitialApplication = application;
             BRActivityThread.get(BlackBoxCore.mainThread())._set_mInitialApplication(mInitialApplication);
             ContextCompat.fix((Context) BRActivityThread.get(BlackBoxCore.mainThread()).getSystemContext());

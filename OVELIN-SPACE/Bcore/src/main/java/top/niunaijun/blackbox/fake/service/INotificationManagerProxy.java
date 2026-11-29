@@ -53,6 +53,20 @@ public class INotificationManagerProxy extends BinderInvocationStub {
         return false;
     }
 
+    /**
+     * Android 14 asks "may this app use full-screen intents?" with an AttributionSource that names
+     * the cloned package; the system rejects it (package not owned by this UID) and the exception
+     * kills the clone's main thread. Notifications are posted through the engine anyway.
+     */
+    @ProxyMethod("canUseFullScreenIntent")
+    public static class CanUseFullScreenIntent extends MethodHook {
+
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return Boolean.TRUE;
+        }
+    }
+
     @ProxyMethod("getNotificationChannel")
     public static class GetNotificationChannel extends MethodHook {
 

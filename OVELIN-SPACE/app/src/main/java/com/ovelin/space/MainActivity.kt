@@ -34,6 +34,9 @@ class MainActivity : ComponentActivity() {
     private val allFilesAccessLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
 
+    private val clonePermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+
     private val legacyStoragePermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
 
@@ -85,6 +88,25 @@ class MainActivity : ComponentActivity() {
         // The "All files access" grant happens in a separate Settings screen; re-check when the
         // user comes back instead of making them restart the app.
         requestStorageAccessIfNeeded()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()) {
+            requestClonePermissionsOnce()
+        }
+    }
+
+    /**
+     * Clones run under this app's identity, so microphone (voice messages), camera and
+     * notification permissions are checked against Iskander itself. Asked once, after storage.
+     */
+    private fun requestClonePermissionsOnce() {
+        val prefs = getSharedPreferences("host_prefs", MODE_PRIVATE)
+        if (prefs.getBoolean("asked_clone_permissions_v1", false)) return
+        val wanted = mutableListOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA)
+        if (Build.VERSION.SDK_INT >= 33) wanted.add(Manifest.permission.POST_NOTIFICATIONS)
+        val missing = wanted.filter {
+            ContextCompat.checkSelfPermission(this, it) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        }
+        prefs.edit().putBoolean("asked_clone_permissions_v1", true).apply()
+        if (missing.isNotEmpty()) clonePermissionLauncher.launch(missing.toTypedArray())
     }
 
     /**
