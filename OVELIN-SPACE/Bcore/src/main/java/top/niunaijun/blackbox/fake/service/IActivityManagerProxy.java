@@ -158,6 +158,8 @@ public class IActivityManagerProxy extends ClassInvocationStub {
                 if ("media".equals(auth)) {
                     args[authIndex] = ProxyManifest.getMediaProviderAuthority();
                     content = method.invoke(who, args);
+                    top.niunaijun.blackbox.app.GuestTrace.log("media-hook", "getContentProvider(media) -> "
+                            + ProxyManifest.getMediaProviderAuthority() + " holder=" + (content != null));
                     if (content != null) {
                         ProviderInfo providerInfo = BlackBoxCore.getPackageManager()
                                 .resolveContentProvider(ProxyManifest.getMediaProviderAuthority(), GET_META_DATA);

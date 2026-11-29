@@ -225,7 +225,10 @@ class BlackBoxEngine(
         out.append(if (extraction.isEmpty()) "(nothing logged)\n" else extraction.joinToString("\n") + "\n")
 
         out.append("\n--- Cloned-app trace (newest last; CRASH / STALL / activity steps) ---\n")
-        out.append(runCatching { top.niunaijun.blackbox.app.GuestTrace.tail(250) }.getOrElse { "(trace unavailable: ${it.message})" })
+        out.append(runCatching { top.niunaijun.blackbox.app.GuestTrace.tail(300) }.getOrElse { "(trace unavailable: ${it.message})" })
+
+        out.append("\n--- Shared gallery self-test (host side, no clone involved) ---\n")
+        out.append(galleryProbe())
 
         out.append("\n--- Why processes exited (Android's own record) ---\n")
         out.append(exitReasonsReport())
@@ -243,6 +246,53 @@ class BlackBoxEngine(
         out.append(if (errors.isEmpty()) "(none)\n" else errors.joinToString("\n"))
         out.toString()
     }
+
+    /** Runs the same kind of query a gallery picker sends, against our own provider. */
+    private fun galleryProbe(): String = runCatching {
+        val sb = StringBuilder()
+        val base = top.niunaijun.blackbox.media.BlackBoxMediaStore.getSharedGalleryBase()
+        val fileCount = base.walkTopDown().filter { it.isFile }.count()
+        val indexed = top.niunaijun.blackbox.media.BlackBoxMediaStore.listMediaEntries(0)
+        sb.append("folder=").append(base.absolutePath).append(" files=").append(fileCount)
+            .append(" indexed=").append(indexed.size).append('\n')
+        val uri = android.net.Uri.parse(
+            "content://${context.packageName}.blackbox.MediaProvider/external/images/media?bbx_user_id=0",
+        )
+        val columns = arrayOf(
+            "_id", "_display_name", "orientation", "bucket_display_name", "bucket_id",
+            "relative_path", "datetaken", "width", "height", "mime_type",
+        )
+        val args = android.os.Bundle().apply {
+            putInt(android.content.ContentResolver.QUERY_ARG_LIMIT, 3)
+            putStringArray(
+                android.content.ContentResolver.QUERY_ARG_SORT_COLUMNS,
+                arrayOf("date_modified"),
+            )
+            putInt(
+                android.content.ContentResolver.QUERY_ARG_SORT_DIRECTION,
+                android.content.ContentResolver.QUERY_SORT_DIRECTION_DESCENDING,
+            )
+        }
+        val cursor = context.contentResolver.query(uri, columns, args, null)
+        if (cursor == null) {
+            sb.append("provider query returned NULL (provider not reachable)\n")
+        } else {
+            cursor.use { c ->
+                sb.append("provider query rows=").append(c.count)
+                    .append(" columns=").append(c.columnNames.joinToString(",")).append('\n')
+                var shown = 0
+                while (c.moveToNext() && shown < 3) {
+                    sb.append("  row: ")
+                    for (i in 0 until c.columnCount) {
+                        sb.append(c.getColumnName(i)).append('=').append(c.getString(i)).append(' ')
+                    }
+                    sb.append('\n')
+                    shown++
+                }
+            }
+        }
+        sb.toString()
+    }.getOrElse { "self-test failed: $it\n" }
 
     /** Android's record of why this app's processes (host + every clone process) ended. API 30+. */
     private fun exitReasonsReport(): String {

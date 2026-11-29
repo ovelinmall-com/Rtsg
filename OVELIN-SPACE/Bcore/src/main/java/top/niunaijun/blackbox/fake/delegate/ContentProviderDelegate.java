@@ -88,12 +88,21 @@ public class ContentProviderDelegate {
         Object activityThread = BlackBoxCore.mainThread();
         ArrayMap<Object, Object> map = (ArrayMap<Object, Object>) BRActivityThread.get(activityThread).mProviderMap();
 
-        for (Object value : map.values()) {
+        for (int i = map.size() - 1; i >= 0; i--) {
+            Object value = map.valueAt(i);
             String[] mNames = BRActivityThreadProviderClientRecordP.get(value).mNames();
             if (mNames == null || mNames.length <= 0) {
                 continue;
             }
             String providerName = mNames[0];
+            if ("media".equals(providerName)) {
+                // A provider cached under "media" is Android's real MediaProvider. Our stub would
+                // send it URIs with our private authority and it would reject them, so drop it:
+                // the next access goes through the getContentProvider hook to the shared gallery.
+                map.removeAt(i);
+                top.niunaijun.blackbox.app.GuestTrace.log("media-hook", "dropped cached system media provider");
+                continue;
+            }
             if (!sInjected.contains(providerName)) {
                 sInjected.add(providerName);
                 final IInterface iInterface = BRActivityThreadProviderClientRecordP.get(value).mProvider();

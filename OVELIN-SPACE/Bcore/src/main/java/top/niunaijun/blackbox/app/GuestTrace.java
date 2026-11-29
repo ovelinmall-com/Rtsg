@@ -182,12 +182,12 @@ public final class GuestTrace {
                         if (blocked > 4500 && !stalled[0]) {
                             stalled[0] = true;
                             log("STALL", "MAIN THREAD BLOCKED for " + blocked + " ms. Main thread stack:\n"
-                                    + stackOf(mainLooper.getThread()));
+                                    + stackOf(mainLooper.getThread(), 15));
                         } else if (blocked <= 4500 && stalled[0]) {
                             stalled[0] = false;
                             log("STALL", "main thread responding again");
                         }
-                        if (++ticks[0] % 5 == 0) {
+                        if (++ticks[0] % 30 == 0) {
                             log("alive", "pid=" + Process.myPid() + " | " + memoryLine());
                         }
                         main.post(new Runnable() {
@@ -227,10 +227,14 @@ public final class GuestTrace {
         }
     }
 
-    private static String stackOf(Thread thread) {
+    private static String stackOf(Thread thread, int maxFrames) {
         StringBuilder sb = new StringBuilder();
-        for (StackTraceElement e : thread.getStackTrace()) {
-            sb.append("    at ").append(e).append('\n');
+        StackTraceElement[] frames = thread.getStackTrace();
+        for (int i = 0; i < frames.length && i < maxFrames; i++) {
+            sb.append("    at ").append(frames[i]).append('\n');
+        }
+        if (frames.length > maxFrames) {
+            sb.append("    ... ").append(frames.length - maxFrames).append(" more frames\n");
         }
         return sb.toString();
     }

@@ -609,9 +609,7 @@ fun SettingsScreen(
             )
         }
         item {
-            val tapCount = androidx.compose.runtime.remember {
-                androidx.compose.runtime.mutableIntStateOf(0)
-            }
+            val tapCount = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
             Text(
                 "Iskander · 0.4.1",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
