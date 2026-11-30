@@ -34,7 +34,7 @@ jobs:
       - name: Install Android SDK packages
         run: |
           yes | sdkmanager --licenses || true
-          sdkmanager "platform-tools" "platforms;android-37" "build-tools;35.0.0" "ndk;27.0.12077973"
+          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;35.0.0" "ndk;27.0.12077973"
 
       - name: Build APK
         working-directory: OVELIN-SPACE
