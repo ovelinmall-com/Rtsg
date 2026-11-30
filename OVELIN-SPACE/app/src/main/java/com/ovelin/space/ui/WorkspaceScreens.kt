@@ -57,6 +57,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
 import com.ovelin.space.location.AtbaraMockLocationProvider
 import androidx.compose.ui.Alignment

@@ -1,5 +1,7 @@
 package com.ovelin.space.ui
 
+import com.ovelin.space.network.TorRuntimePhase
+
 import android.app.Activity
 import android.net.VpnService
 import androidx.activity.compose.rememberLauncherForActivityResult
