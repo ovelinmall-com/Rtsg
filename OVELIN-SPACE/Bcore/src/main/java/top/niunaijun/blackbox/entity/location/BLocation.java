@@ -4,6 +4,7 @@ package top.niunaijun.blackbox.entity.location;
 import android.location.Location;
 import android.location.LocationManager;
 import android.os.Bundle;
+import android.os.Build;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.SystemClock;
