@@ -43,8 +43,8 @@ public class BLocationManagerService extends IBLocationManagerService.Stub imple
     // Fail closed after process restart until the host re-verifies the Android test provider.
     private volatile boolean mAtbaraProviderReady = false;
 
-    // Centre of Atbara, River Nile State, Sudan. This is a virtual-only location: no host GPS
-    // permission is declared or used by Iskander.
+    // Centre of Atbara, River Nile State, Sudan. Iskander uses its host location permission
+    // only to publish this Android test provider; virtual clones never fall back to host GPS.
     private static final double DEFAULT_LATITUDE = 17.70217d;
     private static final double DEFAULT_LONGITUDE = 33.98638d;
 
@@ -81,9 +81,9 @@ public class BLocationManagerService extends IBLocationManagerService.Stub imple
             BLocationConfig config = pkgs.get(pkg);
             if (config == null) {
                 config = new BLocationConfig();
-                // New virtual apps use the shared Atbara location unless explicitly configured
-                // otherwise by the location service.
-                config.pattern = BLocationManager.GLOBAL_MODE;
+                // Location is denied by default inside every new virtual clone.
+                // The workspace UI explicitly allow-lists one clone for Atbara QA when requested.
+                config.pattern = BLocationManager.CLOSE_MODE;
                 pkgs.put(pkg, config);
             }
             return config;
@@ -359,10 +359,11 @@ public class BLocationManagerService extends IBLocationManagerService.Stub imple
                     HashMap<String, BLocationConfig> configArrayMap = parcel.readHashMap(BLocationConfig.class.getClassLoader());
                     if (configArrayMap != null) {
                         for (BLocationConfig config : configArrayMap.values()) {
-                            // Use the shared Atbara coordinates for every existing clone,
-                            // including records saved before virtual location was enabled.
-                            if (config != null && config.pattern != BLocationManager.GLOBAL_MODE) {
-                                config.pattern = BLocationManager.GLOBAL_MODE;
+                            // Privacy migration: older builds granted virtual location to every
+                            // clone by default. Revoke those legacy grants; the user must opt one
+                            // clone in explicitly from the Copies screen.
+                            if (config != null && config.pattern != BLocationManager.CLOSE_MODE) {
+                                config.pattern = BLocationManager.CLOSE_MODE;
                                 migratedConfigs = true;
                             }
                         }

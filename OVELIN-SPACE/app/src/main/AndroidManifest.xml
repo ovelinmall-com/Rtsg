@@ -4,6 +4,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <!-- Makes Iskander eligible for Android Settings → Select mock location app. -->
+    <uses-permission android:name="android.permission.ACCESS_MOCK_LOCATION" />
 
     <!-- Needed to subscribe to Iskander's uniquely named Android Test Location Provider.
          Iskander never reads the device's real GPS; the only published point is Atbara. -->

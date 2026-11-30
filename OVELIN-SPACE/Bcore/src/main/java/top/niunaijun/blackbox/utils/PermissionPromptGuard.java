@@ -12,8 +12,8 @@ import top.niunaijun.blackbox.app.GuestTrace;
 
 /**
  * Runtime-permission dialogs a clone asks for would be shown for (and granted to) Iskander
- * itself. Virtual location is granted by the sandbox and never forwarded to Android's host
- * permission controller. Contacts are only offered when the user already turned them on for
+ * itself. Location requests are never forwarded to Android's host permission controller;
+ * the virtual permission check returns granted only for the selected Atbara clone. Contacts are only offered when the user already turned them on for
  * Iskander in Android settings. Everything else in the request is left untouched.
  */
 public final class PermissionPromptGuard {

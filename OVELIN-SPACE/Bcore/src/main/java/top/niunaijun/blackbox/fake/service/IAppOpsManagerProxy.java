@@ -13,6 +13,7 @@ import top.niunaijun.blackbox.BlackBoxCore;
 import top.niunaijun.blackbox.fake.hook.BinderInvocationStub;
 import top.niunaijun.blackbox.fake.hook.MethodHook;
 import top.niunaijun.blackbox.fake.hook.ProxyMethod;
+import top.niunaijun.blackbox.fake.frameworks.BLocationManager;
 import top.niunaijun.blackbox.utils.MethodParameterUtils;
 import top.niunaijun.blackbox.utils.Slog;
 
@@ -44,9 +45,12 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
         String methodName = method.getName();
-        
-        
-        
+
+        if ((methodName.startsWith("check") || methodName.startsWith("note") || methodName.startsWith("start"))
+                && isLocationOpCall(args) && !BLocationManager.isAtbaraLocationAllowedForCurrentApp()) {
+            return resultForMode(method, AppOpsManager.MODE_IGNORED);
+        }
+
         if ((methodName.startsWith("check") || methodName.startsWith("note") || methodName.startsWith("start"))
                 && isBlockedOpCall(method, args)) {
             // Media-file location metadata remains blocked; current-position access is virtual.
@@ -93,7 +97,7 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
     public static class NoteProxyOperation extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            return AppOpsManager.MODE_ALLOWED;
+            return locationAwareResult(method, args);
         }
     }
 
@@ -112,8 +116,7 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             
             
-            Slog.d(TAG, "AppOps CheckOperation: Bypassing system check, allowing operation");
-            return AppOpsManager.MODE_ALLOWED;
+            return locationAwareResult(method, args);
         }
     }
 
@@ -123,8 +126,7 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             
-            Slog.d(TAG, "AppOps CheckOperationForDevice: Bypassing system check, allowing operation");
-            return AppOpsManager.MODE_ALLOWED;
+            return locationAwareResult(method, args);
         }
     }
 
@@ -133,8 +135,7 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             
-            Slog.d(TAG, "AppOps NoteOperation: Bypassing system check, allowing operation");
-            return AppOpsManager.MODE_ALLOWED;
+            return locationAwareResult(method, args);
         }
     }
 
@@ -143,8 +144,7 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             
-            Slog.d(TAG, "AppOps CheckOpNoThrow: Bypassing system check, allowing operation");
-            return AppOpsManager.MODE_ALLOWED;
+            return locationAwareResult(method, args);
         }
     }
 
@@ -154,8 +154,7 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             
-            Slog.d(TAG, "AppOps StartOp: Bypassing system check, allowing operation");
-            return AppOpsManager.MODE_ALLOWED;
+            return locationAwareResult(method, args);
         }
     }
 
@@ -164,8 +163,7 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             
-            Slog.d(TAG, "AppOps StartOpNoThrow: Bypassing system check, allowing operation");
-            return AppOpsManager.MODE_ALLOWED;
+            return locationAwareResult(method, args);
         }
     }
 
@@ -194,8 +192,7 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
             
             
             
-            Slog.d(TAG, "AppOps NoteOp: Bypassing system check, allowing operation");
-            return allowedResultFor(method);
+            return locationAwareResult(method, args);
         }
     }
 
@@ -207,13 +204,53 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
     public static class NoteOpNoThrow extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            Slog.d(TAG, "AppOps NoteOpNoThrow: Bypassing system check, allowing operation");
-            return allowedResultFor(method);
+            return locationAwareResult(method, args);
         }
     }
 
     
     
+    private static boolean isLocationOpCall(Object[] args) {
+        if (args == null || args.length == 0) return false;
+        Object operation = args[0];
+        if (operation instanceof Integer) {
+            return isLocationReadOp(getOpPublicName((Integer) operation));
+        }
+        return operation instanceof String && isLocationReadOp((String) operation);
+    }
+
+    private static boolean isLocationReadOp(String name) {
+        return AppOpsManager.OPSTR_COARSE_LOCATION.equals(name)
+                || AppOpsManager.OPSTR_FINE_LOCATION.equals(name)
+                || AppOpsManager.OPSTR_MONITOR_LOCATION.equals(name)
+                || AppOpsManager.OPSTR_MONITOR_HIGH_POWER_LOCATION.equals(name);
+    }
+
+    private static Object locationAwareResult(Method method, Object[] args) {
+        if (isLocationOpCall(args) && !BLocationManager.isAtbaraLocationAllowedForCurrentApp()) {
+            return resultForMode(method, AppOpsManager.MODE_IGNORED);
+        }
+        return allowedResultFor(method);
+    }
+
+    private static Object resultForMode(Method method, int mode) {
+        Class<?> returnType = method.getReturnType();
+        if (returnType == int.class || returnType == Integer.class) return mode;
+        try {
+            Class<?> syncNotedAppOpClass = Class.forName("android.app.SyncNotedAppOp");
+            if (returnType.isAssignableFrom(syncNotedAppOpClass)) {
+                try {
+                    return syncNotedAppOpClass.getConstructor(int.class, String.class)
+                            .newInstance(mode, (String) null);
+                } catch (NoSuchMethodException e) {
+                    return syncNotedAppOpClass.getConstructor(int.class).newInstance(mode);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
     private static Object allowedResultFor(Method method) {
         Class<?> returnType = method.getReturnType();
         if (returnType == int.class || returnType == Integer.class) {

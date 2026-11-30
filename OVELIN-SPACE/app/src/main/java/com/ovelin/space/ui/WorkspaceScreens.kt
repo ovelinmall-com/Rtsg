@@ -54,6 +54,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
@@ -420,6 +421,7 @@ fun CopiesScreen(
     folders: List<CloneFolderEntity>,
     qaProfiles: Map<String, VirtualEnvironmentReservationEntity>,
     qaReservationCount: Int,
+    atbaraEnabledInstanceIds: Set<String>,
     engineStatus: EngineStatus,
     remainingCapacity: Int,
     hasIdentity: (VirtualInstanceEntity) -> Boolean,
@@ -427,6 +429,7 @@ fun CopiesScreen(
     onStop: (VirtualInstanceEntity) -> Unit,
     onDelete: (VirtualInstanceEntity) -> Unit,
     onRenameFolder: (CloneFolderEntity) -> Unit,
+    onToggleAtbara: (VirtualInstanceEntity, Boolean) -> Unit,
 ) {
     var selectedQaProfile by remember { mutableStateOf<VirtualEnvironmentReservationEntity?>(null) }
     LazyColumn(
@@ -450,6 +453,17 @@ fun CopiesScreen(
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        item {
+            Text(
+                tr(
+                    isArabic,
+                    "الموقع مرفوض لكل النسخ افتراضياً. فعّل مفتاح عطبرة داخل النسخة المطلوبة؛ تفعيل نسخة واحدة بيوقف السماح عن أي نسخة تانية.",
+                    "Location is denied for all clones by default. Enable Atbara on the chosen clone; enabling one clone revokes access from any other clone.",
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.secondary,
             )
         }
         item {
@@ -509,6 +523,8 @@ fun CopiesScreen(
                 items(grouped.getValue(folderId), key = { it.id }) { instance ->
                     InstanceCard(
                         isArabic, instance, apps, hasIdentity, qaProfiles[instance.id],
+                        atbaraEnabled = instance.id in atbaraEnabledInstanceIds,
+                        onToggleAtbara = onToggleAtbara,
                         onViewQaProfile = { selectedQaProfile = it },
                         onLaunch = onLaunch,
                         onStop = onStop,
@@ -531,6 +547,8 @@ fun CopiesScreen(
                 items(unfiled, key = { it.id }) { instance ->
                     InstanceCard(
                         isArabic, instance, apps, hasIdentity, qaProfiles[instance.id],
+                        atbaraEnabled = instance.id in atbaraEnabledInstanceIds,
+                        onToggleAtbara = onToggleAtbara,
                         onViewQaProfile = { selectedQaProfile = it },
                         onLaunch = onLaunch,
                         onStop = onStop,
@@ -556,6 +574,8 @@ private fun InstanceCard(
     apps: List<ImportedAppEntity>,
     hasIdentity: (VirtualInstanceEntity) -> Boolean,
     qaProfile: VirtualEnvironmentReservationEntity?,
+    atbaraEnabled: Boolean,
+    onToggleAtbara: (VirtualInstanceEntity, Boolean) -> Unit,
     onViewQaProfile: (VirtualEnvironmentReservationEntity) -> Unit,
     onLaunch: (VirtualInstanceEntity) -> Unit,
     onStop: (VirtualInstanceEntity) -> Unit,
@@ -591,6 +611,31 @@ private fun InstanceCard(
                     color = if (instance.useTor) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall,
                 )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            tr(isArabic, "موقع عطبرة لهذه النسخة فقط", "Atbara location for this clone only"),
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                        Text(
+                            if (atbaraEnabled) {
+                                tr(isArabic, "مسموح — عطبرة فقط", "Allowed — Atbara only")
+                            } else {
+                                tr(isArabic, "مرفوض — لا موقع", "Denied — no location")
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (atbaraEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = atbaraEnabled,
+                        onCheckedChange = { onToggleAtbara(instance, it) },
+                    )
+                }
                 if (qaProfile != null) {
                     TextButton(
                         onClick = { onViewQaProfile(qaProfile) },
@@ -864,8 +909,8 @@ fun SettingsScreen(
                 title = tr(isArabic, "موقع التطبيقات داخل إسكندر", "Location for cloned apps"),
                 message = tr(
                     isArabic,
-                    "الموقع الافتراضي: عطبرة، نهر النيل (17.70217, 33.98638). إسكندر بيسجل مزوّد اختبار رسمي باسم خاص، وطلبات الموقع داخل النسخ بتتوجّه ليهو. أندرويد هو البضيف علامة الموقع المحاكى.",
-                    "Default location: Atbara, River Nile State (17.70217, 33.98638). Iskander registers a uniquely named Android Test Provider and routes cloned-app location requests to it. Android itself marks the returned locations as mock.",
+                    "الموقع الافتراضي: عطبرة (17.70217, 33.98638). تفعيل المزوّد هنا ما بيدي كل النسخ إذن الموقع؛ من صفحة النسخ فعّل المفتاح للنسخة المطلوبة بس. باقي نسخ إسكندر مرفوضة افتراضياً، وتطبيقات التلفون العادية بتظل تحت أذونات أندرويد.",
+                    "Default location: Atbara (17.70217, 33.98638). Enabling the provider here does not grant every clone access; use the switch on the Copies screen for the one clone you choose. Other Iskander clones are denied by default; regular phone apps remain governed by Android permissions.",
                 ),
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -914,8 +959,8 @@ fun SettingsScreen(
                 Text(
                     tr(
                         isArabic,
-                        "قبل التفعيل، اختار Iskander من: خيارات المطور ← Select mock location app. المزوّد الخاص ما بيستبدل GPS العادي لبقية تطبيقات الهاتف.",
-                        "Before enabling, choose Iskander in Developer options → Select mock location app. This private provider does not replace the phone's normal GPS for other apps.",
+                        "قبل التفعيل، اختار Iskander من: خيارات المطور ← Select mock location app. بعد تشغيل المزوّد، ارجع لصفحة النسخ واسمح لعطبرة لنسخة واحدة فقط.",
+                        "Before enabling, choose Iskander in Developer options → Select mock location app. After the provider starts, go to Copies and allow Atbara for one clone only.",
                     ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,

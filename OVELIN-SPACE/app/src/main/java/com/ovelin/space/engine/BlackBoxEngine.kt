@@ -18,6 +18,7 @@ import top.niunaijun.blackbox.core.env.BEnvironment
 import top.niunaijun.blackbox.utils.NativeUtils
 import top.niunaijun.blackbox.network.VirtualCloneNetworkPolicy
 import top.niunaijun.blackbox.fake.device.DeviceSpoofManager
+import top.niunaijun.blackbox.fake.frameworks.BLocationManager
 
 /**
  * Each instance is one BlackBox virtual user that holds exactly one installed package, so a
@@ -89,6 +90,13 @@ class BlackBoxEngine(
                 }
                 // Existing device identity generation is intentionally left unchanged.
                 DeviceSpoofManager.saveRandomProfile(userId, identity?.manufacturer, identity?.model)
+                // Location is deny-by-default for every new virtual clone. Verify this explicitly
+                // because BlackBox user IDs may be reused after a prior clone is deleted.
+                runCatching { BLocationManager.disableFakeLocation(userId, app.packageName) }
+                val locationDeniedByDefault = runCatching {
+                    BLocationManager.get().getPattern(userId, app.packageName) == BLocationManager.CLOSE_MODE
+                }.getOrDefault(false)
+                check(locationDeniedByDefault) { "تعذر تأكيد منع الموقع الافتراضي للنسخة الجديدة." }
 
                 // Reserve an app-internal QA viewport/sensor scenario. The reservation has no
                 // delete path, so deleting this clone never makes the scenario available again.
@@ -183,6 +191,8 @@ class BlackBoxEngine(
             val core = BlackBoxCore.get()
             runCatching {
                 if (app != null) {
+                    // Clear the per-clone location allow-list entry before this user ID can be reused.
+                    BLocationManager.disableFakeLocation(instance.instanceNumber, app.packageName)
                     core.stopPackage(app.packageName, instance.instanceNumber)
                     core.uninstallPackageAsUser(app.packageName, instance.instanceNumber)
                 }

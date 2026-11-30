@@ -943,7 +943,8 @@ public class IActivityManagerProxy extends ClassInvocationStub {
             MethodParameterUtils.replaceLastUid(args);
             String permission = (String) args[0];
             if (top.niunaijun.blackbox.utils.BlockedPermissions.isVirtualLocationPermission(permission)) {
-                return PackageManager.PERMISSION_GRANTED;
+                return top.niunaijun.blackbox.utils.BlockedPermissions.isVirtualLocationGranted(permission)
+                        ? PackageManager.PERMISSION_GRANTED : PackageManager.PERMISSION_DENIED;
             }
             if (top.niunaijun.blackbox.utils.BlockedPermissions.isBlocked(permission)) {
                 return PackageManager.PERMISSION_DENIED;

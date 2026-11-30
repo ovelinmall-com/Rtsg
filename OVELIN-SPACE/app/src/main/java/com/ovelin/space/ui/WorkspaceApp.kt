@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import com.ovelin.space.R
+import com.ovelin.space.location.AtbaraMockLocationProvider
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Folder
@@ -80,6 +81,7 @@ import com.ovelin.space.data.WorkspaceRepository
 import com.ovelin.space.engine.DeviceIdentity
 import com.ovelin.space.engine.EngineResult
 import com.ovelin.space.engine.VirtualizationEngine
+import top.niunaijun.blackbox.fake.frameworks.BLocationManager
 import com.ovelin.space.OvelinApplication
 import androidx.compose.material3.Switch
 import kotlinx.coroutines.launch
@@ -145,8 +147,17 @@ fun OvelinSpaceApp(repository: WorkspaceRepository, engine: VirtualizationEngine
     var folderRenameText by remember { mutableStateOf("") }
     var capacity by remember { mutableIntStateOf(0) }
     var diagnosticsText by remember { mutableStateOf<String?>(null) }
+    var atbaraSettingsRevision by remember { mutableIntStateOf(0) }
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     val selectedTab = runCatching { WorkspaceTab.valueOf(selectedTabName) }.getOrDefault(WorkspaceTab.HOME)
+    val atbaraEnabledInstanceIds = remember(instances, apps, atbaraSettingsRevision) {
+        instances.filter { instance ->
+            val app = apps.firstOrNull { it.id == instance.appId }
+            app != null && runCatching {
+                BLocationManager.get().getPattern(instance.instanceNumber, app.packageName) == BLocationManager.GLOBAL_MODE
+            }.getOrDefault(false)
+        }.map { it.id }.toSet()
+    }
 
     LaunchedEffect(storageRefresh, apps.size, instances.size, selectedTab) {
         storage = runCatching { repository.storageSummary() }.getOrNull()
@@ -361,6 +372,7 @@ fun OvelinSpaceApp(repository: WorkspaceRepository, engine: VirtualizationEngine
                         folders = cloneFolders,
                         qaProfiles = qaReservations.associateBy { it.instanceId },
                         qaReservationCount = qaReservations.size,
+                        atbaraEnabledInstanceIds = atbaraEnabledInstanceIds,
                         engineStatus = engineStatus,
                         remainingCapacity = capacity,
                         hasIdentity = { engine.hasIdentity(it) },
@@ -382,6 +394,69 @@ fun OvelinSpaceApp(repository: WorkspaceRepository, engine: VirtualizationEngine
                         onRenameFolder = {
                             folderToRename = it
                             folderRenameText = it.name
+                        },
+                        onToggleAtbara = { target, enabled ->
+                            scope.launch {
+                                val targetApp = apps.firstOrNull { it.id == target.appId }
+                                if (targetApp == null) {
+                                    snackbarHostState.showSnackbar(tr(isArabic, "التطبيق الأصلي للنسخة غير موجود.", "The source app for this clone is missing."))
+                                    return@launch
+                                }
+                                if (enabled && !BLocationManager.get().isAtbaraProviderReady()) {
+                                    snackbarHostState.showSnackbar(
+                                        tr(isArabic, "فعّل مزوّد عطبرة أولاً من الإعدادات، واختار Iskander في خيارات المطور.", "Enable the Atbara provider in Settings first and select Iskander in Developer options."),
+                                    )
+                                    return@launch
+                                }
+                                if (enabled) {
+                                    // Stop any previously selected clone before changing the allow-list,
+                                    // so an already-registered listener cannot keep receiving updates.
+                                    val previouslyEnabled = instances.filter { it.id in atbaraEnabledInstanceIds && it.id != target.id }
+                                    for (previous in previouslyEnabled) {
+                                        val previousApp = apps.firstOrNull { it.id == previous.appId }
+                                        if (previousApp != null) {
+                                            val stopResult = engine.stopInstance(previous)
+                                            if (stopResult is EngineResult.Unsupported) {
+                                                // Fail closed if a previously selected process cannot be stopped:
+                                                // remove the shared test provider so no stale listener keeps receiving updates.
+                                                AtbaraMockLocationProvider.disable(context)
+                                                snackbarHostState.showSnackbar(
+                                                    tr(isArabic, "ما قدرت أوقف النسخة المسموح ليها؛ أوقفت مزوّد عطبرة بالكامل وما فعّلت نسخة تانية.", "Could not stop the previously allowed clone; the Atbara provider was stopped globally and no other clone was enabled."),
+                                                )
+                                                return@launch
+                                            }
+                                            BLocationManager.get().setPattern(previous.instanceNumber, previousApp.packageName, BLocationManager.CLOSE_MODE)
+                                            if (BLocationManager.get().getPattern(previous.instanceNumber, previousApp.packageName) != BLocationManager.CLOSE_MODE) {
+                                                AtbaraMockLocationProvider.disable(context)
+                                                snackbarHostState.showSnackbar(tr(isArabic, "تعذر التحقق من سحب إذن النسخة السابقة؛ أوقفت مزوّد عطبرة بالكامل.", "Could not verify revocation for the previous clone; the Atbara provider was stopped globally."))
+                                                return@launch
+                                            }
+                                        }
+                                    }
+                                    // At most one virtual clone receives location at a time.
+                                    BLocationManager.get().setPattern(target.instanceNumber, targetApp.packageName, BLocationManager.GLOBAL_MODE)
+                                    if (BLocationManager.get().getPattern(target.instanceNumber, targetApp.packageName) != BLocationManager.GLOBAL_MODE ||
+                                        !BLocationManager.get().isAtbaraProviderReady()) {
+                                        BLocationManager.get().setPattern(target.instanceNumber, targetApp.packageName, BLocationManager.CLOSE_MODE)
+                                        atbaraSettingsRevision++
+                                        snackbarHostState.showSnackbar(tr(isArabic, "فشل التحقق من تفعيل عطبرة؛ النسخة ظلت مرفوضة.", "Atbara activation could not be verified; the clone remains denied."))
+                                        return@launch
+                                    }
+                                    atbaraSettingsRevision++
+                                    snackbarHostState.showSnackbar(tr(isArabic, "تم السماح بموقع عطبرة للنسخة دي بس.", "Atbara is now allowed for this clone only."))
+                                } else {
+                                    BLocationManager.get().setPattern(target.instanceNumber, targetApp.packageName, BLocationManager.CLOSE_MODE)
+                                    val stopResult = engine.stopInstance(target)
+                                    if (stopResult is EngineResult.Unsupported) {
+                                        AtbaraMockLocationProvider.disable(context)
+                                    }
+                                    atbaraSettingsRevision++
+                                    snackbarHostState.showSnackbar(
+                                        if (stopResult is EngineResult.Unsupported) tr(isArabic, "اتمنع إذن الموقع، وفشل إيقاف العملية؛ لذلك أوقفت مزوّد عطبرة بالكامل.", "Location permission was revoked, but the process could not be stopped; the Atbara provider was stopped globally.")
+                                        else tr(isArabic, "تم منع الموقع وإيقاف النسخة.", "Location is denied and the clone has been stopped."),
+                                    )
+                                }
+                            }
                         },
                     )
                     WorkspaceTab.GALLERY -> SharedGalleryScreen(

@@ -89,7 +89,7 @@ public class ILocationManagerProxy extends BinderInvocationStub {
             return null;
         }
         if (rt == Boolean.TYPE) {
-            return true;
+            return false;
         }
         if (rt == Integer.TYPE) {
             return 0;
@@ -141,8 +141,7 @@ public class ILocationManagerProxy extends BinderInvocationStub {
 
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            
-            return true;
+            return false;
         }
     }
 
@@ -231,7 +230,7 @@ public class ILocationManagerProxy extends BinderInvocationStub {
             if (isAtbaraRoutingEnabled()) {
                 return method.invoke(who, withOfficialTestProvider(args));
             }
-            return method.invoke(who, args);
+            return null;
         }
     }
 
@@ -278,7 +277,7 @@ public class ILocationManagerProxy extends BinderInvocationStub {
             if (isAtbaraRoutingEnabled()) {
                 return LocationManager.GPS_PROVIDER;
             }
-            return method.invoke(who, args);
+            return null;
         }
     }
 
@@ -290,7 +289,7 @@ public class ILocationManagerProxy extends BinderInvocationStub {
             if (isAtbaraRoutingEnabled()) {
                 return Arrays.asList(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER);
             }
-            return method.invoke(who, args);
+            return java.util.Collections.emptyList();
         }
     }
 
@@ -301,7 +300,7 @@ public class ILocationManagerProxy extends BinderInvocationStub {
             if (isAtbaraRoutingEnabled()) {
                 return Arrays.asList(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER);
             }
-            return method.invoke(who, args);
+            return java.util.Collections.emptyList();
         }
     }
 
@@ -310,7 +309,7 @@ public class ILocationManagerProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             if (!isAtbaraRoutingEnabled()) {
-                return method.invoke(who, args);
+                return false;
             }
             return method.invoke(who, withOfficialTestProvider(args));
         }
@@ -322,7 +321,7 @@ public class ILocationManagerProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             if (!isAtbaraRoutingEnabled()) {
-                return method.invoke(who, args);
+                return false;
             }
             return method.invoke(who, withOfficialTestProvider(args));
         }

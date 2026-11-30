@@ -39,6 +39,15 @@ public class BLocationManager extends BlackManager<IBLocationManagerService> {
         return get().getPattern(BActivityThread.getUserId(), BActivityThread.getAppPackageName()) != CLOSE_MODE;
     }
 
+    /** True only for the selected clone and only while the host Atbara test provider is verified. */
+    public static boolean isAtbaraLocationAllowedForCurrentApp() {
+        try {
+            return isFakeLocationEnable() && get().isAtbaraProviderReady();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     /** True only after the host app has read back and verified the Atbara test provider. */
     public boolean isAtbaraProviderReady() {
         try {

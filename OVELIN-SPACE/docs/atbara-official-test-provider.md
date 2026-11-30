@@ -1,40 +1,52 @@
 # Atbara via Android's official Test Location Provider
 
-Iskander registers a custom test provider named `Gps` (capital G) using the public
-`LocationManager.addTestProvider` / `setTestProviderLocation` APIs. The host publishes
-only the fixed Atbara coordinates (17.70217, 33.98638). The framework-generated
-`Location` delivered to clients is identified as a mock location by Android.
+Iskander declares `android.permission.ACCESS_MOCK_LOCATION` so Android's Developer-options
+**Select mock location app** picker can list it. The Android picker filters candidates by this
+requested permission. Select **Iskander** there; the currently selected app shown on the device
+may still be another mock-location utility.
 
-The virtual `ILocationManagerProxy` maps standard `gps`, `network`, and `passive`
-requests from cloned apps to `Gps`; it does not replace the phone's normal
-GPS or network providers for other apps. Before registering, Iskander checks exact provider IDs. Android's built-in IDs are lower-case (`gps`, `network`, `passive`, `fused`);
-`Gps` is case-distinct from `gps` on standard AOSP Android. AOSP's location service compares
-these reserved identifiers using exact string equality before deciding whether to remove a real
-provider. Iskander also refuses to overwrite an already-existing exact `Gps` provider unless its
-own preferences record that it registered that test provider previously. On heavily customized
-OEM Android builds, provider-service behavior can differ, so the final guarantee still requires
-testing on the target phone. The mock provider is therefore used by the cloned-app
-path routed through Iskander without replacing the phone's original providers.
+Iskander registers a custom test provider named `Gps` (capital G) using the public
+`LocationManager.addTestProvider` / `setTestProviderLocation` APIs. The host publishes only the
+fixed Atbara coordinates (17.70217, 33.98638). Android marks those `Location` objects as mock.
+
+## Per-clone access policy
+
+- Every clone is denied location by default.
+- The Copies screen provides an **Atbara location for this clone only** switch.
+- At most one virtual clone is allow-listed at a time. Enabling another clone stops the previously
+  selected clone before assigning the new allow-list entry. Disabling a selected clone revokes its
+  virtual fine/coarse/background location permission and stops its process.
+- Permission checks, AppOps checks, and the supported `LocationManager` hooks use the same
+  clone-scoped gate. A clone with no active Atbara selection receives permission denied and no
+  fallback to the handset's physical location.
+- The host provider must be verified and ready before a clone can be allow-listed. If the provider
+  is not ready, every clone remains denied.
+
+This policy controls apps running **inside Iskander**. Iskander cannot revoke Android location
+permissions from unrelated apps installed outside Iskander; manage those in Android's own App info
+→ Permissions settings.
 
 ## Device setup
 
 1. Enable Developer options on Android.
-2. Open Developer options and set **Select mock location app** to **Iskander**.
+2. Open Developer options → **Select mock location app** → choose **Iskander**.
 3. Open Iskander → Settings → Location for cloned apps.
-4. Grant Iskander foreground location permission, then tap **Enable Atbara**.
-5. Clone/launch the app and grant the location permission inside its virtual permission flow.
+4. Grant Iskander foreground location permission and tap **Enable Atbara**.
+5. Open Copies and enable the Atbara switch for the one clone being tested. All other clones remain
+   denied.
 
-Tap **Stop** in the same settings card to remove the test provider. If Android reports
-that mock-provider access is denied, reselect Iskander in Developer options and retry.
+Tap **Stop** in the Settings card to remove the test provider. If Android reports that mock-provider
+access is denied, reselect Iskander in Developer options and retry.
 
 ## Scope and limitations
 
-- The normal phone GPS provider is not replaced. Iskander routes supported Android
-  `LocationManager` calls from virtual apps to the custom provider.
-- The Android mock marker remains visible (`Location.isMock()` is true). This is
-  intentional and not concealed.
-- Apps that use Google Play services' fused-location API exclusively are not guaranteed
-  to work through this `LocationManager` bridge.
-- Background location delivery is not configured; only foreground fine/coarse access
-  is requested by the host app.
+- The normal phone GPS provider is not intentionally replaced. The virtual `ILocationManagerProxy`
+  maps supported standard provider requests from the selected clone to Iskander's test provider.
+- The Android mock marker remains visible (`Location.isMock()` is true); it is not concealed.
+- Apps that use Google Play services' fused-location API exclusively are not guaranteed to work
+  through this `LocationManager` bridge.
+- Background location is gated by the same selected-clone switch; host foreground permission alone
+  does not grant a clone access.
+- This is a BlackBox process-level permission boundary, not a separate Android UID or full OS
+  sandbox. Unhooked vendor APIs and device-specific behavior still require on-device testing.
 - The project has not been built or tested on a physical device in this environment.

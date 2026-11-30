@@ -4,11 +4,13 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 
+import top.niunaijun.blackbox.fake.frameworks.BLocationManager;
+
 /**
  * Permissions that must not be exposed to virtual apps.
  *
- * Current-position access is handled separately as a virtual permission: cloned apps receive
- * Iskander's configured sandbox coordinates, never the host device's GPS position.
+ * Current-position access is handled as a clone-scoped virtual permission: only the one clone
+ * explicitly allow-listed by the user can receive the verified Atbara test location.
  * ACCESS_MEDIA_LOCATION remains blocked here because it controls EXIF metadata access, not the
  * device's current location.
  *
@@ -43,9 +45,18 @@ public final class BlockedPermissions {
         return permission != null && LOCATION_PERMISSIONS.contains(permission);
     }
 
-    /** Current-position permissions that are satisfied by the sandbox's simulated location. */
+    /** Identifies permissions that belong to the virtual location gate (regardless of state). */
     public static boolean isVirtualLocationPermission(String permission) {
         return permission != null && VIRTUAL_LOCATION_PERMISSIONS.contains(permission);
+    }
+
+    /**
+     * Location is granted only to the explicitly selected clone and only while the verified
+     * Atbara test provider is ready. Every other clone receives a real permission denial.
+     */
+    public static boolean isVirtualLocationGranted(String permission) {
+        return isVirtualLocationPermission(permission)
+                && BLocationManager.isAtbaraLocationAllowedForCurrentApp();
     }
 
     public static boolean isContactsPermission(String permission) {

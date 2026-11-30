@@ -761,8 +761,8 @@ public class IPackageManagerProxy extends BinderInvocationStub {
             String packageName = (String) args[1];
 
             if (BlockedPermissions.isVirtualLocationPermission(permission)) {
-                Slog.d(TAG, "checkPermission: Granting sandbox location permission to " + packageName);
-                return PackageManager.PERMISSION_GRANTED;
+                return BlockedPermissions.isVirtualLocationGranted(permission)
+                        ? PackageManager.PERMISSION_GRANTED : PackageManager.PERMISSION_DENIED;
             }
             
             
@@ -799,8 +799,8 @@ public class IPackageManagerProxy extends BinderInvocationStub {
             String packageName = (String) args[1];
 
             if (BlockedPermissions.isVirtualLocationPermission(permission)) {
-                Slog.d(TAG, "checkSelfPermission: Granting sandbox location permission to " + packageName);
-                return PackageManager.PERMISSION_GRANTED;
+                return BlockedPermissions.isVirtualLocationGranted(permission)
+                        ? PackageManager.PERMISSION_GRANTED : PackageManager.PERMISSION_DENIED;
             }
             
             
