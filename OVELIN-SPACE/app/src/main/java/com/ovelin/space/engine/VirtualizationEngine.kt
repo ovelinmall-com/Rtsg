@@ -32,6 +32,7 @@ interface VirtualizationEngine {
         displayName: String,
         identity: DeviceIdentity?,
         folderId: String? = null,
+        useTor: Boolean = false,
     ): EngineResult
     suspend fun launchInstance(instance: VirtualInstanceEntity): EngineResult
     suspend fun stopInstance(instance: VirtualInstanceEntity): EngineResult

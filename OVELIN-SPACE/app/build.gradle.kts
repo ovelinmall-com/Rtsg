@@ -77,6 +77,10 @@ dependencies {
 
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.core:core-ktx:1.15.0")
+    // Embedded Tor daemon and native Android service (arm64 build).
+    implementation("info.guardianproject:tor-android:0.4.9.17.1")
+    // Native TUN-to-SOCKS data plane (Hev); Tor remains the SOCKS upstream.
+    runtimeOnly("com.wgtunnel:hevtunnel:1.12.0")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")

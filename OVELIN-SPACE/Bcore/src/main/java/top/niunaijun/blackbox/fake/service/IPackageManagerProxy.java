@@ -35,6 +35,7 @@ import top.niunaijun.blackbox.fake.hook.ProxyMethod;
 import top.niunaijun.blackbox.fake.service.base.PkgMethodProxy;
 import top.niunaijun.blackbox.fake.service.base.ValueMethodProxy;
 import top.niunaijun.blackbox.media.BlackBoxMediaContract;
+import top.niunaijun.blackbox.utils.BlockedPermissions;
 import top.niunaijun.blackbox.utils.MethodParameterUtils;
 import top.niunaijun.blackbox.utils.Reflector;
 import top.niunaijun.blackbox.utils.Slog;
@@ -758,8 +759,16 @@ public class IPackageManagerProxy extends BinderInvocationStub {
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             String permission = (String) args[0];
             String packageName = (String) args[1];
+
+            if (BlockedPermissions.isVirtualLocationPermission(permission)) {
+                Slog.d(TAG, "checkPermission: Granting sandbox location permission to " + packageName);
+                return PackageManager.PERMISSION_GRANTED;
+            }
             
             
+            if (BlockedPermissions.isBlocked(permission)) {
+                return PackageManager.PERMISSION_DENIED;
+            }
             if (isAudioPermission(permission)) {
                 Slog.d(TAG, "SimpleAudioPermissionHook: Granting audio permission: " + permission + " to " + packageName);
                 return PackageManager.PERMISSION_GRANTED;
@@ -788,8 +797,16 @@ public class IPackageManagerProxy extends BinderInvocationStub {
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             String permission = (String) args[0];
             String packageName = (String) args[1];
+
+            if (BlockedPermissions.isVirtualLocationPermission(permission)) {
+                Slog.d(TAG, "checkSelfPermission: Granting sandbox location permission to " + packageName);
+                return PackageManager.PERMISSION_GRANTED;
+            }
             
             
+            if (BlockedPermissions.isBlocked(permission)) {
+                return PackageManager.PERMISSION_DENIED;
+            }
             if (isAudioPermission(permission)) {
                 Slog.d(TAG, "CheckSelfPermission: Granting audio permission: " + permission + " to " + packageName);
                 return PackageManager.PERMISSION_GRANTED;
@@ -818,6 +835,10 @@ public class IPackageManagerProxy extends BinderInvocationStub {
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             String permission = (String) args[0];
             String packageName = (String) args[1];
+
+            if (BlockedPermissions.isVirtualLocationPermission(permission)) {
+                return false;
+            }
             
             
             if (isAudioPermission(permission)) {

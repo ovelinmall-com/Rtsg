@@ -40,9 +40,35 @@ public class BLocationManagerService extends IBLocationManagerService.Stub imple
     private final BLocationConfig mGlobalConfig = new BLocationConfig();
     private final Map<IBinder, LocationRecord> mLocationListeners = new ConcurrentHashMap<>();
     private final Executor mThreadPool = Executors.newCachedThreadPool();
+    // Fail closed after process restart until the host re-verifies the Android test provider.
+    private volatile boolean mAtbaraProviderReady = false;
+
+    // Centre of Atbara, River Nile State, Sudan. This is a virtual-only location: no host GPS
+    // permission is declared or used by Iskander.
+    private static final double DEFAULT_LATITUDE = 17.70217d;
+    private static final double DEFAULT_LONGITUDE = 33.98638d;
+
+    private BLocationManagerService() {
+        mGlobalConfig.location = createDefaultAtbaraLocation();
+    }
+
+    private static BLocation createDefaultAtbaraLocation() {
+        return new BLocation(DEFAULT_LATITUDE, DEFAULT_LONGITUDE);
+    }
 
     public static BLocationManagerService get() {
         return sService;
+    }
+
+    @Override
+    public void setAtbaraProviderReady(boolean ready) {
+        mAtbaraProviderReady = ready;
+        Slog.i(TAG, "Atbara test provider readiness=" + ready);
+    }
+
+    @Override
+    public boolean isAtbaraProviderReady() {
+        return mAtbaraProviderReady;
     }
 
     private BLocationConfig getOrCreateConfig(int userId, String pkg) {
@@ -55,7 +81,9 @@ public class BLocationManagerService extends IBLocationManagerService.Stub imple
             BLocationConfig config = pkgs.get(pkg);
             if (config == null) {
                 config = new BLocationConfig();
-                config.pattern = BLocationManager.CLOSE_MODE;
+                // New virtual apps use the shared Atbara location unless explicitly configured
+                // otherwise by the location service.
+                config.pattern = BLocationManager.GLOBAL_MODE;
                 pkgs.put(pkg, config);
             }
             return config;
@@ -207,7 +235,7 @@ public class BLocationManagerService extends IBLocationManagerService.Stub imple
     }
 
     @Override
-    public void requestLocationUpdates(IBinder listener, String packageName, int userId) throws RemoteException {
+    public void requestLocationUpdates(IBinder listener, String packageName, int userId, String provider) throws RemoteException {
         if (listener == null || !listener.pingBinder()) {
             return;
         }
@@ -220,7 +248,7 @@ public class BLocationManagerService extends IBLocationManagerService.Stub imple
                 mLocationListeners.remove(listener);
             }
         }, 0);
-        LocationRecord record = new LocationRecord(packageName, userId);
+        LocationRecord record = new LocationRecord(packageName, userId, provider);
         mLocationListeners.put(listener, record);
         addTask(listener);
     }
@@ -265,7 +293,8 @@ public class BLocationManagerService extends IBLocationManagerService.Stub imple
                 lastLocation = location;
                 l = System.currentTimeMillis();
                 final Object listener = iInterface;
-                BlackBoxCore.get().getHandler().post(() -> LocationListenerCompat.dispatchLocationChanged(listener, location.convert2SystemLocation()));
+                BlackBoxCore.get().getHandler().post(() -> LocationListenerCompat.dispatchLocationChanged(
+                        listener, location.convert2SystemLocation(locationRecord.provider)));
             }
         });
     }
@@ -304,6 +333,7 @@ public class BLocationManagerService extends IBLocationManagerService.Stub imple
     public void loadConfig() {
         Parcel parcel = Parcel.obtain();
         InputStream is = null;
+        boolean migratedConfigs = false;
         try {
             File fakeLocationConf = BEnvironment.getFakeLocationConf();
             if (!fakeLocationConf.exists()) {
@@ -316,6 +346,9 @@ public class BLocationManagerService extends IBLocationManagerService.Stub imple
 
             synchronized (mGlobalConfig) {
                 mGlobalConfig.refresh(parcel);
+                // This build uses one fixed virtual location for every cloned app.
+                // Ignore any old shared coordinates and restore the requested Atbara default.
+                mGlobalConfig.location = createDefaultAtbaraLocation();
             }
 
             synchronized (mLocationConfigs) {
@@ -324,9 +357,22 @@ public class BLocationManagerService extends IBLocationManagerService.Stub imple
                 for (int i = 0; i < size; i++) {
                     int userId = parcel.readInt();
                     HashMap<String, BLocationConfig> configArrayMap = parcel.readHashMap(BLocationConfig.class.getClassLoader());
+                    if (configArrayMap != null) {
+                        for (BLocationConfig config : configArrayMap.values()) {
+                            // Use the shared Atbara coordinates for every existing clone,
+                            // including records saved before virtual location was enabled.
+                            if (config != null && config.pattern != BLocationManager.GLOBAL_MODE) {
+                                config.pattern = BLocationManager.GLOBAL_MODE;
+                                migratedConfigs = true;
+                            }
+                        }
+                    }
                     mLocationConfigs.put(userId, configArrayMap);
                     Slog.d(TAG, "load userId: " + userId + ", config: " + configArrayMap);
                 }
+            }
+            if (migratedConfigs) {
+                save();
             }
         } catch (Exception e) {
             e.printStackTrace();

@@ -23,6 +23,7 @@ import com.ovelin.space.engine.VirtualizationEngine
 import java.io.File
 import com.ovelin.space.ui.OvelinSpaceApp
 import com.ovelin.space.ui.OvelinSpaceTheme
+import com.ovelin.space.location.AtbaraMockLocationProvider
 
 class MainActivity : ComponentActivity() {
     private val dao by lazy { WorkspaceDatabase.getInstance(applicationContext).workspaceDao() }
@@ -85,6 +86,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        AtbaraMockLocationProvider.restoreIfEnabled(this)
         // The "All files access" grant happens in a separate Settings screen; re-check when the
         // user comes back instead of making them restart the app.
         requestStorageAccessIfNeeded()

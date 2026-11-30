@@ -1,6 +1,11 @@
 package com.ovelin.space.ui
 
+import android.Manifest
 import android.app.ActivityManager
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.provider.Settings
+import android.widget.Toast
 import android.content.Context
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
@@ -16,8 +21,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -34,16 +42,23 @@ import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.core.content.ContextCompat
+import com.ovelin.space.location.AtbaraMockLocationProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,7 +76,10 @@ import com.ovelin.space.data.CloneFolderEntity
 import com.ovelin.space.data.ImportedAppEntity
 import com.ovelin.space.data.StorageSummary
 import com.ovelin.space.data.VirtualInstanceEntity
+import com.ovelin.space.data.VirtualEnvironmentReservationEntity
 import com.ovelin.space.engine.EngineStatus
+import com.ovelin.space.network.TorRuntimePhase
+import com.ovelin.space.network.TorRuntimeStatus
 
 @Composable
 fun DashboardScreen(
@@ -398,6 +416,8 @@ fun CopiesScreen(
     instances: List<VirtualInstanceEntity>,
     apps: List<ImportedAppEntity>,
     folders: List<CloneFolderEntity>,
+    qaProfiles: Map<String, VirtualEnvironmentReservationEntity>,
+    qaReservationCount: Int,
     engineStatus: EngineStatus,
     remainingCapacity: Int,
     hasIdentity: (VirtualInstanceEntity) -> Boolean,
@@ -406,6 +426,7 @@ fun CopiesScreen(
     onDelete: (VirtualInstanceEntity) -> Unit,
     onRenameFolder: (CloneFolderEntity) -> Unit,
 ) {
+    var selectedQaProfile by remember { mutableStateOf<VirtualEnvironmentReservationEntity?>(null) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp),
@@ -427,6 +448,17 @@ fun CopiesScreen(
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        item {
+            Text(
+                tr(
+                    isArabic,
+                    "ملفات اختبار محجوزة من قبل: $qaReservationCount · المحذوف منها بظل محجوز وما برجع للاستخدام.",
+                    "QA profiles ever reserved: $qaReservationCount · deleted profiles stay reserved and are never recycled.",
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.secondary,
             )
         }
         if (instances.isEmpty()) {
@@ -473,7 +505,13 @@ fun CopiesScreen(
                     }
                 }
                 items(grouped.getValue(folderId), key = { it.id }) { instance ->
-                    InstanceCard(isArabic, instance, apps, hasIdentity, onLaunch, onStop, onDelete)
+                    InstanceCard(
+                        isArabic, instance, apps, hasIdentity, qaProfiles[instance.id],
+                        onViewQaProfile = { selectedQaProfile = it },
+                        onLaunch = onLaunch,
+                        onStop = onStop,
+                        onDelete = onDelete,
+                    )
                 }
             }
             val unfiled = grouped[null].orEmpty()
@@ -489,10 +527,23 @@ fun CopiesScreen(
                     }
                 }
                 items(unfiled, key = { it.id }) { instance ->
-                    InstanceCard(isArabic, instance, apps, hasIdentity, onLaunch, onStop, onDelete)
+                    InstanceCard(
+                        isArabic, instance, apps, hasIdentity, qaProfiles[instance.id],
+                        onViewQaProfile = { selectedQaProfile = it },
+                        onLaunch = onLaunch,
+                        onStop = onStop,
+                        onDelete = onDelete,
+                    )
                 }
             }
         }
+    }
+    selectedQaProfile?.let { profile ->
+        QaProfileDialog(
+            profile = profile,
+            isArabic = isArabic,
+            onDismiss = { selectedQaProfile = null },
+        )
     }
 }
 
@@ -502,6 +553,8 @@ private fun InstanceCard(
     instance: VirtualInstanceEntity,
     apps: List<ImportedAppEntity>,
     hasIdentity: (VirtualInstanceEntity) -> Boolean,
+    qaProfile: VirtualEnvironmentReservationEntity?,
+    onViewQaProfile: (VirtualEnvironmentReservationEntity) -> Unit,
     onLaunch: (VirtualInstanceEntity) -> Unit,
     onStop: (VirtualInstanceEntity) -> Unit,
     onDelete: (VirtualInstanceEntity) -> Unit,
@@ -527,6 +580,29 @@ private fun InstanceCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall,
                 )
+                Text(
+                    if (instance.useTor) {
+                        tr(isArabic, "Tor محدد · التشغيل محجوب لحين اكتمال التوجيه الآمن", "Tor selected · launch blocked until safe routing is ready")
+                    } else {
+                        tr(isArabic, "اتصال الإنترنت العادي", "Normal device network")
+                    },
+                    color = if (instance.useTor) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall,
+                )
+                if (qaProfile != null) {
+                    TextButton(
+                        onClick = { onViewQaProfile(qaProfile) },
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                            horizontal = 0.dp,
+                            vertical = 0.dp,
+                        ),
+                    ) {
+                        Text(
+                            tr(isArabic, "عرض ملف اختبار الشاشة والحساسات", "View screen & sensor QA profile"),
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    }
+                }
             }
             Column(horizontalAlignment = Alignment.End) {
                 androidx.compose.material3.TextButton(onClick = { onLaunch(instance) }) {
@@ -548,11 +624,139 @@ private fun InstanceCard(
 }
 
 @Composable
+private fun QaProfileDialog(
+    profile: VirtualEnvironmentReservationEntity,
+    isArabic: Boolean,
+    onDismiss: () -> Unit,
+) {
+    val portrait = profile.orientation == "PORTRAIT"
+    val widthToHeight = profile.viewportWidthDp.toFloat() / profile.viewportHeightDp.toFloat()
+    val previewWidth = if (widthToHeight >= 1f) 190f else (138f * widthToHeight).coerceAtLeast(76f)
+    val previewHeight = (previewWidth / widthToHeight).coerceIn(76f, 170f)
+
+    fun label(value: String): String = when (value) {
+        "STATIC" -> tr(isArabic, "ثابت", "Static")
+        "LINEAR_X" -> "X"
+        "LINEAR_Y" -> "Y"
+        "LINEAR_Z" -> "Z"
+        "ROTATE_X" -> tr(isArabic, "دوران X", "Rotate X")
+        "ROTATE_Y" -> tr(isArabic, "دوران Y", "Rotate Y")
+        "ROTATE_Z" -> tr(isArabic, "دوران Z", "Rotate Z")
+        "NORTH" -> tr(isArabic, "شمال", "North")
+        "EAST" -> tr(isArabic, "شرق", "East")
+        "SOUTH" -> tr(isArabic, "جنوب", "South")
+        "WEST" -> tr(isArabic, "غرب", "West")
+        "NEAR" -> tr(isArabic, "قريب", "Near")
+        "FAR" -> tr(isArabic, "بعيد", "Far")
+        "DARK" -> tr(isArabic, "ظلام", "Dark")
+        "INDOOR" -> tr(isArabic, "إضاءة داخلية", "Indoor")
+        "BRIGHT" -> tr(isArabic, "إضاءة قوية", "Bright")
+        "SUNLIGHT" -> tr(isArabic, "ضوء شمس", "Sunlight")
+        else -> value
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(tr(isArabic, "ملف اختبار داخلي", "Internal QA profile"))
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 520.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    tr(
+                        isArabic,
+                        "إعدادات ثابتة ومحجوزة للنسخة دي. المعاينة والسيناريوهات دي داخل Iskander فقط.",
+                        "Immutable test settings reserved for this copy. This preview and these scenarios stay inside Iskander.",
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = previewWidth.dp, height = previewHeight.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(18.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("${profile.viewportWidthDp} × ${profile.viewportHeightDp}", fontWeight = FontWeight.Bold)
+                            Text("dp", style = MaterialTheme.typography.labelSmall)
+                            Text(
+                                if (portrait) tr(isArabic, "طولي", "Portrait") else tr(isArabic, "عرضي", "Landscape"),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+                QaProfileRow(
+                    tr(isArabic, "المقاس الافتراضي", "Viewport"),
+                    "${profile.viewportWidthDp} × ${profile.viewportHeightDp} dp",
+                )
+                QaProfileRow(tr(isArabic, "كثافة الاختبار", "Test density"), "${profile.densityDpi} dpi")
+                QaProfileRow(
+                    tr(isArabic, "اتجاه الاختبار", "Orientation"),
+                    if (portrait) "PORTRAIT" else "LANDSCAPE",
+                )
+                Text(
+                    tr(isArabic, "سيناريوهات الحساسات", "Sensor test scenarios"),
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                QaProfileRow(tr(isArabic, "مقياس التسارع", "Accelerometer"), label(profile.accelerometerScenario))
+                QaProfileRow(tr(isArabic, "الجيروسكوب", "Gyroscope"), label(profile.gyroscopeScenario))
+                QaProfileRow(tr(isArabic, "المجال المغناطيسي", "Magnetometer"), label(profile.magnetometerScenario))
+                QaProfileRow(tr(isArabic, "القرب", "Proximity"), label(profile.proximityScenario))
+                QaProfileRow(tr(isArabic, "الإضاءة", "Light"), label(profile.lightScenario))
+                Text(
+                    tr(
+                        isArabic,
+                        "تنبيه: دي بيانات سيناريو للاختبار داخل لوحة Iskander، ما بتغيّر شاشة الهاتف أو الحساسات الفعلية، وما بتُمرّر للتطبيق المستنسخ.",
+                        "Note: these are QA scenarios in Iskander's own panel. They do not change the phone display or physical sensors and are not passed to the cloned app.",
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(tr(isArabic, "إغلاق", "Close")) }
+        },
+    )
+}
+
+@Composable
+private fun QaProfileRow(title: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
 fun SettingsScreen(
     isArabic: Boolean,
     onLanguageChange: (String) -> Unit,
     engineStatus: EngineStatus,
     storage: StorageSummary?,
+    torRuntimeStatus: TorRuntimeStatus,
+    onStartTorEngine: () -> Unit,
+    onStopTorEngine: () -> Unit,
     onRunDiagnostics: () -> Unit,
 ) {
     LazyColumn(
@@ -579,6 +783,56 @@ fun SettingsScreen(
             }
         }
         item {
+            val torStatusText = when (torRuntimeStatus.phase) {
+                TorRuntimePhase.STOPPED -> tr(isArabic, "المحرك متوقف.", "Engine stopped.")
+                TorRuntimePhase.STARTING -> tr(isArabic, "جاري تشغيل Tor وانتظار أول دائرة اتصال…", "Starting Tor and waiting for the first circuit…")
+                TorRuntimePhase.READY -> tr(
+                    isArabic,
+                    "مسار Tor كامل وجاهز. منفذ SOCKS5 المحلي: 127.0.0.1:${torRuntimeStatus.socksPort}",
+                    "Tor routing path is ready. Local SOCKS5 port: 127.0.0.1:${torRuntimeStatus.socksPort}",
+                )
+                TorRuntimePhase.FAILED -> tr(
+                    isArabic,
+                    "فشل التشغيل: ${torRuntimeStatus.detail ?: "سبب غير معروف"}",
+                    "Startup failed: ${torRuntimeStatus.detail ?: "unknown reason"}",
+                )
+            }
+            InfoCard(
+                title = tr(isArabic, "شبكة Tor المدمجة", "Embedded Tor network"),
+                message = tr(
+                    isArabic,
+                    "الشاشة دي بتشغّل Tor وواجهة VPN ومحوّل TUN-to-SOCKS، وبعدها بتختبر الخروج فعلياً عبر Tor. النسخ المحدد ليها Tor بتتوجّه للشبكة دي فقط؛ والنسخ العادية بتستخدم مسارها الافتراضي. لو Tor أو محوّل الحزم وقف، النسخ المحمية بتتقفل بدل الرجوع للاتصال المباشر.",
+                    "This starts Tor, the VPN interface and the TUN-to-SOCKS forwarder, then verifies a real Tor exit. Tor-selected clones use this path; normal clones retain their default network. If Tor or the packet forwarder stops, protected clones are stopped rather than falling back to direct networking.",
+                ),
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = onStartTorEngine,
+                        enabled = torRuntimeStatus.phase == TorRuntimePhase.STOPPED ||
+                            torRuntimeStatus.phase == TorRuntimePhase.FAILED,
+                    ) {
+                        Text(tr(isArabic, "تشغيل شبكة Tor واختبارها", "Start and verify Tor routing"))
+                    }
+                    OutlinedButton(
+                        onClick = onStopTorEngine,
+                        enabled = torRuntimeStatus.phase == TorRuntimePhase.STARTING ||
+                            torRuntimeStatus.phase == TorRuntimePhase.READY,
+                    ) {
+                        Text(tr(isArabic, "إيقاف Tor", "Stop Tor"))
+                    }
+                }
+                Text(
+                    torStatusText,
+                    color = when (torRuntimeStatus.phase) {
+                        TorRuntimePhase.READY -> MaterialTheme.colorScheme.primary
+                        TorRuntimePhase.FAILED -> MaterialTheme.colorScheme.error
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+        item {
             InfoCard(
                 title = tr(isArabic, "التخزين", "Storage"),
                 message = tr(
@@ -587,6 +841,84 @@ fun SettingsScreen(
                     "Workspace used: ${formatBytes(storage?.workspaceBytes ?: 0L, false)}\nAvailable on device: ${formatBytes(storage?.deviceAvailableBytes ?: 0L, false)}",
                 ),
             )
+        }
+        item {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val locationStatus = remember(context) { mutableStateOf(AtbaraMockLocationProvider.status(context)) }
+            val locationPermissionLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.RequestMultiplePermissions(),
+            ) { result ->
+                val fineGranted = result[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                val message = if (fineGranted) {
+                    AtbaraMockLocationProvider.enable(context)
+                } else {
+                    tr(isArabic, "اسمح بصلاحية الموقع الدقيق (Precise location) عشان التطبيقات داخل إسكندر تستقبل إحداثيات عطبرة.", "Grant precise location permission so cloned apps can receive Atbara's coordinates.")
+                }
+                locationStatus.value = AtbaraMockLocationProvider.status(context)
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            }
+            InfoCard(
+                title = tr(isArabic, "موقع التطبيقات داخل إسكندر", "Location for cloned apps"),
+                message = tr(
+                    isArabic,
+                    "الموقع الافتراضي: عطبرة، نهر النيل (17.70217, 33.98638). إسكندر بيسجل مزوّد اختبار رسمي باسم خاص، وطلبات الموقع داخل النسخ بتتوجّه ليهو. أندرويد هو البضيف علامة الموقع المحاكى.",
+                    "Default location: Atbara, River Nile State (17.70217, 33.98638). Iskander registers a uniquely named Android Test Provider and routes cloned-app location requests to it. Android itself marks the returned locations as mock.",
+                ),
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = {
+                        val missing = listOf(
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION,
+                        ).filter {
+                            ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
+                        }
+                        if (missing.isEmpty()) {
+                            val message = AtbaraMockLocationProvider.enable(context)
+                            locationStatus.value = AtbaraMockLocationProvider.status(context)
+                            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                        } else {
+                            locationPermissionLauncher.launch(missing.toTypedArray())
+                        }
+                    }) {
+                        Text(tr(isArabic, "تفعيل عطبرة", "Enable Atbara"))
+                    }
+                    OutlinedButton(onClick = {
+                        val message = AtbaraMockLocationProvider.disable(context)
+                        locationStatus.value = AtbaraMockLocationProvider.status(context)
+                        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                    }) {
+                        Text(tr(isArabic, "إيقاف", "Stop"))
+                    }
+                }
+                Text(
+                    locationStatus.value,
+                    color = if (locationStatus.value.startsWith("الحالة: شغّال فعلياً")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                OutlinedButton(onClick = {
+                    runCatching {
+                        context.startActivity(
+                            Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }.onFailure {
+                        Toast.makeText(context, "Could not open Developer options.", Toast.LENGTH_SHORT).show()
+                    }
+                }) {
+                    Text(tr(isArabic, "فتح خيارات المطور", "Open Developer options"))
+                }
+                Text(
+                    tr(
+                        isArabic,
+                        "قبل التفعيل، اختار Iskander من: خيارات المطور ← Select mock location app. المزوّد الخاص ما بيستبدل GPS العادي لبقية تطبيقات الهاتف.",
+                        "Before enabling, choose Iskander in Developer options → Select mock location app. This private provider does not replace the phone's normal GPS for other apps.",
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         }
         item {
             InfoCard(

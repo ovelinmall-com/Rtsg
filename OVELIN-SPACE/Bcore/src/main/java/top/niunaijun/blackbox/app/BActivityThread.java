@@ -70,6 +70,7 @@ import top.niunaijun.blackbox.core.NativeCore;
 import top.niunaijun.blackbox.core.env.VirtualRuntime;
 import top.niunaijun.blackbox.core.system.user.BUserHandle;
 import top.niunaijun.blackbox.entity.AppConfig;
+import top.niunaijun.blackbox.network.VirtualCloneNetworkPolicy;
 import top.niunaijun.blackbox.entity.am.ReceiverData;
 
 import top.niunaijun.blackbox.fake.delegate.AppInstrumentation;
@@ -181,6 +182,13 @@ public class BActivityThread extends IBActivityThread.Stub {
                 throw new RuntimeException("reject init process: " + appConfig.processName + ", this process is : " + this.mAppConfig.processName);
             }
             this.mAppConfig = appConfig;
+            // Apply the network policy in this real :pN host process before the guest
+            // Application, ContentProviders, or app code can open sockets. BlackBox allocates
+            // a distinct Android process slot for each virtual app process, so
+            // bindProcessToNetwork() provides per-clone-process routing despite the shared UID.
+            String networkMode = VirtualCloneNetworkPolicy.applyForVirtualUser(
+                    BlackBoxCore.getContext(), appConfig.userId);
+            Log.i(TAG, "Network policy applied for virtual user " + appConfig.userId + ": " + networkMode);
             IBinder iBinder = asBinder();
             try {
                 iBinder.linkToDeath(new DeathRecipient() {

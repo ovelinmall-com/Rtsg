@@ -1,5 +1,6 @@
 package com.ovelin.space.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -35,6 +36,8 @@ data class VirtualInstanceEntity(
     val createdAt: Long,
     val lastLaunchedAt: Long?,
     val folderId: String? = null,
+    /** User opt-in for Tor routing. False keeps this clone on the normal device network. */
+    @ColumnInfo(defaultValue = "0") val useTor: Boolean = false,
 )
 
 /** A folder the user clones apps into, shown with a flaming-red icon in the Copies screen. */
@@ -75,4 +78,47 @@ data class ImportLogEntity(
     val createdAt: Long,
     val succeeded: Boolean,
     val detail: String,
+)
+
+
+/**
+ * Immutable, app-internal QA configuration reservation for a virtual instance.
+ * This stores viewport test cases and synthetic sensor scenario labels only.
+ * It is not applied to Android Build properties or guest sensor APIs.
+ * Rows are intentionally retained after the corresponding clone is deleted.
+ */
+@Entity(
+    tableName = "virtual_environment_reservations",
+    indices = [
+        Index(value = ["instanceId"], unique = true),
+        Index(
+            value = [
+                "viewportWidthDp",
+                "viewportHeightDp",
+                "densityDpi",
+                "orientation",
+                "accelerometerScenario",
+                "gyroscopeScenario",
+                "magnetometerScenario",
+                "proximityScenario",
+                "lightScenario",
+            ],
+            unique = true,
+        ),
+    ],
+)
+data class VirtualEnvironmentReservationEntity(
+    @PrimaryKey val reservationId: String,
+    val instanceId: String,
+    val blackBoxUserId: Int,
+    val viewportWidthDp: Int,
+    val viewportHeightDp: Int,
+    val densityDpi: Int,
+    val orientation: String,
+    val accelerometerScenario: String,
+    val gyroscopeScenario: String,
+    val magnetometerScenario: String,
+    val proximityScenario: String,
+    val lightScenario: String,
+    val createdAt: Long,
 )

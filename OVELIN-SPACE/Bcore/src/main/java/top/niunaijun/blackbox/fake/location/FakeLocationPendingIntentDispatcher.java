@@ -41,21 +41,23 @@ public final class FakeLocationPendingIntentDispatcher {
     private static final class Record {
         final int userId;
         final String packageName;
+        final String provider;
         boolean hasLast;
         double lastLat;
         double lastLng;
         long lastSentAt;
 
-        Record(int userId, String packageName) {
+        Record(int userId, String packageName, String provider) {
             this.userId = userId;
             this.packageName = packageName;
+            this.provider = provider;
         }
     }
 
     private FakeLocationPendingIntentDispatcher() {
     }
 
-    public static void register(PendingIntent pendingIntent) {
+    public static void register(PendingIntent pendingIntent, String provider) {
         if (pendingIntent == null) {
             return;
         }
@@ -64,7 +66,7 @@ public final class FakeLocationPendingIntentDispatcher {
             return;
         }
         int userId = BActivityThread.getUserId();
-        RECORDS.put(pendingIntent, new Record(userId, pkg));
+        RECORDS.put(pendingIntent, new Record(userId, pkg, provider));
         ensureStarted();
     }
 
@@ -125,7 +127,7 @@ public final class FakeLocationPendingIntentDispatcher {
             }
 
             try {
-                Location sys = loc.convert2SystemLocation();
+                Location sys = loc.convert2SystemLocation(r.provider);
                 Intent fillIn = new Intent();
                 fillIn.putExtra(LocationManager.KEY_LOCATION_CHANGED, sys);
                 // Keep batched locations optional; many apps only read KEY_LOCATION_CHANGED.

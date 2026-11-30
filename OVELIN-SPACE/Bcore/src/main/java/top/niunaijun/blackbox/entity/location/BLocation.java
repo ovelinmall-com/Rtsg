@@ -6,6 +6,7 @@ import android.location.LocationManager;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.os.SystemClock;
 
 
 public class BLocation implements Parcelable {
@@ -56,9 +57,9 @@ public class BLocation implements Parcelable {
         this.mLatitude = in.readDouble();
         this.mLongitude = in.readDouble();
         this.mAltitude = in.readDouble();
-        this.mAccuracy = in.readFloat();
         this.mSpeed = in.readFloat();
         this.mBearing = in.readFloat();
+        this.mAccuracy = in.readFloat();
     }
 
     public boolean isEmpty() {
@@ -90,19 +91,37 @@ public class BLocation implements Parcelable {
     }
 
     public Location convert2SystemLocation() {
-        Location location = new Location(LocationManager.GPS_PROVIDER);
+        return convert2SystemLocation(LocationManager.GPS_PROVIDER);
+    }
+
+    /** Convert the configured virtual coordinates using the provider requested by the app. */
+    public Location convert2SystemLocation(String requestedProvider) {
+        String provider = normalizeProvider(requestedProvider);
+        Location location = new Location(provider);
         location.setLatitude(mLatitude);
         location.setLongitude(mLongitude);
         location.setSpeed(mSpeed);
         location.setBearing(mBearing);
-        location.setAccuracy(40f);
+        location.setAccuracy(mAccuracy > 0f ? mAccuracy : 40f);
         location.setTime(System.currentTimeMillis());
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
+            location.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
+        }
+        // Legacy conversion only. Active virtual location requests are routed through the
+        // Android LocationManager test provider so Android itself owns the mock marker.
         Bundle extraBundle = new Bundle();
-        
-        int satelliteCount = 10;
-        extraBundle.putInt("satellites", satelliteCount);
-        extraBundle.putInt("satellitesvalue", satelliteCount);
+        extraBundle.putInt("satellites", 10);
+        extraBundle.putInt("satellitesvalue", 10);
         location.setExtras(extraBundle);
         return location;
+    }
+
+    private static String normalizeProvider(String provider) {
+        if (LocationManager.NETWORK_PROVIDER.equals(provider)
+                || LocationManager.PASSIVE_PROVIDER.equals(provider)
+                || LocationManager.GPS_PROVIDER.equals(provider)) {
+            return provider;
+        }
+        return LocationManager.GPS_PROVIDER;
     }
 }

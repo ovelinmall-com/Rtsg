@@ -1,30 +1,20 @@
 package top.niunaijun.blackbox.fake.service;
 
-import android.app.PendingIntent;
 import android.content.Context;
 import android.location.LocationManager;
-import android.os.IBinder;
-import android.os.IInterface;
 import android.util.Log;
 
 import java.lang.reflect.Method;
 import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-import java.util.Objects;
 
 import black.android.location.BRILocationManagerStub;
-import black.android.location.provider.BRProviderProperties;
 import black.android.os.BRServiceManager;
 import top.niunaijun.blackbox.app.BActivityThread;
-import top.niunaijun.blackbox.entity.location.BLocation;
-import top.niunaijun.blackbox.fake.location.FakeLocationPendingIntentDispatcher;
 import top.niunaijun.blackbox.fake.frameworks.BLocationManager;
 import top.niunaijun.blackbox.fake.hook.BinderInvocationStub;
 import top.niunaijun.blackbox.fake.hook.MethodHook;
 import top.niunaijun.blackbox.fake.hook.ProxyMethod;
 import top.niunaijun.blackbox.utils.MethodParameterUtils;
-import top.niunaijun.blackbox.utils.compat.ParceledListSliceCompat;
 
 
 public class ILocationManagerProxy extends BinderInvocationStub {
@@ -49,6 +39,11 @@ public class ILocationManagerProxy extends BinderInvocationStub {
         return false;
     }
 
+    private static boolean isAtbaraRoutingEnabled() {
+        return BLocationManager.isFakeLocationEnable()
+                && BLocationManager.get().isAtbaraProviderReady();
+    }
+
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
 
@@ -70,7 +65,7 @@ public class ILocationManagerProxy extends BinderInvocationStub {
         // for location getters / update registration that may not have explicit @ProxyMethod hooks
         // on some OEM/framework builds.
         try {
-            if (!BLocationManager.isFakeLocationEnable() && method != null) {
+            if (!isAtbaraRoutingEnabled() && method != null) {
                 String n = method.getName();
                 if ("getLastLocation".equals(n) || "getLastKnownLocation".equals(n)) {
                     return null;
@@ -120,63 +115,25 @@ public class ILocationManagerProxy extends BinderInvocationStub {
         return null;
     }
 
-    private static String safeGetInterfaceDescriptor(IBinder binder) {
-        if (binder == null) {
-            return null;
-        }
-        try {
-            return binder.getInterfaceDescriptor();
-        } catch (Throwable ignored) {
-            return null;
-        }
-    }
-
-    private static boolean looksLikeLocationListener(IBinder binder) {
-        String desc = safeGetInterfaceDescriptor(binder);
-        return desc != null && (desc.contains("ILocationListener") || desc.contains("location.ILocationListener"));
-    }
-
-    private static IBinder findBestBinderCandidate(Object[] args) {
+    /**
+     * Redirect standard provider requests from cloned apps to Iskander's custom Android
+     * Test Provider ID ("Gps", capital G). This ID is distinct from Android's built-in
+     * lower-case "gps" provider. The returned Location objects are created/marked by Android.
+     */
+    private static Object[] withOfficialTestProvider(Object[] args) {
         if (args == null) {
             return null;
         }
-        IBinder firstBinder = null;
-        for (Object arg : args) {
-            if (arg == null) {
-                continue;
-            }
-            IBinder b = null;
-            if (arg instanceof IInterface) {
-                try {
-                    b = ((IInterface) arg).asBinder();
-                } catch (Throwable ignored) {
-                }
-            } else if (arg instanceof IBinder) {
-                b = (IBinder) arg;
-            }
-            if (b == null) {
-                continue;
-            }
-            if (firstBinder == null) {
-                firstBinder = b;
-            }
-            if (looksLikeLocationListener(b)) {
-                return b;
+        Object[] mapped = args.clone();
+        for (int i = 0; i < mapped.length; i++) {
+            Object value = mapped[i];
+            if (LocationManager.GPS_PROVIDER.equals(value)
+                    || LocationManager.NETWORK_PROVIDER.equals(value)
+                    || LocationManager.PASSIVE_PROVIDER.equals(value)) {
+                mapped[i] = BLocationManager.OFFICIAL_TEST_PROVIDER;
             }
         }
-        return firstBinder;
-    }
-
-    private static PendingIntent findPendingIntent(Object[] args) {
-        if (args == null) {
-            return null;
-        }
-        for (Object arg : args) {
-            if (arg instanceof PendingIntent) {
-                return (PendingIntent) arg;
-            }
-        }
-        return null;
+        return mapped;
     }
 
     @ProxyMethod("registerGnssStatusCallback")
@@ -194,12 +151,10 @@ public class ILocationManagerProxy extends BinderInvocationStub {
 
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            if (BLocationManager.isFakeLocationEnable()) {
-                BLocation loc = BLocationManager.get().getLocation(BActivityThread.getUserId(), BActivityThread.getAppPackageName());
-                return loc != null ? loc.convert2SystemLocation() : null;
+            if (!isAtbaraRoutingEnabled()) {
+                return null;
             }
-            // Privacy-first default: do not forward host location when fake-location disabled.
-            return null;
+            return method.invoke(who, withOfficialTestProvider(args));
         }
     }
 
@@ -208,11 +163,10 @@ public class ILocationManagerProxy extends BinderInvocationStub {
 
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            if (BLocationManager.isFakeLocationEnable()) {
-                BLocation loc = BLocationManager.get().getLocation(BActivityThread.getUserId(), BActivityThread.getAppPackageName());
-                return loc != null ? loc.convert2SystemLocation() : null;
+            if (!isAtbaraRoutingEnabled()) {
+                return null;
             }
-            return null;
+            return method.invoke(who, withOfficialTestProvider(args));
         }
     }
 
@@ -221,24 +175,11 @@ public class ILocationManagerProxy extends BinderInvocationStub {
 
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            if (BLocationManager.isFakeLocationEnable()) {
-                IBinder binder = findBestBinderCandidate(args);
-                if (binder != null) {
-                    BLocationManager.get().requestLocationUpdates(binder);
-                    return defaultReturn(method);
-                }
-
-                PendingIntent pendingIntent = findPendingIntent(args);
-                if (pendingIntent != null) {
-                    FakeLocationPendingIntentDispatcher.register(pendingIntent);
-                    return defaultReturn(method);
-                }
-
-                // Fake location enabled, but no supported callback type found.
+            if (!isAtbaraRoutingEnabled()) {
                 return defaultReturn(method);
             }
-            // Privacy-first: do not register for host location updates when fake disabled.
-            return defaultReturn(method);
+            // Let Android's LocationManager deliver the official test-provider Location.
+            return method.invoke(who, withOfficialTestProvider(args));
         }
     }
 
@@ -246,22 +187,10 @@ public class ILocationManagerProxy extends BinderInvocationStub {
     public static class RegisterLocationListener extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            if (BLocationManager.isFakeLocationEnable()) {
-                IBinder binder = findBestBinderCandidate(args);
-                if (binder != null) {
-                    BLocationManager.get().requestLocationUpdates(binder);
-                    return defaultReturn(method);
-                }
-
-                PendingIntent pendingIntent = findPendingIntent(args);
-                if (pendingIntent != null) {
-                    FakeLocationPendingIntentDispatcher.register(pendingIntent);
-                    return defaultReturn(method);
-                }
-
+            if (!isAtbaraRoutingEnabled()) {
                 return defaultReturn(method);
             }
-            return defaultReturn(method);
+            return method.invoke(who, withOfficialTestProvider(args));
         }
     }
 
@@ -269,72 +198,11 @@ public class ILocationManagerProxy extends BinderInvocationStub {
     public static class GetCurrentLocation extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            if (!BLocationManager.isFakeLocationEnable()) {
-                // Privacy-first: avoid forwarding to host.
+            if (!isAtbaraRoutingEnabled()) {
                 return defaultReturn(method);
             }
-
-            BLocation loc = BLocationManager.get().getLocation(BActivityThread.getUserId(), BActivityThread.getAppPackageName());
-            if (loc == null) {
-                return defaultReturn(method);
-            }
-            android.location.Location sys = loc.convert2SystemLocation();
-
-            // Best-effort: deliver to any callback-ish binder in args (modern API).
-            Object callback = null;
-            if (args != null) {
-                for (Object arg : args) {
-                    if (arg instanceof IInterface) {
-                        String desc = safeGetInterfaceDescriptor(((IInterface) arg).asBinder());
-                        if (desc != null && desc.contains("ILocationCallback")) {
-                            callback = arg;
-                            break;
-                        }
-                    }
-                }
-            }
-            if (callback != null) {
-                try {
-                    for (Method m : callback.getClass().getMethods()) {
-                        if (m == null) {
-                            continue;
-                        }
-                        if (!"onLocation".equals(m.getName()) && !"onLocationResult".equals(m.getName()) && !"onLocationChanged".equals(m.getName())) {
-                            continue;
-                        }
-                        Class<?>[] p = m.getParameterTypes();
-                        if (p == null || p.length != 1) {
-                            continue;
-                        }
-                        if (p[0] == android.location.Location.class) {
-                            m.invoke(callback, sys);
-                            return defaultReturn(method);
-                        }
-                        if (List.class.isAssignableFrom(p[0])) {
-                            m.invoke(callback, Collections.singletonList(sys));
-                            return defaultReturn(method);
-                        }
-                        try {
-                            Class<?> sliceClass = black.android.content.pm.BRParceledListSlice.getRealClass();
-                            if (sliceClass != null && p[0] == sliceClass) {
-                                Object slice = ParceledListSliceCompat.create(Collections.singletonList(sys));
-                                m.invoke(callback, slice);
-                                return defaultReturn(method);
-                            }
-                        } catch (Throwable ignored) {
-                        }
-                    }
-                } catch (Throwable t) {
-                    Log.w(TAG, "getCurrentLocation callback deliver failed: " + t.getMessage());
-                }
-            }
-
-            // Fallback: if this call used an ILocationListener, register it for periodic updates.
-            IBinder binder = findBestBinderCandidate(args);
-            if (binder != null) {
-                BLocationManager.get().requestLocationUpdates(binder);
-            }
-            return defaultReturn(method);
+            // The OS test provider delivers the Location and attaches its mock metadata.
+            return method.invoke(who, withOfficialTestProvider(args));
         }
     }
 
@@ -343,18 +211,6 @@ public class ILocationManagerProxy extends BinderInvocationStub {
 
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            PendingIntent pendingIntent = findPendingIntent(args);
-            if (pendingIntent != null) {
-                FakeLocationPendingIntentDispatcher.unregister(pendingIntent);
-            }
-            IBinder binder = findBestBinderCandidate(args);
-            if (binder != null) {
-                BLocationManager.get().removeUpdates(binder);
-            }
-
-            if (BLocationManager.isFakeLocationEnable()) {
-                return defaultReturn(method);
-            }
             try {
                 return method.invoke(who, args);
             } catch (Exception e) {
@@ -372,23 +228,10 @@ public class ILocationManagerProxy extends BinderInvocationStub {
 
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            Object providerProperties;
-            try {
-                providerProperties = method.invoke(who, args);
-            } catch (Exception e) {
-                if (e.getCause() instanceof SecurityException) {
-                    Log.w(TAG, "Location permission denied for getProviderProperties, returning null");
-                    return null;
-                }
-                throw e;
+            if (isAtbaraRoutingEnabled()) {
+                return method.invoke(who, withOfficialTestProvider(args));
             }
-            if (BLocationManager.isFakeLocationEnable()) {
-                BRProviderProperties.get(providerProperties)._set_mHasNetworkRequirement(false);
-                if (BLocationManager.get().getCell(BActivityThread.getUserId(), BActivityThread.getAppPackageName()) == null) {
-                    BRProviderProperties.get(providerProperties)._set_mHasCellRequirement(false);
-                }
-            }
-            return providerProperties;
+            return method.invoke(who, args);
         }
     }
 
@@ -398,7 +241,7 @@ public class ILocationManagerProxy extends BinderInvocationStub {
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             // Virtual environment: prefer "enabled" to avoid framework/service enforcement
             // killing location-dependent SDKs when host location mode is off.
-            if (BLocationManager.isFakeLocationEnable()) {
+            if (isAtbaraRoutingEnabled()) {
                 return true;
             }
             // Privacy-first: if fake-location disabled, report disabled.
@@ -410,7 +253,7 @@ public class ILocationManagerProxy extends BinderInvocationStub {
     public static class IsLocationEnabled extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            if (BLocationManager.isFakeLocationEnable()) {
+            if (isAtbaraRoutingEnabled()) {
                 return true;
             }
             return false;
@@ -432,7 +275,7 @@ public class ILocationManagerProxy extends BinderInvocationStub {
 
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            if (BLocationManager.isFakeLocationEnable()) {
+            if (isAtbaraRoutingEnabled()) {
                 return LocationManager.GPS_PROVIDER;
             }
             return method.invoke(who, args);
@@ -444,7 +287,7 @@ public class ILocationManagerProxy extends BinderInvocationStub {
 
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            if (BLocationManager.isFakeLocationEnable()) {
+            if (isAtbaraRoutingEnabled()) {
                 return Arrays.asList(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER);
             }
             return method.invoke(who, args);
@@ -455,7 +298,7 @@ public class ILocationManagerProxy extends BinderInvocationStub {
     public static class GetProviders extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            if (BLocationManager.isFakeLocationEnable()) {
+            if (isAtbaraRoutingEnabled()) {
                 return Arrays.asList(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER);
             }
             return method.invoke(who, args);
@@ -466,13 +309,10 @@ public class ILocationManagerProxy extends BinderInvocationStub {
     public static class IsProviderEnabled extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            if (!BLocationManager.isFakeLocationEnable()) {
+            if (!isAtbaraRoutingEnabled()) {
                 return method.invoke(who, args);
             }
-            String provider = args != null && args.length > 0 ? (String) args[0] : null;
-            return Objects.equals(provider, LocationManager.GPS_PROVIDER)
-                    || Objects.equals(provider, LocationManager.NETWORK_PROVIDER)
-                    || Objects.equals(provider, LocationManager.PASSIVE_PROVIDER);
+            return method.invoke(who, withOfficialTestProvider(args));
         }
     }
 
@@ -481,13 +321,10 @@ public class ILocationManagerProxy extends BinderInvocationStub {
 
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            if (!BLocationManager.isFakeLocationEnable()) {
+            if (!isAtbaraRoutingEnabled()) {
                 return method.invoke(who, args);
             }
-            String provider = args != null && args.length > 0 ? (String) args[0] : null;
-            return Objects.equals(provider, LocationManager.GPS_PROVIDER)
-                    || Objects.equals(provider, LocationManager.NETWORK_PROVIDER)
-                    || Objects.equals(provider, LocationManager.PASSIVE_PROVIDER);
+            return method.invoke(who, withOfficialTestProvider(args));
         }
     }
 

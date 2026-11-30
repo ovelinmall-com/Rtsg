@@ -53,6 +53,10 @@ class WorkspaceRepository(
 
     fun observeCloneFolders(): Flow<List<CloneFolderEntity>> = dao.observeFolders()
 
+    /** Internal QA metadata only; this does not alter the cloned app's Android APIs. */
+    fun observeVirtualEnvironmentReservations(): Flow<List<VirtualEnvironmentReservationEntity>> =
+        dao.observeVirtualEnvironmentReservations()
+
     suspend fun createCloneFolder(name: String): CloneFolderEntity = withContext(Dispatchers.IO) {
         val folder = CloneFolderEntity(
             id = java.util.UUID.randomUUID().toString(),

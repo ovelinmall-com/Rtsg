@@ -1,5 +1,7 @@
 package com.ovelin.space.ui
 
+import android.app.Activity
+import android.net.VpnService
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -71,10 +73,12 @@ import com.ovelin.space.data.CloneFolderEntity
 import com.ovelin.space.data.ImportedAppEntity
 import com.ovelin.space.data.InstalledAppItem
 import com.ovelin.space.data.StorageSummary
+import com.ovelin.space.data.VirtualInstanceEntity
 import com.ovelin.space.data.WorkspaceRepository
 import com.ovelin.space.engine.DeviceIdentity
 import com.ovelin.space.engine.EngineResult
 import com.ovelin.space.engine.VirtualizationEngine
+import com.ovelin.space.OvelinApplication
 import androidx.compose.material3.Switch
 import kotlinx.coroutines.launch
 
@@ -83,14 +87,40 @@ private enum class WorkspaceTab { HOME, APPS, COPIES, GALLERY, FILES, SETTINGS }
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OvelinSpaceApp(repository: WorkspaceRepository, engine: VirtualizationEngine) {
+    val context = LocalContext.current
+    // The Tor controller belongs to the Application, not this Composable. That keeps an
+    // in-progress circuit alive across rotations, recompositions and temporary UI disposal.
+    val torController = (context.applicationContext as OvelinApplication).embeddedTorController
+    val torRuntimeStatus by torController.state.collectAsState()
+
     val apps by repository.observeImportedApps().collectAsState(initial = emptyList())
     val instances by repository.observeInstances().collectAsState(initial = emptyList())
     val cloneFolders by repository.observeCloneFolders().collectAsState(initial = emptyList())
+    val qaReservations by repository.observeVirtualEnvironmentReservations().collectAsState(initial = emptyList())
     val language by repository.observeSetting("language").collectAsState(initial = null)
     val isArabic = language?.value != "en"
     val engineStatus = engine.status
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    var pendingTorLaunch by remember { mutableStateOf<VirtualInstanceEntity?>(null) }
+    val torVpnConsentLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            torController.start()
+        } else {
+            pendingTorLaunch = null
+            scope.launch {
+                snackbarHostState.showSnackbar(
+                    tr(isArabic, "ما قدرنا نشغّل Tor بدون موافقة Android على اتصال VPN. النسخة ما حتفتح.", "Tor cannot start without Android VPN consent. The protected clone will remain closed."),
+                )
+            }
+        }
+    }
+    fun requestTorStart() {
+        val consentIntent = VpnService.prepare(context)
+        if (consentIntent == null) torController.start() else torVpnConsentLauncher.launch(consentIntent)
+    }
     var selectedTabName by rememberSaveable { mutableStateOf(WorkspaceTab.HOME.name) }
     var storage by remember { mutableStateOf<StorageSummary?>(null) }
     var storageRefresh by remember { mutableIntStateOf(0) }
@@ -104,6 +134,7 @@ fun OvelinSpaceApp(repository: WorkspaceRepository, engine: VirtualizationEngine
     var appDetails by remember { mutableStateOf<ImportedAppEntity?>(null) }
     var appToClone by remember { mutableStateOf<ImportedAppEntity?>(null) }
     var cloneSpoof by remember { mutableStateOf(false) }
+    var cloneUseTor by remember { mutableStateOf(false) }
     var cloneManufacturer by remember { mutableStateOf("Samsung") }
     var cloneModel by remember { mutableStateOf("Galaxy S24") }
     var cloneFolderId by remember { mutableStateOf<String?>(null) }
@@ -131,6 +162,23 @@ fun OvelinSpaceApp(repository: WorkspaceRepository, engine: VirtualizationEngine
                 error.message ?: tr(isArabic, "تعذر إكمال العملية.", "The operation could not be completed.")
             }
             snackbarHostState.showSnackbar(message)
+        }
+    }
+
+    LaunchedEffect(torRuntimeStatus.phase, pendingTorLaunch) {
+        val pending = pendingTorLaunch ?: return@LaunchedEffect
+        when (torRuntimeStatus.phase) {
+            TorRuntimePhase.READY -> {
+                pendingTorLaunch = null
+                runEngine { engine.launchInstance(pending) }
+            }
+            TorRuntimePhase.FAILED -> {
+                pendingTorLaunch = null
+                snackbarHostState.showSnackbar(
+                    torRuntimeStatus.detail ?: tr(isArabic, "فشل تشغيل Tor؛ النسخة المحمية ما حتفتح.", "Tor failed; the protected clone will not launch."),
+                )
+            }
+            TorRuntimePhase.STOPPED, TorRuntimePhase.STARTING -> Unit
         }
     }
 
@@ -298,7 +346,10 @@ fun OvelinSpaceApp(repository: WorkspaceRepository, engine: VirtualizationEngine
                         },
                         onDelete = { appToDelete = it },
                         onOpenDetails = { appDetails = it },
-                        onClone = { appToClone = it },
+                        onClone = {
+                            cloneUseTor = false
+                            appToClone = it
+                        },
                         engineAvailable = engineStatus.available,
                     )
                     WorkspaceTab.COPIES -> CopiesScreen(
@@ -306,10 +357,24 @@ fun OvelinSpaceApp(repository: WorkspaceRepository, engine: VirtualizationEngine
                         instances = instances,
                         apps = apps,
                         folders = cloneFolders,
+                        qaProfiles = qaReservations.associateBy { it.instanceId },
+                        qaReservationCount = qaReservations.size,
                         engineStatus = engineStatus,
                         remainingCapacity = capacity,
                         hasIdentity = { engine.hasIdentity(it) },
-                        onLaunch = { runEngine { engine.launchInstance(it) } },
+                        onLaunch = { instance ->
+                            if (!instance.useTor || torRuntimeStatus.phase == TorRuntimePhase.READY) {
+                                runEngine { engine.launchInstance(instance) }
+                            } else {
+                                pendingTorLaunch = instance
+                                requestTorStart()
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        tr(isArabic, "جاري تجهيز Tor. النسخة حتفتح تلقائياً بعد نجاح اختبار الحماية.", "Starting Tor. The clone will open automatically only after the security check passes."),
+                                    )
+                                }
+                            }
+                        },
                         onStop = { runEngine { engine.stopInstance(it) } },
                         onDelete = { runEngine { engine.deleteInstance(it) } },
                         onRenameFolder = {
@@ -336,6 +401,9 @@ fun OvelinSpaceApp(repository: WorkspaceRepository, engine: VirtualizationEngine
                         },
                         engineStatus = engineStatus,
                         storage = storage,
+                        torRuntimeStatus = torRuntimeStatus,
+                        onStartTorEngine = { requestTorStart() },
+                        onStopTorEngine = { torController.stop() },
                         onRunDiagnostics = {
                             scope.launch {
                                 diagnosticsText = tr(isArabic, "جارٍ الفحص…", "Running…")
@@ -402,7 +470,10 @@ fun OvelinSpaceApp(repository: WorkspaceRepository, engine: VirtualizationEngine
 
     appToClone?.let { app ->
         AlertDialog(
-            onDismissRequest = { appToClone = null },
+            onDismissRequest = {
+                appToClone = null
+                cloneUseTor = false
+            },
             title = { Text(tr(isArabic, "نسخ ${app.appName}", "Clone ${app.appName}")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -447,6 +518,21 @@ fun OvelinSpaceApp(repository: WorkspaceRepository, engine: VirtualizationEngine
                         Switch(checked = cloneSpoof, onCheckedChange = { cloneSpoof = it })
                         Text(tr(isArabic, "تغيير هوية الجهاز لهذه النسخة", "Change device identity for this copy"))
                     }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Switch(checked = cloneUseTor, onCheckedChange = { cloneUseTor = it })
+                        Column(Modifier.weight(1f)) {
+                            Text(tr(isArabic, "استخدام Tor لهذه النسخة", "Use Tor for this clone"))
+                            Text(
+                                tr(
+                                    isArabic,
+                                    "اختياري ومحفوظ للنسخة دي فقط. عند فتحها، Iskander بجهّز Tor أولاً وما بيفتحها إلا بعد نجاح اختبار الاتصال.",
+                                    "Optional and saved only for this clone. When opened, Iskander starts Tor first and launches it only after the routing check succeeds.",
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                     if (cloneSpoof) {
                         OutlinedTextField(
                             value = cloneManufacturer,
@@ -484,16 +570,24 @@ fun OvelinSpaceApp(repository: WorkspaceRepository, engine: VirtualizationEngine
                         val number = instances.count { it.appId == target.id } + 1
                         val newFolderName = cloneNewFolderName
                         val pickedFolderId = cloneFolderId
+                        val useTor = cloneUseTor
                         appToClone = null
                         cloneFolderId = null
                         cloneNewFolderName = ""
+                        cloneUseTor = false
                         runEngine {
                             val resolvedFolderId = if (newFolderName.isNotBlank()) {
                                 repository.createCloneFolder(newFolderName).id
                             } else {
                                 pickedFolderId
                             }
-                            engine.createInstance(target, "${target.appName} $number", identity, resolvedFolderId)
+                            engine.createInstance(
+                                target,
+                                "${target.appName} $number",
+                                identity,
+                                resolvedFolderId,
+                                useTor,
+                            )
                         }
                     },
                 ) { Text(tr(isArabic, "إنشاء", "Create")) }
@@ -504,6 +598,7 @@ fun OvelinSpaceApp(repository: WorkspaceRepository, engine: VirtualizationEngine
                         appToClone = null
                         cloneFolderId = null
                         cloneNewFolderName = ""
+                        cloneUseTor = false
                     },
                 ) { Text(tr(isArabic, "إلغاء", "Cancel")) }
             },

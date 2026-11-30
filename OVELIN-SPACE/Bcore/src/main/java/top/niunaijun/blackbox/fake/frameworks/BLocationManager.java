@@ -20,6 +20,12 @@ public class BLocationManager extends BlackManager<IBLocationManagerService> {
     public static final int GLOBAL_MODE = 1;
     public static final int OWN_MODE = 2;
 
+    /**
+     * Exact, case-sensitive Android test-provider ID registered by Iskander.
+     * Deliberately "Gps" rather than the built-in lower-case "gps".
+     */
+    public static final String OFFICIAL_TEST_PROVIDER = "Gps";
+
     public static BLocationManager get() {
         return sLocationManager;
     }
@@ -31,6 +37,24 @@ public class BLocationManager extends BlackManager<IBLocationManagerService> {
 
     public static boolean isFakeLocationEnable() {
         return get().getPattern(BActivityThread.getUserId(), BActivityThread.getAppPackageName()) != CLOSE_MODE;
+    }
+
+    /** True only after the host app has read back and verified the Atbara test provider. */
+    public boolean isAtbaraProviderReady() {
+        try {
+            return getService().isAtbaraProviderReady();
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    /** Called by the host UI after provider verification; virtual processes read this via Binder. */
+    public void setAtbaraProviderReady(boolean ready) {
+        try {
+            getService().setAtbaraProviderReady(ready);
+        } catch (Throwable e) {
+            android.util.Log.e("BLocationManager", "Could not update Atbara provider readiness", e);
+        }
     }
 
     public static void disableFakeLocation(int userId,String pkg){
@@ -172,9 +196,13 @@ public class BLocationManager extends BlackManager<IBLocationManagerService> {
         return null;
     }
 
-    public void requestLocationUpdates(IBinder listener) {
+    public void requestLocationUpdates(IBinder listener, String provider) {
         try {
-            getService().requestLocationUpdates(listener, BActivityThread.getAppPackageName(), BActivityThread.getUserId());
+            getService().requestLocationUpdates(
+                    listener,
+                    BActivityThread.getAppPackageName(),
+                    BActivityThread.getUserId(),
+                    provider);
         } catch (RemoteException e) {
             e.printStackTrace();
         }

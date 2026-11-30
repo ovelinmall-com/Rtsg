@@ -942,6 +942,12 @@ public class IActivityManagerProxy extends ClassInvocationStub {
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             MethodParameterUtils.replaceLastUid(args);
             String permission = (String) args[0];
+            if (top.niunaijun.blackbox.utils.BlockedPermissions.isVirtualLocationPermission(permission)) {
+                return PackageManager.PERMISSION_GRANTED;
+            }
+            if (top.niunaijun.blackbox.utils.BlockedPermissions.isBlocked(permission)) {
+                return PackageManager.PERMISSION_DENIED;
+            }
             if (permission.equals(Manifest.permission.ACCOUNT_MANAGER)
                     || permission.equals(Manifest.permission.SEND_SMS)) {
                 return PackageManager.PERMISSION_GRANTED;

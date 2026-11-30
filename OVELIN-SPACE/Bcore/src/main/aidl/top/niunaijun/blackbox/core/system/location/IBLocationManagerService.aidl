@@ -8,6 +8,9 @@ import java.util.List;
 
 
 interface IBLocationManagerService {
+    void setAtbaraProviderReady(boolean ready);
+    boolean isAtbaraProviderReady();
+
     int getPattern(int userId, String pkg);
 
     void setPattern(int userId, String pkg, int mode);
@@ -39,7 +42,7 @@ interface IBLocationManagerService {
 
     BLocation getGlobalLocation();
 
-    void requestLocationUpdates(in IBinder listener, String packageName, int userId);
+    void requestLocationUpdates(in IBinder listener, String packageName, int userId, String provider);
 
     void removeUpdates(in IBinder listener);
 }

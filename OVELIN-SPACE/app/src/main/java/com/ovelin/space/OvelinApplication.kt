@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.util.Log
 import top.niunaijun.blackbox.BlackBoxCore
+import com.ovelin.space.network.EmbeddedTorController
 import top.niunaijun.blackbox.app.configuration.AppLifecycleCallback
 import top.niunaijun.blackbox.app.configuration.ClientConfiguration
 import top.niunaijun.blackbox.fake.device.DeviceSpoofManager
@@ -13,6 +14,11 @@ import top.niunaijun.blackbox.fake.device.DeviceSpoofManager
  * defensive: a failure here must never take the host down.
  */
 class OvelinApplication : Application() {
+    /** One controller for the lifetime of Iskander's host process. */
+    val embeddedTorController: EmbeddedTorController by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        EmbeddedTorController(this)
+    }
+
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
         runCatching { BlackBoxCore.get().onBeforeMainApplicationAttach(this, base) }

@@ -12,6 +12,8 @@ Native Android app for locally importing APKs, recording app metadata, and manag
 - Storage and RAM summaries.
 - Local import logs and schema for app, instance, settings, and storage records.
 - Virtual app instances via the embedded BlackBox engine (create, open, stop, delete).
+- Internal QA profiles per clone: unique viewport/density/orientation and sensor scenario labels,
+  with a workspace-only preview in the Copies screen. Reservations remain after clone deletion.
 
 ## Virtual app cloning
 

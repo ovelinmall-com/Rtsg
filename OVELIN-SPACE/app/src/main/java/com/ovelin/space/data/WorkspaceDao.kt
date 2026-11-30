@@ -65,4 +65,18 @@ interface WorkspaceDao {
 
     @Query("DELETE FROM clone_folders WHERE id = :id")
     suspend fun deleteFolder(id: String)
+
+    /** Insert-only: used profiles are immutable and never removed when a clone is deleted. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun reserveVirtualEnvironmentProfile(profile: VirtualEnvironmentReservationEntity): Long
+
+    @Query("SELECT COUNT(*) FROM virtual_environment_reservations")
+    suspend fun countVirtualEnvironmentReservations(): Int
+
+    /** Internal QA view only; reservations remain after the corresponding clone is deleted. */
+    @Query("SELECT * FROM virtual_environment_reservations ORDER BY createdAt DESC")
+    fun observeVirtualEnvironmentReservations(): Flow<List<VirtualEnvironmentReservationEntity>>
+
+    @Query("SELECT * FROM virtual_environment_reservations WHERE instanceId = :instanceId LIMIT 1")
+    suspend fun getVirtualEnvironmentReservation(instanceId: String): VirtualEnvironmentReservationEntity?
 }

@@ -16,6 +16,7 @@ import top.niunaijun.blackbox.BlackBoxCore
 import top.niunaijun.blackbox.core.GmsCore
 import top.niunaijun.blackbox.core.env.BEnvironment
 import top.niunaijun.blackbox.utils.NativeUtils
+import top.niunaijun.blackbox.network.VirtualCloneNetworkPolicy
 import top.niunaijun.blackbox.fake.device.DeviceSpoofManager
 
 /**
@@ -48,6 +49,7 @@ class BlackBoxEngine(
         displayName: String,
         identity: DeviceIdentity?,
         folderId: String?,
+        useTor: Boolean,
     ): EngineResult = lock.withLock {
         withContext(Dispatchers.IO) {
             if (remainingCapacity() <= 0) {
@@ -60,6 +62,9 @@ class BlackBoxEngine(
                 ?: return@withContext EngineResult.Unsupported("تم الوصول إلى الحد الأقصى لعدد النسخ.")
 
             try {
+                // Write the network decision before creating/installing anything in this virtual
+                // user. Package installation or GMS setup may start a guest-side process early.
+                VirtualCloneNetworkPolicy.setCloneTorEnabled(context, userId, useTor)
                 if (core.users.none { it.id == userId }) core.createUser(userId)
                 val result = if (app.sourceType == "INSTALLED") {
                     core.installPackageAsUser(app.packageName, userId)
@@ -68,6 +73,7 @@ class BlackBoxEngine(
                     core.installPackageAsUser(apk, userId)
                 }
                 if (!result.success) {
+                    runCatching { VirtualCloneNetworkPolicy.clearClonePolicy(context, userId) }
                     runCatching { core.deleteUser(userId) }
                     return@withContext EngineResult.Unsupported(result.msg ?: "فشل تثبيت النسخة داخل المحرك.")
                 }
@@ -81,11 +87,16 @@ class BlackBoxEngine(
                         for (pkg in GMS_PACKAGES) ensureNativeLibsForHostPackage(pkg)
                     }
                 }
-                // Every clone gets its own random identity, generated once here.
+                // Existing device identity generation is intentionally left unchanged.
                 DeviceSpoofManager.saveRandomProfile(userId, identity?.manufacturer, identity?.model)
+
+                // Reserve an app-internal QA viewport/sensor scenario. The reservation has no
+                // delete path, so deleting this clone never makes the scenario available again.
+                val instanceId = UUID.randomUUID().toString()
+                VirtualEnvironmentProfileFactory.reserveUnique(dao, instanceId, userId)
                 dao.upsertInstance(
                     VirtualInstanceEntity(
-                        id = UUID.randomUUID().toString(),
+                        id = instanceId,
                         appId = app.id,
                         displayName = displayName,
                         instanceNumber = userId,
@@ -94,10 +105,12 @@ class BlackBoxEngine(
                         createdAt = System.currentTimeMillis(),
                         lastLaunchedAt = null,
                         folderId = folderId,
+                        useTor = useTor,
                     ),
                 )
                 EngineResult.Completed("تم إنشاء النسخة: $displayName")
             } catch (error: Throwable) {
+                runCatching { VirtualCloneNetworkPolicy.clearClonePolicy(context, userId) }
                 runCatching { core.uninstallPackageAsUser(app.packageName, userId) }
                 runCatching { core.deleteUser(userId) }
                 DeviceSpoofManager.resetToDefaults(userId)
@@ -108,6 +121,27 @@ class BlackBoxEngine(
 
     override suspend fun launchInstance(instance: VirtualInstanceEntity): EngineResult =
         withContext(Dispatchers.IO) {
+            // Re-sync the database choice before starting the process. This also migrates
+            // existing clones created before the process policy store was added (OFF by default).
+            runCatching {
+                VirtualCloneNetworkPolicy.setCloneTorEnabled(
+                    context,
+                    instance.instanceNumber,
+                    instance.useTor,
+                )
+            }.onFailure {
+                return@withContext EngineResult.Unsupported(
+                    it.message ?: "تعذر حفظ إعداد شبكة النسخة.",
+                )
+            }
+            // Fail closed. A Tor clone is launched only while the embedded daemon, TUN
+            // forwarder, and exact Iskander VPN Network have all passed the end-to-end Tor probe.
+            // BActivityThread repeats the process-level bind/verification before guest code runs.
+            if (instance.useTor && !VirtualCloneNetworkPolicy.isTorRoutingReady(context)) {
+                return@withContext EngineResult.Unsupported(
+                    "Tor غير جاهز بالكامل. شغّل Iskander Secure Network وانتظر نجاح اختبار الاتصال قبل فتح النسخة.",
+                )
+            }
             val app = dao.getImportedApp(instance.appId)
                 ?: return@withContext EngineResult.Unsupported("التطبيق الأصلي المستورد غير موجود.")
             ensureNativeLibs(app)
@@ -155,6 +189,12 @@ class BlackBoxEngine(
                 core.deleteUser(instance.instanceNumber)
             }.onFailure { return@withContext EngineResult.Unsupported(it.message ?: "تعذر حذف النسخة.") }
             DeviceSpoofManager.resetToDefaults(instance.instanceNumber)
+            runCatching { VirtualCloneNetworkPolicy.clearClonePolicy(context, instance.instanceNumber) }
+                .onFailure {
+                    return@withContext EngineResult.Unsupported(
+                        it.message ?: "تعذر حذف إعداد شبكة النسخة.",
+                    )
+                }
             dao.deleteInstance(instance.id)
             EngineResult.Completed("تم حذف ${instance.displayName}")
         }
@@ -197,7 +237,15 @@ class BlackBoxEngine(
                 .getOrElse { "FAILED: ${it.javaClass.simpleName}: ${it.message}" })
             line("All-files access", runCatching { core.hasAllFilesAccess().toString() }.getOrElse { "?" })
         }
-        line("Instances in database", runCatching { dao.getInstances().size.toString() }.getOrElse { "?" })
+        val networkInstances = runCatching { dao.getInstances() }.getOrElse { emptyList() }
+        line("Instances in database", networkInstances.size.toString())
+        line("Internal QA profiles ever reserved", runCatching {
+            dao.countVirtualEnvironmentReservations().toString()
+        }.getOrElse { "unavailable: ${it.javaClass.simpleName}" })
+        line("Tor opted-in clones", networkInstances.count { it.useTor }.toString())
+        line("Per-clone process routing", "INSTALLED: each BlackBox :pN process applies its own network binding before guest app code")
+        line("Tor packet forwarding", if (VirtualCloneNetworkPolicy.isTorRoutingReady(context)) "READY: TUN-to-SOCKS + Tor egress probe passed" else "NOT READY: Tor clones remain fail-closed")
+        line("Tor runtime gate", "Tor daemon + Hev native forwarder + Iskander VPN Network + IsTor end-to-end check")
         line("Free capacity (est.)", runCatching { remainingCapacity().toString() }.getOrElse { "?" })
 
         out.append("\n--- Instances ---\n")
@@ -209,9 +257,16 @@ class BlackBoxEngine(
                     continue
                 }
                 val libs = BEnvironment.getAppLibDir(app.packageName).list()?.count { it.endsWith(".so") } ?: 0
+                val qaProfile = dao.getVirtualEnvironmentReservation(instance.id)
+                val qaSummary = qaProfile?.let {
+                    "qaViewport=${it.viewportWidthDp}x${it.viewportHeightDp}dp@${it.densityDpi}dpi/${it.orientation} " +
+                        "qaSensors=${it.accelerometerScenario},${it.gyroscopeScenario},${it.magnetometerScenario}," +
+                        "${it.proximityScenario},${it.lightScenario}"
+                } ?: "qaProfile=not-assigned"
                 out.append(
                     "${instance.displayName} [${app.packageName}] src=${app.sourceType} " +
-                        "engineLibs=$libs apkAbis=${nativeAbisOf(app).joinToString().ifEmpty { "none" }}\n",
+                        "engineLibs=$libs apkAbis=${nativeAbisOf(app).joinToString().ifEmpty { "none" }} " +
+                        "$qaSummary\n",
                 )
             }
         }
@@ -258,11 +313,35 @@ class BlackBoxEngine(
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             names += listOf("POST_NOTIFICATIONS", "READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO")
         }
-        return names.joinToString("\n", postfix = "\n") { name ->
-            val granted = context.checkSelfPermission("android.permission.$name") ==
-                android.content.pm.PackageManager.PERMISSION_GRANTED
-            "$name: ${if (granted) "granted" else "NOT granted"}"
+        val virtualLocation = listOf(
+            "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION",
+        )
+        val declared: Set<String> = runCatching {
+            @Suppress("DEPRECATION")
+            context.packageManager
+                .getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_PERMISSIONS)
+                .requestedPermissions?.toSet()
+        }.getOrNull() ?: emptySet()
+        fun granted(name: String) = context.checkSelfPermission("android.permission.$name") ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        val sb = StringBuilder()
+        names.forEach { sb.append(it).append(": ").append(if (granted(it)) "granted" else "NOT granted").append('\n') }
+        sb.append("-- location: Android-owned Atbara test provider, routed to cloned-app LocationManager requests --\n")
+        virtualLocation.forEach {
+            val isDeclared = "android.permission.$it" in declared
+            sb.append(it).append(": ")
+                .append("virtual grant in clones")
+                .append(" | declared in host manifest: ").append(if (isDeclared) "yes" else "no (by design)")
+                .append('\n')
         }
+        sb.append("-- contacts: never requested by clones; only usable if YOU enable them in Android settings --\n")
+        listOf("READ_CONTACTS", "WRITE_CONTACTS").forEach {
+            sb.append(it).append(": ").append(if (granted(it)) "enabled by you" else "off")
+                .append(" | declared in host manifest: ")
+                .append(if ("android.permission.$it" in declared) "yes" else "NO (cannot be enabled)")
+                .append('\n')
+        }
+        return sb.toString()
     }
 
     /** Last audio/recording related lines of this app's own log (clones log under this UID). */

@@ -47,6 +47,12 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
         
         
         
+        if ((methodName.startsWith("check") || methodName.startsWith("note") || methodName.startsWith("start"))
+                && isBlockedOpCall(method, args)) {
+            // Media-file location metadata remains blocked; current-position access is virtual.
+            return AppOpsManager.MODE_IGNORED;
+        }
+
         if (methodName.startsWith("check") || 
             methodName.startsWith("note") || 
             methodName.startsWith("start")) {
@@ -255,6 +261,22 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
                 || n.contains("BLUETOOTH_ADVERTISE")
                 || n.contains("NEARBY_WIFI_DEVICES")
                 || n.contains("POST_NOTIFICATIONS");
+    }
+
+    private static boolean isBlockedOpCall(Method method, Object[] args) {
+        Class<?> returnType = method.getReturnType();
+        if ((returnType != int.class && returnType != Integer.class) || args == null) {
+            return false;
+        }
+        if (!method.getName().contains("Op")) {
+            return false;
+        }
+        for (Object arg : args) {
+            if (arg instanceof Integer) {
+                return top.niunaijun.blackbox.utils.BlockedPermissions.isBlockedOp(getOpPublicName((Integer) arg));
+            }
+        }
+        return false;
     }
 
     private static String getOpPublicName(int op) {
