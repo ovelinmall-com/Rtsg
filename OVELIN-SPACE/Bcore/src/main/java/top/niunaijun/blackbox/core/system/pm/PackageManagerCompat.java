@@ -28,6 +28,8 @@ import black.android.content.pm.BRPackageParserSigningDetails;
 import black.android.content.pm.BRSigningInfo;
 import black.android.content.res.BRAssetManager;
 import top.niunaijun.blackbox.BlackBoxCore;
+import top.niunaijun.blackbox.app.BActivityThread;
+import top.niunaijun.blackbox.fake.frameworks.BResourcesManager;
 import top.niunaijun.blackbox.core.env.AppSystemEnv;
 import top.niunaijun.blackbox.core.env.BEnvironment;
 import top.niunaijun.blackbox.entity.pm.InstallOption;
@@ -453,13 +455,23 @@ public class PackageManagerCompat {
     }
 
     public static Resources getResources(Context context, ApplicationInfo appInfo) {
+        // Guest processes use their immutable per-clone display binding; host/server callers
+        // retain the ordinary host Resources behavior.
+        int userId = BActivityThread.isThreadInit() ? BActivityThread.getUserId() : -1;
+        return getResources(context, appInfo, userId);
+    }
+
+    public static Resources getResources(Context context, ApplicationInfo appInfo, int userId) {
+        if (context == null || appInfo == null) return null;
         BPackageSettings ps = BPackageManagerService.get().getBPackageSetting(appInfo.packageName);
-        if (ps != null) {
-            AssetManager assets = BRAssetManager.get()._new();
-            BRAssetManager.get(assets).addAssetPath(ps.pkg.baseCodePath);
-            Resources hostRes = context.getResources();
-            return new Resources(assets, hostRes.getDisplayMetrics(), hostRes.getConfiguration());
+        if (ps == null || ps.pkg == null || ps.pkg.baseCodePath == null) return null;
+        AssetManager assets = BRAssetManager.get()._new();
+        Integer cookie = BRAssetManager.get(assets).addAssetPath(ps.pkg.baseCodePath);
+        if (cookie == null || cookie == 0) return null;
+        if (userId >= 0) {
+            return BResourcesManager.createDisplayAwareResources(context, assets, userId);
         }
-        return null;
+        Resources hostResources = context.getResources();
+        return new Resources(assets, hostResources.getDisplayMetrics(), hostResources.getConfiguration());
     }
 }

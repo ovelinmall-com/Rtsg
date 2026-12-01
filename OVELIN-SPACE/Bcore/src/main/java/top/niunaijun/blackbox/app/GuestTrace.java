@@ -77,6 +77,12 @@ public final class GuestTrace {
                 @Override
                 public void onActivityCreated(Activity a, Bundle b) {
                     log("activity", a.getClass().getName() + " CREATED");
+                    try {
+                        log("display", top.niunaijun.blackbox.display.CloneVirtualDisplayManager
+                                .verifyActivityDisplay(a));
+                    } catch (Throwable t) {
+                        log("display", "VERIFY_ERROR " + t.getClass().getSimpleName() + ": " + t.getMessage());
+                    }
                 }
 
                 @Override

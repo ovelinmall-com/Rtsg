@@ -5,11 +5,12 @@ import android.net.Uri;
 import android.text.TextUtils;
 
 import top.niunaijun.blackbox.BlackBoxCore;
+import top.niunaijun.blackbox.app.BActivityThread;
 
 /**
  * When a cloned app asks Android to pick a photo/video (GET_CONTENT / PICK / OPEN_DOCUMENT /
- * PICK_IMAGES), send it to the host's shared-gallery picker instead of the phone's real gallery,
- * so every clone picks from the same unified gallery. Non-media pickers ("*&#47;*", documents,
+ * PICK_IMAGES), send it to the host's picker for the current virtual user instead of the phone's real gallery,
+ * so each clone sees only its own gallery namespace. Non-media pickers ("*&#47;*", documents,
  * audio, ...) are left alone.
  */
 public final class MediaPickerRedirect {
@@ -19,6 +20,7 @@ public final class MediaPickerRedirect {
     public static final String EXTRA_WANT_IMAGES = "bbx_want_images";
     public static final String EXTRA_WANT_VIDEOS = "bbx_want_videos";
     public static final String EXTRA_ORIGINAL_ACTION = "bbx_original_action";
+    public static final String EXTRA_USER_ID = "bbx_virtual_user_id";
 
     private static final String ACTION_PICK_IMAGES = "android.provider.action.PICK_IMAGES";
 
@@ -79,6 +81,11 @@ public final class MediaPickerRedirect {
         redirected.putExtra(EXTRA_WANT_IMAGES, images);
         redirected.putExtra(EXTRA_WANT_VIDEOS, videos);
         redirected.putExtra(EXTRA_ORIGINAL_ACTION, action);
+        try {
+            redirected.putExtra(EXTRA_USER_ID, BActivityThread.getUserId());
+        } catch (Throwable ignored) {
+            // A non-guest caller uses the host workspace library (user 0).
+        }
         redirected.putExtra(EXTRA_ALLOW_MULTIPLE,
                 original.getBooleanExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
                         || ACTION_PICK_IMAGES.equals(action) && original.hasExtra("android.provider.extra.PICK_IMAGES_MAX")

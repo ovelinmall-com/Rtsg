@@ -9,13 +9,16 @@ import java.util.List;
 public class TaskRecord {
     public int id;
     public int userId;
+    /** Android display on which this guest task was created. */
+    public int displayId;
     public String taskAffinity;
     public Intent rootIntent;
     public final List<ActivityRecord> activities = new LinkedList<>();
 
-    public TaskRecord(int id, int userId, String taskAffinity) {
+    public TaskRecord(int id, int userId, int displayId, String taskAffinity) {
         this.id = id;
         this.userId = userId;
+        this.displayId = displayId;
         this.taskAffinity = taskAffinity;
     }
 

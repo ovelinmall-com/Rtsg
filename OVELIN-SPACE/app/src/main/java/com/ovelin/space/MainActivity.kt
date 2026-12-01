@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
         handleIncomingShare(intent)
     }
 
-    /** Photos/videos shared to Iskander (from the real gallery or any app) go into the shared gallery. */
+    /** User-selected photos/videos are copied into Iskander's private workspace library. */
     @Suppress("DEPRECATION")
     private fun handleIncomingShare(intent: Intent?) {
         if (intent == null) return
@@ -77,7 +77,7 @@ class MainActivity : ComponentActivity() {
             runOnUiThread {
                 Toast.makeText(
                     appContext,
-                    "تمت إضافة $added من ${uris.size} إلى المعرض المشترك / Added $added of ${uris.size} to the shared gallery",
+                    "تمت إضافة $added من ${uris.size} إلى مكتبة مساحة العمل / Added $added of ${uris.size} to the workspace library",
                     Toast.LENGTH_LONG,
                 ).show()
             }

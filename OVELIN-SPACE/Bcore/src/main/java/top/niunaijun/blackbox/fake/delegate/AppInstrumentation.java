@@ -27,6 +27,7 @@ import black.android.app.BRActivityThread;
 import black.android.app.BRContextImpl;
 import black.android.app.BRContextImplKitkat;
 import top.niunaijun.blackbox.BlackBoxCore;
+import top.niunaijun.blackbox.display.CloneVirtualDisplayManager;
 import top.niunaijun.blackbox.app.BActivityThread;
 import top.niunaijun.blackbox.fake.hook.HookManager;
 import top.niunaijun.blackbox.fake.hook.IInjectHook;
@@ -124,6 +125,7 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
         ContextCompat.fix(activity);
         forceActivityContextPackage(activity);
         ensureActivityResourceContext(activity);
+        ensureActivityDisplayResources(activity);
         ActivityCompat.fix(activity);
         if (info.theme != 0) {
             activity.getTheme().applyStyle(info.theme, true);
@@ -202,6 +204,8 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
         try {
             Context packageContext = activity.createPackageContext(pkg,
                     Context.CONTEXT_INCLUDE_CODE | Context.CONTEXT_IGNORE_SECURITY);
+            packageContext = CloneVirtualDisplayManager.createDisplayContext(
+                    packageContext, BActivityThread.getUserId());
             Resources packageRes = packageContext.getResources();
             packageRes.getText(appInfo.labelRes);
 
@@ -216,6 +220,35 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
         } catch (PackageManager.NameNotFoundException ignored) {
         } catch (Throwable t) {
             Log.w(TAG, "Failed to auto-repair resource context for " + pkg, t);
+        }
+    }
+
+    /**
+     * Activity creation is already routed to a secondary display, but some virtualized
+     * ContextImpl instances retain Resources created for display 0. Replace the Activity's
+     * context-chain Resources with Resources from a real display-bound Context before the
+     * target Activity's onCreate() executes, then verify the real Activity/display tuple.
+     */
+    private void ensureActivityDisplayResources(Activity activity) {
+        if (activity == null || !BActivityThread.isThreadInit()) return;
+        int userId = BActivityThread.getUserId();
+        try {
+            String before = CloneVirtualDisplayManager.verifyActivityDisplay(activity);
+            if (before.startsWith("FAIL")) {
+                throw new IllegalStateException("Activity is not running on its assigned VirtualDisplay: " + before);
+            }
+            Resources displayResources = CloneVirtualDisplayManager.createProfileResources(activity, userId);
+            if (!forceResourcesOnContextChain(activity, displayResources)) {
+                throw new IllegalStateException("Could not replace Activity context-chain Resources.");
+            }
+            String after = CloneVirtualDisplayManager.verifyActivityDisplay(activity);
+            if (!after.startsWith("PASS")) {
+                throw new IllegalStateException("Activity Resources still differ from the clone display after binding: " + after);
+            }
+            Log.d(TAG, "Bound Activity Resources to clone display: " + after);
+        } catch (Throwable error) {
+            Log.e(TAG, "Failed to bind Activity Resources to its clone VirtualDisplay", error);
+            throw new IllegalStateException("Guest Activity Resources are not bound to its clone display", error);
         }
     }
 

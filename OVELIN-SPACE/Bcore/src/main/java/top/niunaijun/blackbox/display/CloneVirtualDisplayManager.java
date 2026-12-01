@@ -1,0 +1,643 @@
+package top.niunaijun.blackbox.display;
+
+import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.ActivityOptions;
+import android.content.Context;
+import android.content.Intent;
+import android.content.res.Configuration;
+import android.content.res.Resources;
+import android.content.res.AssetManager;
+import android.hardware.display.DisplayManager;
+import android.hardware.display.VirtualDisplay;
+import android.media.Image;
+import android.media.ImageReader;
+import android.net.Uri;
+import android.content.pm.PackageManager;
+import android.graphics.PixelFormat;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.util.DisplayMetrics;
+import android.view.Display;
+import android.view.Surface;
+
+import java.lang.reflect.Field;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+import top.niunaijun.blackbox.BlackBoxCore;
+import top.niunaijun.blackbox.app.BActivityThread;
+import top.niunaijun.blackbox.proxy.ProxyActivity;
+
+/**
+ * Owns one Android VirtualDisplay for each BlackBox virtual user.
+ * A clone receives an immutable display spec, and every Activity in that guest process is
+ * checked against the real Android Display metrics at runtime. Guest Contexts and Activities
+ * are not allowed to silently fall back to the handset's default-display Resources.
+ */
+public final class CloneVirtualDisplayManager {
+    private static final String TAG = "CloneVirtualDisplay";
+    private static final Map<Integer, DisplayHandle> DISPLAYS = new ConcurrentHashMap<>();
+    private static final Map<Integer, DisplaySpec> PROCESS_DISPLAY_SPECS = new ConcurrentHashMap<>();
+
+    public static final String EXTRA_DISPLAY_ID = "top.niunaijun.blackbox.extra.CLONE_DISPLAY_ID";
+    public static final String EXTRA_DISPLAY_WIDTH_PX = "top.niunaijun.blackbox.extra.CLONE_DISPLAY_WIDTH_PX";
+    public static final String EXTRA_DISPLAY_HEIGHT_PX = "top.niunaijun.blackbox.extra.CLONE_DISPLAY_HEIGHT_PX";
+    public static final String EXTRA_DISPLAY_DENSITY_DPI = "top.niunaijun.blackbox.extra.CLONE_DISPLAY_DENSITY_DPI";
+
+    private CloneVirtualDisplayManager() {
+    }
+
+    public static synchronized int createForUser(
+            Context context, int userId, int widthPx, int heightPx, int densityDpi) throws Exception {
+        if (context == null) throw new IllegalArgumentException("Context is required.");
+        if (userId < 0) throw new IllegalArgumentException("Invalid virtual user id.");
+        if (widthPx <= 0 || heightPx <= 0 || densityDpi <= 0) {
+            throw new IllegalArgumentException("Display dimensions and density must be positive.");
+        }
+        if (!context.getPackageManager().hasSystemFeature(
+                PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS)) {
+            throw new UnsupportedOperationException(
+                    "This Android device does not support launching activities on secondary displays.");
+        }
+
+        DisplayHandle current = DISPLAYS.get(userId);
+        if (current != null && current.matches(widthPx, heightPx, densityDpi)
+                && isLive(current.display)) {
+            Display currentDisplay = current.display.getDisplay();
+            verifyRealDisplay(currentDisplay, widthPx, heightPx, densityDpi);
+            return currentDisplay.getDisplayId();
+        }
+        releaseForUserLocked(userId);
+
+        HandlerThread renderThread = new HandlerThread("iskander-vdisplay-" + userId);
+        renderThread.start();
+        ImageReader imageReader = null;
+        VirtualDisplay virtualDisplay = null;
+        try {
+            // A private ImageReader surface keeps the virtual display alive when its preview is closed.
+            imageReader = ImageReader.newInstance(widthPx, heightPx, PixelFormat.RGBA_8888, 3);
+            Handler renderHandler = new Handler(renderThread.getLooper());
+            imageReader.setOnImageAvailableListener(reader -> {
+                Image image = null;
+                try {
+                    image = reader.acquireLatestImage();
+                } catch (Throwable ignored) {
+                } finally {
+                    if (image != null) image.close();
+                }
+            }, renderHandler);
+
+            DisplayManager displayManager =
+                    (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE);
+            if (displayManager == null) {
+                throw new IllegalStateException("Android DisplayManager is unavailable.");
+            }
+            virtualDisplay = displayManager.createVirtualDisplay(
+                    "Iskander-Clone-" + userId, widthPx, heightPx, densityDpi,
+                    imageReader.getSurface(), DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY);
+            if (virtualDisplay == null || virtualDisplay.getDisplay() == null) {
+                throw new IllegalStateException("Android did not create the requested VirtualDisplay.");
+            }
+
+            Display androidDisplay = virtualDisplay.getDisplay();
+            int displayId = androidDisplay.getDisplayId();
+            if (displayId == Display.INVALID_DISPLAY) {
+                throw new IllegalStateException("Android returned an invalid VirtualDisplay id.");
+            }
+            // Do not treat createVirtualDisplay() returning non-null as sufficient. Verify that
+            // Android actually exposed the requested pixel dimensions and density.
+            verifyRealDisplay(androidDisplay, widthPx, heightPx, densityDpi);
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ActivityManager activityManager =
+                        (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+                Intent proxyIntent = new Intent(context, ProxyActivity.P0.class);
+                if (activityManager == null || !activityManager.isActivityStartAllowedOnDisplay(
+                        context, displayId, proxyIntent)) {
+                    throw new SecurityException(
+                            "Android policy does not allow Iskander activities on this VirtualDisplay.");
+                }
+            }
+
+            DisplayHandle handle = new DisplayHandle(
+                    widthPx, heightPx, densityDpi, virtualDisplay, imageReader, renderThread);
+            DISPLAYS.put(userId, handle);
+            return displayId;
+        } catch (Throwable error) {
+            if (virtualDisplay != null) {
+                try { virtualDisplay.release(); } catch (Throwable ignored) { }
+            }
+            if (imageReader != null) {
+                try { imageReader.close(); } catch (Throwable ignored) { }
+            }
+            renderThread.quitSafely();
+            if (error instanceof Exception) throw (Exception) error;
+            throw new RuntimeException(error);
+        }
+    }
+
+    private static boolean isLive(VirtualDisplay virtualDisplay) {
+        if (virtualDisplay == null) return false;
+        try {
+            Display display = virtualDisplay.getDisplay();
+            return display != null && display.isValid()
+                    && display.getDisplayId() != Display.INVALID_DISPLAY;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static void verifyRealDisplay(Display display, int expectedWidth, int expectedHeight,
+                                          int expectedDensity) throws Exception {
+        if (display == null || !display.isValid()
+                || display.getDisplayId() == Display.INVALID_DISPLAY) {
+            throw new IllegalStateException("Android VirtualDisplay is no longer valid.");
+        }
+        DisplayMetrics metrics = new DisplayMetrics();
+        display.getRealMetrics(metrics);
+        if (metrics.widthPixels != expectedWidth || metrics.heightPixels != expectedHeight
+                || metrics.densityDpi != expectedDensity) {
+            throw new IllegalStateException("Android VirtualDisplay metrics mismatch: expected "
+                    + expectedWidth + "x" + expectedHeight + "@" + expectedDensity + "dpi, got "
+                    + metrics.widthPixels + "x" + metrics.heightPixels + "@" + metrics.densityDpi + "dpi");
+        }
+    }
+
+    /** Attach the preview's real Android Surface to this clone's VirtualDisplay. */
+    public static synchronized boolean attachPreviewSurface(int userId, Surface surface) {
+        DisplayHandle handle = DISPLAYS.get(userId);
+        if (handle == null || !isLive(handle.display)
+                || surface == null || !surface.isValid()) return false;
+        try {
+            handle.display.setSurface(surface);
+            handle.previewSurface = surface;
+            return true;
+        } catch (Throwable error) {
+            handle.previewSurface = null;
+            return false;
+        }
+    }
+
+    /** Restore the private fallback surface when the preview is closed or detached. */
+    public static synchronized void detachPreviewSurface(int userId) {
+        DisplayHandle handle = DISPLAYS.get(userId);
+        if (handle == null) return;
+        try {
+            Surface fallback = handle.reader.getSurface();
+            handle.display.setSurface(fallback != null && fallback.isValid() ? fallback : null);
+        } catch (Throwable ignored) {
+        }
+        handle.previewSurface = null;
+    }
+
+    public static boolean isPreviewSurfaceAttached(int userId) {
+        DisplayHandle handle = DISPLAYS.get(userId);
+        return handle != null && handle.previewSurface != null && handle.previewSurface.isValid();
+    }
+
+    /** Returns Display.INVALID_DISPLAY when no real Android VirtualDisplay is registered. */
+    public static int getDisplayId(int userId) {
+        DisplayHandle handle = DISPLAYS.get(userId);
+        if (handle == null || !isLive(handle.display)) return Display.INVALID_DISPLAY;
+        return handle.display.getDisplay().getDisplayId();
+    }
+
+    /** Bundle used by the private same-UID provider to pass the full spec across BlackBox processes. */
+    public static Bundle getDisplaySnapshotBundle(int userId) {
+        DisplayHandle handle = DISPLAYS.get(userId);
+        Bundle result = new Bundle();
+        if (handle == null || !isLive(handle.display)) {
+            result.putInt("displayId", Display.INVALID_DISPLAY);
+            return result;
+        }
+        result.putInt("displayId", handle.display.getDisplay().getDisplayId());
+        result.putInt("widthPx", handle.widthPx);
+        result.putInt("heightPx", handle.heightPx);
+        result.putInt("densityDpi", handle.densityDpi);
+        return result;
+    }
+
+    /**
+     * Resolve the real display spec from this process or the main UI process through the private
+     * provider. The resolved metrics are bound to the guest virtual user before guest code runs.
+     */
+    public static int getDisplayIdForUser(int userId) {
+        DisplayHandle local = DISPLAYS.get(userId);
+        if (local != null && isLive(local.display)) {
+            int id = local.display.getDisplay().getDisplayId();
+            bindProcessDisplayInfo(userId, id, local.widthPx, local.heightPx, local.densityDpi);
+            return id;
+        }
+        try {
+            Context context = BlackBoxCore.getContext();
+            if (context == null) return Display.INVALID_DISPLAY;
+            Uri uri = Uri.parse("content://" + BlackBoxCore.getHostPkg() + ".clone-display-bridge");
+            Bundle request = new Bundle();
+            request.putInt("userId", userId);
+            Bundle response = context.getContentResolver().call(uri, "getDisplaySnapshot", null, request);
+            if (response == null) return Display.INVALID_DISPLAY;
+            int id = response.getInt("displayId", Display.INVALID_DISPLAY);
+            int widthPx = response.getInt("widthPx", 0);
+            int heightPx = response.getInt("heightPx", 0);
+            int densityDpi = response.getInt("densityDpi", 0);
+            if (id == Display.INVALID_DISPLAY || widthPx <= 0 || heightPx <= 0 || densityDpi <= 0) {
+                return Display.INVALID_DISPLAY;
+            }
+            bindProcessDisplayInfo(userId, id, widthPx, heightPx, densityDpi);
+            return id;
+        } catch (Throwable ignored) {
+            return Display.INVALID_DISPLAY;
+        }
+    }
+
+    /** Bind the OS display id plus exact generated dimensions to a clone process. */
+    public static void bindProcessDisplayInfo(int userId, int displayId, int widthPx,
+                                              int heightPx, int densityDpi) {
+        if (userId < 0 || displayId == Display.INVALID_DISPLAY
+                || widthPx <= 0 || heightPx <= 0 || densityDpi <= 0) {
+            throw new IllegalArgumentException("A clone display binding requires a valid id, width, height, and density.");
+        }
+        PROCESS_DISPLAY_SPECS.put(userId, new DisplaySpec(displayId, widthPx, heightPx, densityDpi));
+    }
+
+    /** Compatibility path for older proxy activities that only know the display id. */
+    public static void bindProcessDisplayId(int userId, int displayId) {
+        if (userId < 0 || displayId == Display.INVALID_DISPLAY) return;
+        DisplaySpec existing = PROCESS_DISPLAY_SPECS.get(userId);
+        if (existing == null || existing.displayId != displayId) {
+            PROCESS_DISPLAY_SPECS.put(userId, new DisplaySpec(displayId, 0, 0, 0));
+        }
+    }
+
+    public static int getCurrentProcessDisplayId() {
+        if (!BActivityThread.isThreadInit()) return Display.INVALID_DISPLAY;
+        DisplaySpec spec = PROCESS_DISPLAY_SPECS.get(BActivityThread.getUserId());
+        return spec == null ? Display.INVALID_DISPLAY : spec.displayId;
+    }
+
+    /**
+     * Create a Context backed by the exact Android VirtualDisplay assigned to one clone.
+     * The display is resolved from the persisted per-user binding and checked against the
+     * immutable screen tuple before returning; no default-display fallback is permitted.
+     */
+    public static Context createDisplayContext(Context baseContext, int userId) {
+        if (baseContext == null) {
+            throw new IllegalArgumentException("Base Context is required for clone display binding.");
+        }
+        int displayId = requireDisplayId(userId);
+        DisplayManager displayManager =
+                (DisplayManager) baseContext.getSystemService(Context.DISPLAY_SERVICE);
+        if (displayManager == null) {
+            throw new IllegalStateException("Android DisplayManager is unavailable in this process.");
+        }
+        Display display = displayManager.getDisplay(displayId);
+        if (display == null || !display.isValid() || display.getDisplayId() != displayId) {
+            throw new IllegalStateException("Clone VirtualDisplay " + displayId
+                    + " is not visible to this process; refusing handset Resources.");
+        }
+        DisplaySpec spec = PROCESS_DISPLAY_SPECS.get(userId);
+        if (spec != null && spec.widthPx > 0 && spec.heightPx > 0 && spec.densityDpi > 0) {
+            try {
+                verifyRealDisplay(display, spec.widthPx, spec.heightPx, spec.densityDpi);
+            } catch (Exception error) {
+                throw new IllegalStateException("Clone VirtualDisplay no longer matches its reserved screen profile.", error);
+            }
+        }
+        Context displayContext = baseContext.createDisplayContext(display);
+        Resources displayResources = displayContext == null ? null : displayContext.getResources();
+        if (displayResources == null) {
+            throw new IllegalStateException("Android failed to create Resources for clone display " + displayId);
+        }
+        DisplayMetrics metrics = displayResources.getDisplayMetrics();
+        if (metrics == null || metrics.widthPixels <= 0 || metrics.heightPixels <= 0 || metrics.densityDpi <= 0) {
+            throw new IllegalStateException("Clone display Context returned invalid DisplayMetrics for " + displayId);
+        }
+        return displayContext;
+    }
+
+    /**
+     * Create package Resources whose metrics and dp Configuration come from the clone's
+     * reserved screen profile, while retaining the guest package's own AssetManager.
+     */
+    public static Resources createProfileResources(Context baseContext, int userId) {
+        return createProfileResources(baseContext, userId, null);
+    }
+
+    public static Resources createProfileResources(Context baseContext, int userId, AssetManager assets) {
+        Context displayContext = createDisplayContext(baseContext, userId);
+        Resources source = displayContext.getResources();
+        DisplaySpec spec = PROCESS_DISPLAY_SPECS.get(userId);
+        if (spec == null || spec.widthPx <= 0 || spec.heightPx <= 0 || spec.densityDpi <= 0) {
+            throw new IllegalStateException("Clone screen profile is unavailable for user " + userId);
+        }
+
+        DisplayMetrics metrics = new DisplayMetrics();
+        metrics.setTo(source.getDisplayMetrics());
+        metrics.widthPixels = spec.widthPx;
+        metrics.heightPixels = spec.heightPx;
+        metrics.densityDpi = spec.densityDpi;
+        metrics.density = spec.densityDpi / 160f;
+        float fontScale = source.getConfiguration().fontScale > 0f
+                ? source.getConfiguration().fontScale : 1f;
+        metrics.scaledDensity = metrics.density * fontScale;
+
+        Configuration configuration = new Configuration(source.getConfiguration());
+        int widthDp = Math.round(spec.widthPx * 160f / spec.densityDpi);
+        int heightDp = Math.round(spec.heightPx * 160f / spec.densityDpi);
+        configuration.densityDpi = spec.densityDpi;
+        configuration.screenWidthDp = widthDp;
+        configuration.screenHeightDp = heightDp;
+        configuration.smallestScreenWidthDp = Math.min(widthDp, heightDp);
+        configuration.orientation = widthDp == heightDp ? Configuration.ORIENTATION_SQUARE
+                : widthDp > heightDp ? Configuration.ORIENTATION_LANDSCAPE
+                : Configuration.ORIENTATION_PORTRAIT;
+        int size = configuration.smallestScreenWidthDp >= 720
+                ? Configuration.SCREENLAYOUT_SIZE_XLARGE
+                : configuration.smallestScreenWidthDp >= 480
+                ? Configuration.SCREENLAYOUT_SIZE_LARGE
+                : configuration.smallestScreenWidthDp >= 320
+                ? Configuration.SCREENLAYOUT_SIZE_NORMAL
+                : Configuration.SCREENLAYOUT_SIZE_SMALL;
+        configuration.screenLayout = (configuration.screenLayout & ~Configuration.SCREENLAYOUT_SIZE_MASK) | size;
+
+        AssetManager selectedAssets = assets != null ? assets : source.getAssets();
+        return new Resources(selectedAssets, metrics, configuration);
+    }
+
+    /**
+     * Applies the per-clone profile Resources to a Context and its ContextWrapper chain.
+     * A failed reflection or a remaining mismatch is reported instead of using phone Resources.
+     */
+    public static void bindResourcesToContext(Context targetContext, int userId) {
+        bindResourcesToContext(targetContext, userId, true);
+    }
+
+    /**
+     * Variant for wrapper-only fallback Contexts. Do not alter a shared host LoadedApk cache
+     * when the fallback base is the host package rather than a guest package Context.
+     */
+    public static void bindResourcesToContext(Context targetContext, int userId, boolean updateLoadedApk) {
+        if (targetContext == null) throw new IllegalArgumentException("Target Context is required.");
+        Resources profileResources = createProfileResources(targetContext, userId);
+        Context cursor = targetContext;
+        boolean changed = false;
+        int depth = 0;
+        while (cursor != null && depth++ < 16) {
+            changed |= setContextField(cursor, "mResources", profileResources);
+            setContextField(cursor, "mTheme", null);
+            if (updateLoadedApk) {
+                Object loadedApk = getContextField(cursor, "mPackageInfo");
+                if (loadedApk != null) {
+                    // Keep later guest ContextImpl/Activity creation from reusing stale host Resources.
+                    setContextField(loadedApk, "mResources", profileResources);
+                }
+            }
+            if (cursor instanceof android.content.ContextWrapper) {
+                Context next = ((android.content.ContextWrapper) cursor).getBaseContext();
+                if (next == null || next == cursor) break;
+                cursor = next;
+            } else {
+                break;
+            }
+        }
+        if (!changed) throw new IllegalStateException("Android did not expose a writable Resources field for clone Context.");
+        DisplayMetrics actual = targetContext.getResources().getDisplayMetrics();
+        Configuration actualConfiguration = targetContext.getResources().getConfiguration();
+        DisplaySpec spec = PROCESS_DISPLAY_SPECS.get(userId);
+        if (!matchesProfile(actual, spec) || !matchesProfileConfiguration(actualConfiguration, spec)) {
+            throw new IllegalStateException("Clone Context Resources did not accept the reserved screen profile: "
+                    + describeMetrics(actual) + " expected=" + spec.widthPx + "x" + spec.heightPx + "@" + spec.densityDpi
+                    + " configDp=" + actualConfiguration.screenWidthDp + "x" + actualConfiguration.screenHeightDp);
+        }
+    }
+
+    /**
+     * Verifies a package/Application Context against the immutable profile tuple, not merely
+     * against another Context that could repeat the same default-display mistake.
+     */
+    public static String verifyPackageContextResources(Context packageContext, int userId) {
+        createDisplayContext(packageContext, userId); // Also proves the assigned Android Display is visible/live.
+        DisplaySpec spec = PROCESS_DISPLAY_SPECS.get(userId);
+        DisplayMetrics actual = packageContext.getResources().getDisplayMetrics();
+        Configuration actualConfiguration = packageContext.getResources().getConfiguration();
+        boolean match = matchesProfile(actual, spec) && matchesProfileConfiguration(actualConfiguration, spec);
+        String report = "clone=" + userId + " displayId=" + requireDisplayId(userId)
+                + " expected=" + (spec == null ? "missing" : spec.widthPx + "x" + spec.heightPx + "@" + spec.densityDpi)
+                + " actual=" + describeMetrics(actual)
+                + " configDp=" + actualConfiguration.screenWidthDp + "x" + actualConfiguration.screenHeightDp
+                + " result=" + (match ? "PASS" : "PARTIAL_RESOURCES_MISMATCH");
+        if (!match) throw new IllegalStateException(report);
+        return report;
+    }
+
+    private static boolean matchesProfile(DisplayMetrics metrics, DisplaySpec spec) {
+        return metrics != null && spec != null
+                && metrics.widthPixels == spec.widthPx
+                && metrics.heightPixels == spec.heightPx
+                && metrics.densityDpi == spec.densityDpi;
+    }
+
+    private static boolean matchesProfileConfiguration(Configuration configuration, DisplaySpec spec) {
+        if (configuration == null || spec == null || spec.densityDpi <= 0) return false;
+        int expectedWidthDp = Math.round(spec.widthPx * 160f / spec.densityDpi);
+        int expectedHeightDp = Math.round(spec.heightPx * 160f / spec.densityDpi);
+        int expectedOrientation = expectedWidthDp == expectedHeightDp ? Configuration.ORIENTATION_SQUARE
+                : expectedWidthDp > expectedHeightDp ? Configuration.ORIENTATION_LANDSCAPE
+                : Configuration.ORIENTATION_PORTRAIT;
+        return configuration.densityDpi == spec.densityDpi
+                && configuration.screenWidthDp == expectedWidthDp
+                && configuration.screenHeightDp == expectedHeightDp
+                && configuration.smallestScreenWidthDp == Math.min(expectedWidthDp, expectedHeightDp)
+                && configuration.orientation == expectedOrientation;
+    }
+
+    private static String describeMetrics(DisplayMetrics metrics) {
+        return metrics == null ? "null" : metrics.widthPixels + "x" + metrics.heightPixels + "@" + metrics.densityDpi;
+    }
+
+    private static Object getContextField(Object target, String name) {
+        Class<?> type = target == null ? null : target.getClass();
+        while (type != null) {
+            try {
+                Field field = type.getDeclaredField(name);
+                field.setAccessible(true);
+                return field.get(target);
+            } catch (NoSuchFieldException ignored) {
+                type = type.getSuperclass();
+            } catch (Throwable error) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    private static boolean setContextField(Object target, String name, Object value) {
+        Class<?> type = target == null ? null : target.getClass();
+        while (type != null) {
+            try {
+                Field field = type.getDeclaredField(name);
+                field.setAccessible(true);
+                field.set(target, value);
+                return true;
+            } catch (NoSuchFieldException ignored) {
+                type = type.getSuperclass();
+            } catch (Throwable error) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    /** Runtime check executed for each real Activity created inside a guest clone. */
+    public static String verifyActivityDisplay(Activity activity) {
+        if (activity == null || !BActivityThread.isThreadInit()) return "SKIP: not a guest Activity";
+        int userId = BActivityThread.getUserId();
+        DisplaySpec expected = PROCESS_DISPLAY_SPECS.get(userId);
+        if (expected == null || expected.displayId == Display.INVALID_DISPLAY) {
+            return "FAIL: no display spec bound for clone user " + userId;
+        }
+        if (expected.widthPx <= 0 || expected.heightPx <= 0 || expected.densityDpi <= 0) {
+            return "PARTIAL: display id bound but expected metrics missing for clone user " + userId;
+        }
+        try {
+            Display activityDisplay = null;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) activityDisplay = activity.getDisplay();
+            if (activityDisplay == null) activityDisplay = activity.getWindowManager().getDefaultDisplay();
+            if (activityDisplay == null || !activityDisplay.isValid()) {
+                return "FAIL: Activity returned no valid Display";
+            }
+
+            DisplayMetrics real = new DisplayMetrics();
+            activityDisplay.getRealMetrics(real);
+            DisplayMetrics resources = activity.getResources().getDisplayMetrics();
+            Configuration config = activity.getResources().getConfiguration();
+
+            boolean idPass = activityDisplay.getDisplayId() == expected.displayId;
+            boolean realPass = real.widthPixels == expected.widthPx
+                    && real.heightPixels == expected.heightPx
+                    && real.densityDpi == expected.densityDpi;
+            int expectedWidthDp = Math.round(expected.widthPx * 160f / expected.densityDpi);
+            int expectedHeightDp = Math.round(expected.heightPx * 160f / expected.densityDpi);
+            boolean configurationPass = matchesProfileConfiguration(config, expected);
+            boolean resourcesPass = resources.widthPixels == expected.widthPx
+                    && resources.heightPixels == expected.heightPx
+                    && resources.densityDpi == expected.densityDpi
+                    && configurationPass;
+            // PASS means the real Android Display, pixel Resources and logical dp Configuration
+            // all expose the same immutable per-clone screen profile.
+            String status = !idPass || !realPass ? "FAIL"
+                    : resourcesPass ? "PASS" : "PARTIAL_RESOURCES_MISMATCH";
+            return status + " clone=" + userId
+                    + " displayId=" + activityDisplay.getDisplayId() + "/" + expected.displayId
+                    + " real=" + real.widthPixels + "x" + real.heightPixels + "@" + real.densityDpi
+                    + " expected=" + expected.widthPx + "x" + expected.heightPx + "@" + expected.densityDpi
+                    + " resources=" + resources.widthPixels + "x" + resources.heightPixels + "@" + resources.densityDpi
+                    + " resourcesMatch=" + resourcesPass
+                    + " configMatch=" + configurationPass
+                    + " configDp=" + config.screenWidthDp + "x" + config.screenHeightDp
+                    + " expectedDp=" + expectedWidthDp + "x" + expectedHeightDp;
+        } catch (Throwable error) {
+            return "ERROR clone=" + userId + " " + error.getClass().getSimpleName() + ": " + error.getMessage();
+        }
+    }
+
+    /** Throws instead of allowing a guest Activity to fall back to the handset display. */
+    public static int requireDisplayId(int userId) {
+        int displayId = getDisplayIdForUser(userId);
+        if (displayId == Display.INVALID_DISPLAY) {
+            throw new IllegalStateException("No Android VirtualDisplay is registered for BlackBox user "
+                    + userId + "; refusing handset-display fallback.");
+        }
+        return displayId;
+    }
+
+    /** Add the actual display id and immutable metrics to the proxy Activity intent. */
+    public static Intent attachDisplayId(Intent intent, int userId) {
+        if (intent == null) return null;
+        int displayId = getDisplayIdForUser(userId);
+        DisplaySpec spec = PROCESS_DISPLAY_SPECS.get(userId);
+        if (displayId != Display.INVALID_DISPLAY && spec != null) {
+            intent.putExtra(EXTRA_DISPLAY_ID, displayId);
+            intent.putExtra(EXTRA_DISPLAY_WIDTH_PX, spec.widthPx);
+            intent.putExtra(EXTRA_DISPLAY_HEIGHT_PX, spec.heightPx);
+            intent.putExtra(EXTRA_DISPLAY_DENSITY_DPI, spec.densityDpi);
+        }
+        return intent;
+    }
+
+    /** Applies the clone's real secondary-display id while preserving caller-supplied options. */
+    public static Bundle withLaunchDisplay(int userId, Bundle originalOptions) {
+        int displayId = getDisplayIdForUser(userId);
+        if (displayId == Display.INVALID_DISPLAY) return originalOptions;
+        ActivityOptions options;
+        try {
+            options = originalOptions == null ? ActivityOptions.makeBasic()
+                    : ActivityOptions.fromBundle(new Bundle(originalOptions));
+            if (options == null) options = ActivityOptions.makeBasic();
+        } catch (Throwable ignored) {
+            options = ActivityOptions.makeBasic();
+        }
+        options.setLaunchDisplayId(displayId);
+        return options.toBundle();
+    }
+
+    public static synchronized void releaseForUser(int userId) {
+        releaseForUserLocked(userId);
+        PROCESS_DISPLAY_SPECS.remove(userId);
+    }
+
+    private static void releaseForUserLocked(int userId) {
+        DisplayHandle handle = DISPLAYS.remove(userId);
+        if (handle == null) return;
+        handle.previewSurface = null;
+        try { handle.display.setSurface(null); } catch (Throwable ignored) { }
+        try { handle.display.release(); } catch (Throwable ignored) { }
+        try { handle.reader.close(); } catch (Throwable ignored) { }
+        try { handle.renderThread.quitSafely(); } catch (Throwable ignored) { }
+    }
+
+    public static int activeDisplayCount() {
+        return DISPLAYS.size();
+    }
+
+    private static final class DisplaySpec {
+        final int displayId;
+        final int widthPx;
+        final int heightPx;
+        final int densityDpi;
+
+        DisplaySpec(int displayId, int widthPx, int heightPx, int densityDpi) {
+            this.displayId = displayId;
+            this.widthPx = widthPx;
+            this.heightPx = heightPx;
+            this.densityDpi = densityDpi;
+        }
+    }
+
+    private static final class DisplayHandle {
+        final int widthPx;
+        final int heightPx;
+        final int densityDpi;
+        final VirtualDisplay display;
+        final ImageReader reader;
+        final HandlerThread renderThread;
+        volatile Surface previewSurface;
+
+        DisplayHandle(int widthPx, int heightPx, int densityDpi,
+                      VirtualDisplay display, ImageReader reader, HandlerThread renderThread) {
+            this.widthPx = widthPx;
+            this.heightPx = heightPx;
+            this.densityDpi = densityDpi;
+            this.display = display;
+            this.reader = reader;
+            this.renderThread = renderThread;
+        }
+
+        boolean matches(int width, int height, int density) {
+            return widthPx == width && heightPx == height && densityDpi == density;
+        }
+    }
+}

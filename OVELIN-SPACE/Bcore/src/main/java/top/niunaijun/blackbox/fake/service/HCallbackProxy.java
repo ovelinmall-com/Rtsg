@@ -30,8 +30,11 @@ import black.android.app.servertransaction.LaunchActivityItemContext;
 import black.android.os.BRHandler;
 import top.niunaijun.blackbox.BlackBoxCore;
 import top.niunaijun.blackbox.app.BActivityThread;
+import top.niunaijun.blackbox.app.GuestTrace;
 import top.niunaijun.blackbox.fake.hook.IInjectHook;
 import top.niunaijun.blackbox.proxy.ProxyManifest;
+import top.niunaijun.blackbox.core.system.am.ActivityRecord;
+import top.niunaijun.blackbox.core.system.am.ActivityStack;
 import top.niunaijun.blackbox.proxy.record.ProxyActivityRecord;
 import top.niunaijun.blackbox.utils.Slog;
 import top.niunaijun.blackbox.utils.compat.BuildCompat;
@@ -40,6 +43,12 @@ import top.niunaijun.blackbox.utils.compat.BuildCompat;
 
 public class HCallbackProxy implements IInjectHook, Handler.Callback {
     public static final String TAG = "HCallbackStub";
+
+    private enum LaunchAction {
+        PASS_THROUGH,
+        REQUEUE,
+        CONSUME
+    }
     private Handler.Callback mOtherCallback;
     private AtomicBoolean mBeing = new AtomicBoolean(false);
 
@@ -73,17 +82,21 @@ public class HCallbackProxy implements IInjectHook, Handler.Callback {
             try {
                 if (BuildCompat.isPie()) {
                     if (msg.what == BRActivityThreadH.get().EXECUTE_TRANSACTION()) {
-                        if (handleLaunchActivity(msg.obj)) {
+                        LaunchAction action = handleLaunchActivity(msg.obj);
+                        if (action == LaunchAction.REQUEUE) {
                             getH().sendMessageAtFrontOfQueue(Message.obtain(msg));
                             return true;
                         }
+                        if (action == LaunchAction.CONSUME) return true;
                     }
                 } else {
                     if (msg.what == BRActivityThreadH.get().LAUNCH_ACTIVITY()) {
-                        if (handleLaunchActivity(msg.obj)) {
+                        LaunchAction action = handleLaunchActivity(msg.obj);
+                        if (action == LaunchAction.REQUEUE) {
                             getH().sendMessageAtFrontOfQueue(Message.obtain(msg));
                             return true;
                         }
+                        if (action == LaunchAction.CONSUME) return true;
                     }
                 }
                 if (msg.what == BRActivityThreadH.get().CREATE_SERVICE()) {
@@ -116,7 +129,7 @@ public class HCallbackProxy implements IInjectHook, Handler.Callback {
         return null;
     }
 
-    private boolean handleLaunchActivity(Object client) {
+    private LaunchAction handleLaunchActivity(Object client) {
         Object r;
         if (BuildCompat.isPie()) {
             
@@ -126,7 +139,7 @@ public class HCallbackProxy implements IInjectHook, Handler.Callback {
             r = client;
         }
         if (r == null)
-            return false;
+            return LaunchAction.PASS_THROUGH;
 
         Intent intent;
         IBinder token;
@@ -140,17 +153,59 @@ public class HCallbackProxy implements IInjectHook, Handler.Callback {
         }
 
         if (intent == null)
-            return false;
+            return LaunchAction.PASS_THROUGH;
+
+        // Most Activity launches in the clone are ordinary guest Intents, not our proxy envelope.
+        // Let those pass through untouched; only validate an Intent that carries BlackBox's
+        // private trampoline marker.
+        boolean proxyEnvelope = intent.hasExtra("_B_|_target_")
+                || intent.hasExtra("_B_|_activity_info_")
+                || intent.hasExtra("_B_|_activity_record_v_");
+        if (!proxyEnvelope) return LaunchAction.PASS_THROUGH;
 
         ProxyActivityRecord stubRecord = ProxyActivityRecord.create(intent);
+        if (stubRecord == null || stubRecord.mActivityInfo == null
+                || stubRecord.mTarget == null || stubRecord.mActivityRecord == null) {
+            Slog.e(TAG, "Invalid proxy launch record; consuming malformed trampoline. intent=" + intent);
+            GuestTrace.log("launch", "FAIL: invalid ProxyActivityRecord; malformed proxy transaction consumed");
+            reportProxyLaunchFailure(stubRecord, "Invalid proxy launch record.");
+            return LaunchAction.CONSUME;
+        }
         ActivityInfo activityInfo = stubRecord.mActivityInfo;
         if (activityInfo != null) {
             if (BActivityThread.getAppConfig() == null) {
-                BlackBoxCore.getBActivityManager().restartProcess(activityInfo.packageName, activityInfo.processName, stubRecord.mUserId);
+                try {
+                    BlackBoxCore.getBActivityManager().restartProcess(
+                            activityInfo.packageName, activityInfo.processName, stubRecord.mUserId);
+                } catch (Throwable restartError) {
+                    Slog.e(TAG, "Could not initialize guest process before Activity launch", restartError);
+                    GuestTrace.log("bind", "FAIL: restartProcess threw before guest AppConfig was installed", restartError);
+                    reportProxyLaunchFailure(stubRecord, "Could not initialize guest process: "
+                            + restartError.getClass().getSimpleName());
+                    return LaunchAction.CONSUME;
+                }
+
+                // restartProcess/initProcess is synchronous through the engine provider. If it
+                // returns without installing AppConfig, requeuing this exact Handler message
+                // would otherwise spin forever at the head of the main looper (white splash).
+                if (BActivityThread.getAppConfig() == null) {
+                    Slog.e(TAG, "restartProcess returned without guest AppConfig; consuming launch");
+                    GuestTrace.log("bind", "FAIL: restartProcess returned without AppConfig; launch not requeued");
+                    reportProxyLaunchFailure(stubRecord, "Guest process initialization did not complete; see GuestTrace.");
+                    return LaunchAction.CONSUME;
+                }
 
                 Intent launchIntentForPackage = BlackBoxCore.getBPackageManager().getLaunchIntentForPackage(activityInfo.packageName, stubRecord.mUserId);
+                if (launchIntentForPackage == null) {
+                    Slog.e(TAG, "Guest package has no launch Intent: " + activityInfo.packageName
+                            + " userId=" + stubRecord.mUserId);
+                    GuestTrace.log("launch", "FAIL: guest package has no launch Intent: " + activityInfo.packageName);
+                    reportProxyLaunchFailure(stubRecord, "Guest package has no launch Intent.");
+                    return LaunchAction.CONSUME;
+                }
                 intent.setExtrasClassLoader(this.getClass().getClassLoader());
-                ProxyActivityRecord.saveStub(intent, launchIntentForPackage, stubRecord.mActivityInfo, stubRecord.mActivityRecord, stubRecord.mUserId);
+                ProxyActivityRecord.saveStub(intent, launchIntentForPackage, stubRecord.mActivityInfo,
+                        stubRecord.mActivityRecord, stubRecord.mUserId, stubRecord.mLaunchRequestIds);
                 if (BuildCompat.isPie()) {
                     LaunchActivityItemContext launchActivityItemContext = BRLaunchActivityItem.get(r);
                     launchActivityItemContext._set_mIntent(intent);
@@ -160,13 +215,35 @@ public class HCallbackProxy implements IInjectHook, Handler.Callback {
                     clientRecordContext._set_intent(intent);
                     clientRecordContext._set_activityInfo(activityInfo);
                 }
-                return true;
+                return LaunchAction.REQUEUE;
             }
             
             if (!BActivityThread.currentActivityThread().isInit()) {
-                BActivityThread.currentActivityThread().bindApplication(activityInfo.packageName,
-                        activityInfo.processName);
-                return true;
+                GuestTrace.log("bind", "Guest Application bind requested pkg=" + activityInfo.packageName
+                        + " process=" + activityInfo.processName + " userId=" + stubRecord.mUserId);
+                try {
+                    BActivityThread.currentActivityThread().bindApplication(activityInfo.packageName,
+                            activityInfo.processName);
+                } catch (Throwable bindError) {
+                    Slog.e(TAG, "Guest Application bind threw for " + activityInfo.packageName, bindError);
+                    GuestTrace.log("bind", "FAIL: bindApplication threw", bindError);
+                    reportProxyLaunchFailure(stubRecord, "Guest Application binding failed: " + bindError.getClass().getSimpleName());
+                    return LaunchAction.CONSUME;
+                }
+                if (BActivityThread.currentActivityThread().isInit()) {
+                    Slog.i(TAG, "Guest Application bound; replaying Activity transaction for "
+                            + activityInfo.packageName);
+                    GuestTrace.log("bind", "Guest Application bind completed; replaying Activity transaction");
+                    return LaunchAction.REQUEUE;
+                }
+                // A failed bind used to leave the transaction in an ambiguous state. Consume the
+                // invalid launch transaction after reporting failure; do not hand a proxy wrapper
+                // to Android as though it were the guest Activity.
+                Slog.e(TAG, "Guest Application did not initialize after bind; not requeueing launch transaction. pkg="
+                        + activityInfo.packageName + " userId=" + stubRecord.mUserId);
+                GuestTrace.log("bind", "FAIL: bindApplication returned without initialization; launch transaction not requeued");
+                reportProxyLaunchFailure(stubRecord, "Guest Application did not initialize; see GuestTrace bind log.");
+                return LaunchAction.CONSUME;
             }
 
             int taskId = BRIActivityManager.get(BRActivityManagerNative.get().getDefault()).getTaskForActivity(token, false);
@@ -194,7 +271,27 @@ public class HCallbackProxy implements IInjectHook, Handler.Callback {
                 clientRecordContext._set_activityInfo(activityInfo);
             }
         }
-        return false;
+        return LaunchAction.PASS_THROUGH;
+    }
+
+    private void reportProxyLaunchFailure(ProxyActivityRecord stubRecord, String detail) {
+        if (stubRecord == null) return;
+        try {
+            java.util.List<String> requestIds = stubRecord.mLaunchRequestIds;
+            if ((requestIds == null || requestIds.isEmpty())
+                    && stubRecord.mActivityRecord instanceof ActivityRecord) {
+                requestIds = ((ActivityRecord) stubRecord.mActivityRecord).snapshotLaunchRequestIds();
+            }
+            if (requestIds == null) return;
+            for (String requestId : requestIds) {
+                BlackBoxCore.getBActivityManager().onActivityLaunchFailed(requestId);
+                ActivityStack.reportLaunchResult(requestId, stubRecord.mUserId,
+                        stubRecord.mActivityInfo != null ? stubRecord.mActivityInfo.packageName : null,
+                        false, detail);
+            }
+        } catch (Throwable error) {
+            Slog.w(TAG, "Could not report proxy launch failure to host launcher", error);
+        }
     }
 
     private boolean handleCreateService(Object data) {

@@ -13,6 +13,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import top.niunaijun.blackbox.BlackBoxCore
+import top.niunaijun.blackbox.display.CloneVirtualDisplayManager
 import top.niunaijun.blackbox.core.GmsCore
 import top.niunaijun.blackbox.core.env.BEnvironment
 import top.niunaijun.blackbox.utils.NativeUtils
@@ -21,8 +22,8 @@ import top.niunaijun.blackbox.fake.device.DeviceSpoofManager
 import top.niunaijun.blackbox.fake.frameworks.BLocationManager
 
 /**
- * Each instance is one BlackBox virtual user that holds exactly one installed package, so a
- * user id is never shared between instances (device-identity settings are keyed by user id).
+ * Each instance is one BlackBox virtual user that holds exactly one installed package. Guest
+ * private storage, external virtual storage, media gallery, and display are keyed by that user id.
  */
 class BlackBoxEngine(
     private val context: Context,
@@ -80,23 +81,17 @@ class BlackBoxEngine(
                 }
                 ensureNativeLibs(app)
                 // Many apps (WhatsApp included) refuse to start unless Google Play Services is
-                // present inside their own environment. We only ever clone the real GMS already
-                // installed on this phone into the new virtual user — nothing is spoofed or faked.
+                // present inside their own environment. We only clone the GMS package into this
+                // virtual user; per-clone Build/Android-ID values are generated separately below.
                 runCatching {
                     if (GmsCore.isSupportGms()) {
                         GmsCore.installGApps(userId)
                         for (pkg in GMS_PACKAGES) ensureNativeLibsForHostPackage(pkg)
                     }
                 }
-                // Existing device identity generation is intentionally left unchanged.
+                // Keep the existing per-clone randomized Build/Android-ID profile. It is generated
+                // once for this virtual user and remains stable for the clone's lifetime.
                 DeviceSpoofManager.saveRandomProfile(userId, identity?.manufacturer, identity?.model)
-                // Location is deny-by-default for every new virtual clone. Verify this explicitly
-                // because BlackBox user IDs may be reused after a prior clone is deleted.
-                runCatching { BLocationManager.disableFakeLocation(userId, app.packageName) }
-                val locationDeniedByDefault = runCatching {
-                    BLocationManager.get().getPattern(userId, app.packageName) == BLocationManager.CLOSE_MODE
-                }.getOrDefault(false)
-                check(locationDeniedByDefault) { "تعذر تأكيد منع الموقع الافتراضي للنسخة الجديدة." }
 
                 // Reserve an app-internal QA viewport/sensor scenario. The reservation has no
                 // delete path, so deleting this clone never makes the scenario available again.
@@ -161,14 +156,41 @@ class BlackBoxEngine(
                     for (pkg in GMS_PACKAGES) ensureNativeLibsForHostPackage(pkg)
                 }
             }
-            // A previous run may have crashed and left the engine with a stale process record, which
-            // shows up as a black screen on the next launch. Clear it before starting again.
+            // Each clone must have its own immutable display reservation. Do not launch on the
+            // handset's default display when the reservation is missing or Android rejects the
+            // secondary-display route.
+            val displayProfile = dao.getVirtualEnvironmentReservation(instance.id)
+                ?: return@withContext EngineResult.Unsupported(
+                    "ملف الشاشة المستقل للنسخة غير موجود؛ تم إيقاف التشغيل بدلاً من استخدام شاشة الهاتف.",
+                )
+
+            // Clear a stale process and its old display before creating a fresh per-clone display.
             if (instance.state == STATE_RUNNING) {
                 runCatching { BlackBoxCore.get().stopPackage(app.packageName, instance.instanceNumber) }
             }
+            CloneVirtualDisplayManager.releaseForUser(instance.instanceNumber)
+            try {
+                CloneVirtualDisplayManager.createForUser(
+                    context,
+                    instance.instanceNumber,
+                    displayProfile.screenWidthPx,
+                    displayProfile.screenHeightPx,
+                    displayProfile.densityDpi,
+                )
+            } catch (error: Throwable) {
+                CloneVirtualDisplayManager.releaseForUser(instance.instanceNumber)
+                return@withContext EngineResult.Unsupported(
+                    "تعذر إنشاء شاشة Android مستقلة للنسخة؛ ما تم استخدام شاشة الهاتف. ${error.message ?: error.javaClass.simpleName}",
+                )
+            }
+
             val launched = runCatching { BlackBoxCore.get().launchApk(app.packageName, instance.instanceNumber) }
-                .getOrElse { return@withContext EngineResult.Unsupported(it.message ?: "تعذر تشغيل النسخة.") }
+                .getOrElse {
+                    CloneVirtualDisplayManager.releaseForUser(instance.instanceNumber)
+                    return@withContext EngineResult.Unsupported(it.message ?: "تعذر تشغيل النسخة.")
+                }
             if (!launched) {
+                CloneVirtualDisplayManager.releaseForUser(instance.instanceNumber)
                 return@withContext EngineResult.Unsupported("لا توجد واجهة تشغيل لهذا التطبيق داخل المحرك.")
             }
             dao.upsertInstance(instance.copy(state = STATE_RUNNING, lastLaunchedAt = System.currentTimeMillis()))
@@ -178,9 +200,13 @@ class BlackBoxEngine(
     override suspend fun stopInstance(instance: VirtualInstanceEntity): EngineResult =
         withContext(Dispatchers.IO) {
             val app = dao.getImportedApp(instance.appId)
-                ?: return@withContext EngineResult.Unsupported("التطبيق الأصلي المستورد غير موجود.")
+                ?: run {
+                    CloneVirtualDisplayManager.releaseForUser(instance.instanceNumber)
+                    return@withContext EngineResult.Unsupported("التطبيق الأصلي المستورد غير موجود.")
+                }
             runCatching { BlackBoxCore.get().stopPackage(app.packageName, instance.instanceNumber) }
                 .onFailure { return@withContext EngineResult.Unsupported(it.message ?: "تعذر إيقاف النسخة.") }
+            CloneVirtualDisplayManager.releaseForUser(instance.instanceNumber)
             dao.upsertInstance(instance.copy(state = STATE_READY))
             EngineResult.Completed("تم إيقاف ${instance.displayName}")
         }
@@ -189,6 +215,9 @@ class BlackBoxEngine(
         withContext(Dispatchers.IO) {
             val app = dao.getImportedApp(instance.appId)
             val core = BlackBoxCore.get()
+            // Deletion must never leave an Android-owned display behind, including when
+            // package metadata is already missing or the virtual uninstall later fails.
+            CloneVirtualDisplayManager.releaseForUser(instance.instanceNumber)
             runCatching {
                 if (app != null) {
                     // Clear the per-clone location allow-list entry before this user ID can be reused.
@@ -249,11 +278,15 @@ class BlackBoxEngine(
         }
         val networkInstances = runCatching { dao.getInstances() }.getOrElse { emptyList() }
         line("Instances in database", networkInstances.size.toString())
-        line("Internal QA profiles ever reserved", runCatching {
+        line("Per-clone display profiles ever reserved", runCatching {
             dao.countVirtualEnvironmentReservations().toString()
         }.getOrElse { "unavailable: ${it.javaClass.simpleName}" })
         line("Tor opted-in clones", networkInstances.count { it.useTor }.toString())
         line("Per-clone process routing", "INSTALLED: each BlackBox :pN process applies its own network binding before guest app code")
+        line("Per-clone Android VirtualDisplay", "${CloneVirtualDisplayManager.activeDisplayCount()} active private display(s); each launched clone is routed by virtual user id")
+        line("Clone media isolation", "one private MediaStore gallery per virtual user; host workspace library is separate")
+        line("Per-clone Build/Android ID profile", "random profile is generated once per virtual user; native telephony, Wi-Fi, Bluetooth, camera, audio, and sensor APIs are not redacted by the QA layer")
+        line("Display profile verification", "each launch verifies Android VirtualDisplay pixels/DPI; each guest Activity logs its actual display id, DisplayMetrics, and Resources metrics")
         line("Tor packet forwarding", if (VirtualCloneNetworkPolicy.isTorRoutingReady(context)) "READY: TUN-to-SOCKS + Tor egress probe passed" else "NOT READY: Tor clones remain fail-closed")
         line("Tor runtime gate", "Tor daemon + Hev native forwarder + Iskander VPN Network + IsTor end-to-end check")
         line("Free capacity (est.)", runCatching { remainingCapacity().toString() }.getOrElse { "?" })
@@ -269,8 +302,8 @@ class BlackBoxEngine(
                 val libs = BEnvironment.getAppLibDir(app.packageName).list()?.count { it.endsWith(".so") } ?: 0
                 val qaProfile = dao.getVirtualEnvironmentReservation(instance.id)
                 val qaSummary = qaProfile?.let {
-                    "qaViewport=${it.viewportWidthDp}x${it.viewportHeightDp}dp@${it.densityDpi}dpi/${it.orientation} " +
-                        "qaSensors=${it.accelerometerScenario},${it.gyroscopeScenario},${it.magnetometerScenario}," +
+                    "qaDisplay=${it.screenWidthPx}x${it.screenHeightPx}px/${it.viewportWidthDp}x${it.viewportHeightDp}dp@${it.densityDpi}dpi/${it.orientation} " +
+                        "qaSensorLabels=${it.accelerometerScenario},${it.gyroscopeScenario},${it.magnetometerScenario}," +
                         "${it.proximityScenario},${it.lightScenario}"
                 } ?: "qaProfile=not-assigned"
                 out.append(
@@ -298,7 +331,7 @@ class BlackBoxEngine(
         out.append("\n--- Audio / voice related log lines ---\n")
         out.append(audioLogLines())
 
-        out.append("\n--- Shared gallery self-test (host side, no clone involved) ---\n")
+        out.append("\n--- Workspace media-library self-test (host-side user 0) ---\n")
         out.append(galleryProbe())
 
         out.append("\n--- Why processes exited (Android's own record) ---\n")

@@ -507,6 +507,7 @@
         <provider
             android:name="top.niunaijun.blackbox.media.BlackBoxMediaProvider"
             android:authorities="${applicationId}.blackbox.MediaProvider"
+            android:process="@string/black_box_service_name"
             android:exported="false"
             android:grantUriPermissions="true" />
 

@@ -8,6 +8,8 @@ import black.android.os.BRServiceManager;
 import black.android.view.BRIWindowManagerStub;
 import black.android.view.BRWindowManagerGlobal;
 import top.niunaijun.blackbox.fake.hook.BinderInvocationStub;
+import android.view.Display;
+import top.niunaijun.blackbox.display.CloneVirtualDisplayManager;
 import top.niunaijun.blackbox.fake.hook.MethodHook;
 import top.niunaijun.blackbox.fake.hook.ProxyMethod;
 
@@ -33,6 +35,58 @@ public class IWindowManagerProxy extends BinderInvocationStub {
     @Override
     public boolean isBadEnv() {
         return false;
+    }
+
+    private static Object invokeForCloneDisplay(Object who, Method method, Object[] args) throws Throwable {
+        int activeId = CloneVirtualDisplayManager.getCurrentProcessDisplayId();
+        if (activeId != Display.INVALID_DISPLAY && args != null && args.length > 0
+                && args[0] instanceof Integer) {
+            int requestedId = (Integer) args[0];
+            if (requestedId == Display.DEFAULT_DISPLAY || requestedId == activeId) {
+                args[0] = activeId;
+            }
+        }
+        return method.invoke(who, args);
+    }
+
+    @ProxyMethod("getInitialDisplaySize")
+    public static class GetInitialDisplaySize extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return invokeForCloneDisplay(who, method, args);
+        }
+    }
+
+    @ProxyMethod("getBaseDisplaySize")
+    public static class GetBaseDisplaySize extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return invokeForCloneDisplay(who, method, args);
+        }
+    }
+
+    @ProxyMethod("getInitialDisplayDensity")
+    public static class GetInitialDisplayDensity extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return invokeForCloneDisplay(who, method, args);
+        }
+    }
+
+    @ProxyMethod("getBaseDisplayDensity")
+    public static class GetBaseDisplayDensity extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return invokeForCloneDisplay(who, method, args);
+        }
+    }
+
+    @ProxyMethod("getDisplayInfo")
+    public static class GetDisplayInfo extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return invokeForCloneDisplay(who, method, args);
+        }
     }
 
     @ProxyMethod("openSession")

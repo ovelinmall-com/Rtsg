@@ -42,6 +42,7 @@ interface IBActivityManagerService {
     IBinder peekService(in Intent intent, String resolvedType, int userId);
 
     void onActivityCreated(int taskId, IBinder token, IBinder activityRecord);
+    void onActivityLaunchFailed(String launchRequestId);
     void onActivityResumed(IBinder token);
     void onActivityDestroyed(IBinder token);
     void onFinishActivity(IBinder token);

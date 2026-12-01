@@ -59,32 +59,29 @@ import kotlinx.coroutines.withContext
 import top.niunaijun.blackbox.media.BlackBoxMediaEntry
 import top.niunaijun.blackbox.media.BlackBoxMediaStore
 
-/**
- * The one gallery every clone sees. Whatever is in here is what a cloned Messenger/WhatsApp/...
- * shows in its own photo grid and can attach; whatever a clone saves ends up here too.
- */
+/** Clone-scoped MediaStore bridge. User 0 is reserved for the host workspace library. */
 object SharedGallery {
-    private const val SHARED_USER = BlackBoxMediaStore.SHARED_USER_ID
+    private const val WORKSPACE_LIBRARY_USER = BlackBoxMediaStore.SHARED_USER_ID
 
-    suspend fun list(): List<BlackBoxMediaEntry> = withContext(Dispatchers.IO) {
-        runCatching { BlackBoxMediaStore.listMediaEntries(SHARED_USER) }.getOrDefault(emptyList())
+    suspend fun list(userId: Int = WORKSPACE_LIBRARY_USER): List<BlackBoxMediaEntry> = withContext(Dispatchers.IO) {
+        runCatching { BlackBoxMediaStore.listMediaEntries(userId) }.getOrDefault(emptyList())
     }
 
-    /** Copies the given images/videos into the shared gallery. Returns how many were added. */
-    suspend fun import(context: Context, uris: List<Uri>): Int = withContext(Dispatchers.IO) {
+    /** Copies selected media into only the requested virtual user's private gallery. */
+    suspend fun import(context: Context, uris: List<Uri>, userId: Int = WORKSPACE_LIBRARY_USER): Int = withContext(Dispatchers.IO) {
         var added = 0
         for (uri in uris) {
-            runCatching { BlackBoxMediaStore.importMedia(context.applicationContext, SHARED_USER, uri, null) }
+            runCatching { BlackBoxMediaStore.importMedia(context.applicationContext, userId, uri, null) }
                 .onSuccess { added++ }
         }
         added
     }
 
-    suspend fun delete(entries: Collection<BlackBoxMediaEntry>): Int = withContext(Dispatchers.IO) {
+    suspend fun delete(entries: Collection<BlackBoxMediaEntry>, userId: Int = WORKSPACE_LIBRARY_USER): Int = withContext(Dispatchers.IO) {
         var removed = 0
         for (entry in entries) {
             removed += runCatching {
-                BlackBoxMediaStore.delete(SHARED_USER, entry.privateUri, null, null)
+                BlackBoxMediaStore.delete(userId, entry.privateUri, null, null)
             }.getOrDefault(0)
         }
         removed
@@ -131,6 +128,7 @@ fun SharedGalleryScreen(
     isArabic: Boolean,
     snackbarHostState: SnackbarHostState,
     pick: GalleryPick? = null,
+    userId: Int = BlackBoxMediaStore.SHARED_USER_ID,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -140,7 +138,7 @@ fun SharedGalleryScreen(
     var busy by remember { mutableStateOf(false) }
 
     LaunchedEffect(refresh) {
-        items = SharedGallery.list().filter { entry ->
+        items = SharedGallery.list(userId).filter { entry ->
             pick == null || (entry.isVideo && pick.videos) || (!entry.isVideo && pick.images)
         }
         selected = selected.intersect(items.map { it.id }.toSet())
@@ -150,11 +148,11 @@ fun SharedGalleryScreen(
         if (uris.isEmpty()) return@rememberLauncherForActivityResult
         scope.launch {
             busy = true
-            val added = SharedGallery.import(context, uris)
+            val added = SharedGallery.import(context, uris, userId)
             busy = false
             refresh++
             snackbarHostState.showSnackbar(
-                tr(isArabic, "تمت إضافة $added من ${uris.size} إلى المعرض المشترك.", "Added $added of ${uris.size} to the shared gallery."),
+                tr(isArabic, "تمت إضافة $added من ${uris.size} إلى معرض النسخة.", "Added $added of ${uris.size} to this clone's gallery."),
             )
         }
     }
@@ -167,14 +165,18 @@ fun SharedGalleryScreen(
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    tr(isArabic, "المعرض المشترك", "Shared gallery"),
+                    tr(
+                        isArabic,
+                        if (userId == BlackBoxMediaStore.SHARED_USER_ID) "مكتبة مساحة العمل" else "معرض النسخة",
+                        if (userId == BlackBoxMediaStore.SHARED_USER_ID) "Workspace library" else "Clone gallery",
+                    ),
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Text(
                     tr(
                         isArabic,
-                        "${items.size} عنصر — تراه كل النسخ المستنسخة",
-                        "${items.size} items — visible to every clone",
+                        "${items.size} عنصر — منفصل عن بقية النسخ",
+                        "${items.size} items — isolated from other clones",
                     ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -190,11 +192,11 @@ fun SharedGalleryScreen(
                     onClick = {
                         val toDelete = items.filter { it.id in selected }
                         scope.launch {
-                            val removed = SharedGallery.delete(toDelete)
+                            val removed = SharedGallery.delete(toDelete, userId)
                             selected = emptySet()
                             refresh++
                             snackbarHostState.showSnackbar(
-                                tr(isArabic, "تم حذف $removed من المعرض المشترك.", "Removed $removed from the shared gallery."),
+                                tr(isArabic, "تم حذف $removed من معرض النسخة.", "Removed $removed from this clone's gallery."),
                             )
                         }
                     },
@@ -221,8 +223,8 @@ fun SharedGalleryScreen(
                 Text(
                     tr(
                         isArabic,
-                        "المعرض فارغ. أضف صوراً وفيديوهات من معرضك الحقيقي، أو شاركها إلى Iskander من أي تطبيق.",
-                        "The gallery is empty. Add photos and videos from your real gallery, or share them to Iskander from any app.",
+                        "المعرض فارغ. أضف صوراً وفيديوهات من معرضك؛ حتكون محفوظة في مساحة النسخة دي بس.",
+                        "The gallery is empty. Add photos and videos; they stay in this clone's private media space.",
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

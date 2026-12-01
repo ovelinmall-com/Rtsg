@@ -70,6 +70,7 @@ import top.niunaijun.blackbox.core.NativeCore;
 import top.niunaijun.blackbox.core.env.VirtualRuntime;
 import top.niunaijun.blackbox.core.system.user.BUserHandle;
 import top.niunaijun.blackbox.entity.AppConfig;
+import top.niunaijun.blackbox.display.CloneVirtualDisplayManager;
 import top.niunaijun.blackbox.network.VirtualCloneNetworkPolicy;
 import top.niunaijun.blackbox.entity.am.ReceiverData;
 
@@ -182,6 +183,12 @@ public class BActivityThread extends IBActivityThread.Stub {
                 throw new RuntimeException("reject init process: " + appConfig.processName + ", this process is : " + this.mAppConfig.processName);
             }
             this.mAppConfig = appConfig;
+            // Resolve the real per-clone VirtualDisplay from the main host process before any
+            // guest Application or Activity code can query DisplayManager/WindowManager.
+            int cloneDisplayId = CloneVirtualDisplayManager.getDisplayIdForUser(appConfig.userId);
+            if (cloneDisplayId != android.view.Display.INVALID_DISPLAY) {
+                CloneVirtualDisplayManager.bindProcessDisplayId(appConfig.userId, cloneDisplayId);
+            }
             // Apply the network policy in this real :pN host process before the guest
             // Application, ContentProviders, or app code can open sockets. BlackBox allocates
             // a distinct Android process slot for each virtual app process, so
@@ -328,10 +335,19 @@ public class BActivityThread extends IBActivityThread.Stub {
         if (Looper.myLooper() != Looper.getMainLooper()) {
             final ConditionVariable conditionVariable = new ConditionVariable();
             BlackBoxCore.get().getHandler().post(() -> {
-                
-                Object bindData = createBindApplicationData(packageName, processName);
-                handleBindApplication(packageName, processName);
-                conditionVariable.open();
+                try {
+                    // Retain the pre-bind metadata lookup for compatibility with existing engines.
+                    createBindApplicationData(packageName, processName);
+                    handleBindApplication(packageName, processName);
+                } catch (Throwable bindError) {
+                    GuestTrace.log("bind", "FAIL: bind callback threw before initialization", bindError);
+                    Slog.e(TAG, "Guest bind callback failed for " + packageName + "/" + processName, bindError);
+                } finally {
+                    // The previous callback only opened this ConditionVariable on normal return.
+                    // Any exception before that point left the caller blocked forever, which
+                    // surfaced as a white launcher screen and a silent second tap.
+                    conditionVariable.open();
+                }
             });
             conditionVariable.block();
         } else {
@@ -374,13 +390,25 @@ public class BActivityThread extends IBActivityThread.Stub {
         } catch (Throwable ignored) {
         }
 
+        // Start diagnostics before package/resource/context setup so early bind failures no
+        // longer produce an empty GuestTrace file.
+        GuestTrace.begin(packageName, processName, -1);
+        GuestTrace.log("bind", "GUEST BIND ENTERED pkg=" + packageName + " process=" + processName
+                + " userId=" + BActivityThread.getUserId());
+
         int virtualUserId = BActivityThread.getUserId();
         int hostUserId = BlackBoxCore.getHostUserId();
-        PackageInfo packageInfo = BlackBoxCore.getBPackageManager().getPackageInfo(
-                packageName,
-                PackageManager.GET_PROVIDERS,
-                virtualUserId
-        );
+        PackageInfo packageInfo;
+        try {
+            packageInfo = BlackBoxCore.getBPackageManager().getPackageInfo(
+                    packageName,
+                    PackageManager.GET_PROVIDERS,
+                    virtualUserId
+            );
+        } catch (Throwable lookupError) {
+            GuestTrace.log("bind", "FAIL: package lookup threw for userId=" + virtualUserId, lookupError);
+            throw new RuntimeException("Guest package lookup failed for " + packageName, lookupError);
+        }
         if (packageInfo == null && hostUserId != virtualUserId) {
             packageInfo = BlackBoxCore.getBPackageManager().getPackageInfo(
                     packageName,
@@ -396,12 +424,16 @@ public class BActivityThread extends IBActivityThread.Stub {
             );
         }
         if (packageInfo == null || packageInfo.applicationInfo == null) {
-            Slog.e(TAG, "handleBindApplication: PackageInfo is null for pkg=" + packageName
-                    + ", vUserId=" + virtualUserId + ", hostUserId=" + hostUserId);
+            String detail = "PackageInfo is null for pkg=" + packageName
+                    + ", vUserId=" + virtualUserId + ", hostUserId=" + hostUserId;
+            Slog.e(TAG, "handleBindApplication: " + detail);
+            GuestTrace.log("bind", "FAIL: " + detail);
             return;
         }
 
         ApplicationInfo applicationInfo = packageInfo.applicationInfo;
+        GuestTrace.log("bind", "PackageInfo resolved targetSdk=" + applicationInfo.targetSdkVersion
+                + " sourceDir=" + applicationInfo.sourceDir);
 
         ensureApacheLegacyOnSharedLibraryPath(applicationInfo);
         if (packageInfo.providers == null) {
@@ -411,7 +443,18 @@ public class BActivityThread extends IBActivityThread.Stub {
 
         Object boundApplication = BRActivityThread.get(BlackBoxCore.mainThread()).mBoundApplication();
 
-        Context packageContext = createPackageContext(applicationInfo);
+        Context packageContext;
+        try {
+            packageContext = createPackageContext(applicationInfo);
+            if (packageContext == null) {
+                throw new IllegalStateException("createPackageContext returned null");
+            }
+            CloneVirtualDisplayManager.bindResourcesToContext(packageContext, virtualUserId);
+            GuestTrace.log("bind", "Package context and clone display resources initialized.");
+        } catch (Throwable contextError) {
+            GuestTrace.log("bind", "FAIL: package context / display resource setup", contextError);
+            throw new RuntimeException("Could not create guest package context for " + packageName, contextError);
+        }
         Object loadedApk = BRContextImpl.get(packageContext).mPackageInfo();
         BRLoadedApk.get(loadedApk)._set_mSecurityViolation(false);
         
@@ -483,7 +526,14 @@ public class BActivityThread extends IBActivityThread.Stub {
             BRCompatibility.get().setTargetSdkVersion(applicationInfo.targetSdkVersion);
         }
         GuestCompatChanges.install(applicationInfo.targetSdkVersion);
-        GuestTrace.begin(packageName, processName, applicationInfo.targetSdkVersion);
+        try {
+            String packageDisplayReport = CloneVirtualDisplayManager.verifyPackageContextResources(
+                    packageContext, virtualUserId);
+            GuestTrace.log("display", "Package Context Resources: " + packageDisplayReport);
+        } catch (Throwable displayError) {
+            GuestTrace.log("display", "FAIL: package Context is not bound to its clone display", displayError);
+            throw new IllegalStateException("Guest package Context Resources do not match the assigned VirtualDisplay", displayError);
+        }
 
         NativeCore.init(Build.VERSION.SDK_INT);
         assert packageContext != null;
@@ -555,6 +605,7 @@ public class BActivityThread extends IBActivityThread.Stub {
             }
             
             GuestTrace.log("app", "Application object created: " + application.getClass().getName());
+            bindApplicationContextToCloneDisplay(application, virtualUserId);
             GuestTrace.watchLifecycle(application);
             GuestIdentityFix.install(application);
             mInitialApplication = application;
@@ -574,6 +625,25 @@ public class BActivityThread extends IBActivityThread.Stub {
             Slog.e(TAG, "Critical error in handleBindApplication", e);
             GuestTrace.log("CRASH", "handleBindApplication failed", e);
             throw new RuntimeException("Unable to makeApplication", e);
+        }
+    }
+
+    /** Rebind the guest Application base Context to its clone VirtualDisplay before onCreate(). */
+    private static void bindApplicationContextToCloneDisplay(Application application, int userId) {
+        if (application == null) throw new IllegalArgumentException("Application is required.");
+        try {
+            Context currentBase = application.getBaseContext();
+            if (currentBase == null) throw new IllegalStateException("Guest Application has no base Context.");
+            Context displayBase = CloneVirtualDisplayManager.createDisplayContext(currentBase, userId);
+            java.lang.reflect.Field baseField = ContextWrapper.class.getDeclaredField("mBase");
+            baseField.setAccessible(true);
+            baseField.set(application, displayBase);
+            CloneVirtualDisplayManager.bindResourcesToContext(application, userId);
+            String report = CloneVirtualDisplayManager.verifyPackageContextResources(application, userId);
+            GuestTrace.log("display", "Application Context bound: " + report);
+        } catch (Throwable error) {
+            GuestTrace.log("display", "FAIL: Application Context display binding failed", error);
+            throw new IllegalStateException("Guest Application Context is not bound to its VirtualDisplay", error);
         }
     }
 
@@ -957,11 +1027,13 @@ public class BActivityThread extends IBActivityThread.Stub {
     
     private Context createFallbackContext(String packageName) {
         try {
-            Context baseContext = BlackBoxCore.getContext();
+            Context baseContext = CloneVirtualDisplayManager.createDisplayContext(
+                    BlackBoxCore.getContext(), getUserId());
             if (baseContext == null) {
-                Slog.e(TAG, "BlackBoxCore.getContext() is null, cannot create fallback context");
+                Slog.e(TAG, "Could not create a display-bound fallback Context");
                 return null;
             }
+            CloneVirtualDisplayManager.bindResourcesToContext(baseContext, getUserId(), false);
             
             
             return new ContextWrapper(baseContext) {
@@ -982,17 +1054,9 @@ public class BActivityThread extends IBActivityThread.Stub {
                 
                 @Override
                 public android.content.res.Resources getResources() {
-                    try {
-                        return baseContext.getResources();
-                    } catch (Exception e) {
-                        Slog.w(TAG, "Error getting resources from base context: " + e.getMessage());
-                        try {
-                            return android.content.res.Resources.getSystem();
-                        } catch (Exception e2) {
-                            Slog.e(TAG, "Error getting system resources: " + e2.getMessage());
-                            return null;
-                        }
-                    }
+                    // A clone must never borrow Resources.getSystem(), which is not display-scoped.
+                    // Propagate failure so the caller can report a real display-binding error.
+                    return baseContext.getResources();
                 }
                 
                 @Override
@@ -1145,27 +1209,41 @@ public class BActivityThread extends IBActivityThread.Stub {
     }
 
     public static Context createPackageContext(ApplicationInfo info) {
-        try {
-            return BlackBoxCore.getContext().createPackageContext(info.packageName,
-                    Context.CONTEXT_INCLUDE_CODE | Context.CONTEXT_IGNORE_SECURITY);
-        } catch (Exception e) {
-            e.printStackTrace();
+        if (info == null || info.packageName == null) {
+            throw new IllegalArgumentException("Guest ApplicationInfo/packageName is required.");
         }
-        return null;
+        try {
+            int userId = getUserId();
+            Context displayContext = CloneVirtualDisplayManager.createDisplayContext(
+                    BlackBoxCore.getContext(), userId);
+            Context packageContext = displayContext.createPackageContext(info.packageName,
+                    Context.CONTEXT_INCLUDE_CODE | Context.CONTEXT_IGNORE_SECURITY);
+            if (packageContext == null) {
+                throw new IllegalStateException("Android returned a null guest package Context.");
+            }
+            Context displayBound = CloneVirtualDisplayManager.createDisplayContext(packageContext, userId);
+            CloneVirtualDisplayManager.bindResourcesToContext(displayBound, userId);
+            return displayBound;
+        } catch (Exception error) {
+            Slog.e(TAG, "Could not create display-bound package Context for " + info.packageName, error);
+            throw new IllegalStateException("Guest package Context is not bound to its VirtualDisplay", error);
+        }
     }
 
     
     private static Context createMinimalPackageContext(ApplicationInfo info) {
         try {
             
-            Context baseContext = BlackBoxCore.getContext();
-            
-            
+            Context baseContext = CloneVirtualDisplayManager.createDisplayContext(
+                    BlackBoxCore.getContext(), getUserId());
+
             try {
                 Context packageContext = baseContext.createPackageContext(info.packageName, 0);
                 if (packageContext != null) {
                     Slog.d(TAG, "Successfully created package context with minimal flags for " + info.packageName);
-                    return packageContext;
+                    Context displayBound = CloneVirtualDisplayManager.createDisplayContext(packageContext, getUserId());
+                    CloneVirtualDisplayManager.bindResourcesToContext(displayBound, getUserId());
+                    return displayBound;
                 }
             } catch (Exception e) {
                 Slog.w(TAG, "Failed to create package context with minimal flags for " + info.packageName + ": " + e.getMessage());
@@ -1176,7 +1254,9 @@ public class BActivityThread extends IBActivityThread.Stub {
                 Context packageContext = baseContext.createPackageContext(info.packageName, Context.CONTEXT_IGNORE_SECURITY);
                 if (packageContext != null) {
                     Slog.d(TAG, "Successfully created package context with ignore security for " + info.packageName);
-                    return packageContext;
+                    Context displayBound = CloneVirtualDisplayManager.createDisplayContext(packageContext, getUserId());
+                    CloneVirtualDisplayManager.bindResourcesToContext(displayBound, getUserId());
+                    return displayBound;
                 }
             } catch (Exception e) {
                 Slog.w(TAG, "Failed to create package context with ignore security for " + info.packageName + ": " + e.getMessage());
@@ -1187,7 +1267,9 @@ public class BActivityThread extends IBActivityThread.Stub {
                 Context packageContext = baseContext.createPackageContext(info.packageName, Context.CONTEXT_INCLUDE_CODE);
                 if (packageContext != null) {
                     Slog.d(TAG, "Successfully created package context with include code for " + info.packageName);
-                    return packageContext;
+                    Context displayBound = CloneVirtualDisplayManager.createDisplayContext(packageContext, getUserId());
+                    CloneVirtualDisplayManager.bindResourcesToContext(displayBound, getUserId());
+                    return displayBound;
                 }
             } catch (Exception e) {
                 Slog.w(TAG, "Failed to create package context with include code for " + info.packageName + ": " + e.getMessage());
@@ -1205,9 +1287,10 @@ public class BActivityThread extends IBActivityThread.Stub {
     
     private static Context createWrappedBaseContext(String packageName) {
         try {
-            Context baseContext = BlackBoxCore.getContext();
-            
-            
+            Context baseContext = CloneVirtualDisplayManager.createDisplayContext(
+                    BlackBoxCore.getContext(), getUserId());
+            CloneVirtualDisplayManager.bindResourcesToContext(baseContext, getUserId(), false);
+
             return new ContextWrapper(baseContext) {
                 @Override
                 public String getPackageName() {
@@ -1235,9 +1318,8 @@ public class BActivityThread extends IBActivityThread.Stub {
                 }
             };
         } catch (Exception e) {
-            Slog.e(TAG, "Failed to create wrapped base context for " + packageName + ": " + e.getMessage());
-            
-            return BlackBoxCore.getContext();
+            Slog.e(TAG, "Failed to create display-bound wrapped base context for " + packageName, e);
+            throw new IllegalStateException("Refusing to fall back to the handset display Context", e);
         }
     }
 

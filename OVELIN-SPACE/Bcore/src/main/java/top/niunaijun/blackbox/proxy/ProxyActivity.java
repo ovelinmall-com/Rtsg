@@ -1,6 +1,7 @@
 package top.niunaijun.blackbox.proxy;
 
 import android.app.Activity;
+import android.app.ActivityOptions;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
@@ -12,6 +13,8 @@ import top.niunaijun.blackbox.app.BActivityThread;
 import top.niunaijun.blackbox.fake.hook.HookManager;
 import top.niunaijun.blackbox.fake.service.HCallbackProxy;
 import top.niunaijun.blackbox.proxy.record.ProxyActivityRecord;
+import top.niunaijun.blackbox.core.system.am.ActivityStack;
+import top.niunaijun.blackbox.display.CloneVirtualDisplayManager;
 import top.niunaijun.blackbox.utils.IntentSanitizer;
 import top.niunaijun.blackbox.proxy.record.ProxyPendingRecord;
 import top.niunaijun.blackbox.utils.Slog;
@@ -25,17 +28,67 @@ public class ProxyActivity extends Activity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Log.d(TAG, "onCreate");
-        finish();
 
-        HookManager.get().checkEnv(HCallbackProxy.class);
+        ProxyActivityRecord record = null;
+        boolean guestLaunchDispatched = false;
+        String failureDetail = "Proxy activity ended before guest launch was dispatched.";
+        try {
+            HookManager.get().checkEnv(HCallbackProxy.class);
 
+            record = ProxyActivityRecord.create(getIntent());
+            if (record == null || record.mTarget == null) {
+                failureDetail = "Proxy Activity record is missing its guest target Intent.";
+                Log.e(TAG, failureDetail);
+                return;
+            }
 
-        ProxyActivityRecord record = ProxyActivityRecord.create(getIntent());
-        if (record.mTarget != null) {
             record.mTarget.setExtrasClassLoader(BlackBoxCore.getApplication().getClassLoader());
             IntentSanitizer.restoreSanitizedClassExtras(record.mTarget, BActivityThread.getApplication().getClassLoader());
-            startActivity(record.mTarget);
-            return;
+            int displayId = getIntent().getIntExtra(
+                    CloneVirtualDisplayManager.EXTRA_DISPLAY_ID, android.view.Display.INVALID_DISPLAY);
+            if (displayId == android.view.Display.INVALID_DISPLAY) {
+                failureDetail = "Missing clone VirtualDisplay id; refusing handset-display fallback.";
+                Log.e(TAG, failureDetail);
+                return;
+            }
+
+            // This runs in the clone's :pN process. Bind the real display id AND the immutable
+            // width/height/density tuple before guest Activity/Application code is started.
+            int widthPx = getIntent().getIntExtra(CloneVirtualDisplayManager.EXTRA_DISPLAY_WIDTH_PX, 0);
+            int heightPx = getIntent().getIntExtra(CloneVirtualDisplayManager.EXTRA_DISPLAY_HEIGHT_PX, 0);
+            int densityDpi = getIntent().getIntExtra(CloneVirtualDisplayManager.EXTRA_DISPLAY_DENSITY_DPI, 0);
+            if (widthPx <= 0 || heightPx <= 0 || densityDpi <= 0) {
+                failureDetail = "Missing clone screen profile metrics; refusing handset-display fallback.";
+                Log.e(TAG, failureDetail);
+                return;
+            }
+
+            CloneVirtualDisplayManager.bindProcessDisplayInfo(
+                    record.mUserId, displayId, widthPx, heightPx, densityDpi);
+            ActivityOptions displayOptions = ActivityOptions.makeBasic();
+            displayOptions.setLaunchDisplayId(displayId);
+
+            // Dispatch the guest Activity first. Finishing the transparent proxy before this call
+            // can race ActivityTaskManager and leave the host launcher visible with no guest UI.
+            startActivity(record.mTarget, displayOptions.toBundle());
+            guestLaunchDispatched = true;
+            Log.i(TAG, "Guest Activity dispatched to clone display " + displayId
+                    + " (" + widthPx + "x" + heightPx + "@" + densityDpi + "dpi)");
+        } catch (Throwable error) {
+            failureDetail = "Could not dispatch guest Activity: " + error.getClass().getSimpleName()
+                    + (error.getMessage() == null ? "" : ": " + error.getMessage());
+            Log.e(TAG, failureDetail, error);
+        } finally {
+            if (!guestLaunchDispatched && record != null && record.mLaunchRequestIds != null) {
+                for (String requestId : record.mLaunchRequestIds) {
+                    BlackBoxCore.getBActivityManager().onActivityLaunchFailed(requestId);
+                    ActivityStack.reportLaunchResult(requestId, record.mUserId,
+                            record.mActivityInfo != null ? record.mActivityInfo.packageName : null,
+                            false, failureDetail);
+                }
+            }
+            // The proxy is only a routing trampoline; release it regardless of success or failure.
+            finish();
         }
     }
 

@@ -1,0 +1,3 @@
+<resources>
+    <string name="clone_display_accessibility_description">Allows touch gestures in the Iskander clone preview to be sent to that clone's virtual display. It does not read screen content.</string>
+</resources>

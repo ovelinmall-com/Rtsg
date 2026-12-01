@@ -15,13 +15,18 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 import top.niunaijun.blackbox.network.VirtualCloneNetworkPolicy
 import java.io.File
@@ -36,6 +41,9 @@ import javax.net.ssl.HttpsURLConnection
  */
 class TorRoutingVpnService : VpnService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // Serialize TUN setup and teardown. Previously ACTION_STOP/onRevoke could close the fd and
+    // native forwarder while startTunnel() was still installing them.
+    private val tunnelLifecycleMutex = Mutex()
     private val connectivity: ConnectivityManager by lazy {
         requireNotNull(getSystemService(ConnectivityManager::class.java)) {
             "ConnectivityManager غير متاح."
@@ -45,6 +53,7 @@ class TorRoutingVpnService : VpnService() {
     @Volatile private var tunInterface: ParcelFileDescriptor? = null
     @Volatile private var forwarderStarted = false
     @Volatile private var startupJobActive = false
+    @Volatile private var destroyRequested = false
     @Volatile private var hostBindingCaptured = false
     @Volatile private var previousHostBinding: Network? = null
     @Volatile private var watchdogJob: kotlinx.coroutines.Job? = null
@@ -98,8 +107,26 @@ class TorRoutingVpnService : VpnService() {
     }
 
     override fun onDestroy() {
-        runCatching { stopTunnelBlocking() }
+        // Cancel any in-flight start/watchdog first, then acquire the same lifecycle mutex used
+        // by startTunnel()/stopTunnel(). This prevents onDestroy() from closing the TUN fd or
+        // stopping Hev while startup is still creating/configuring those native resources.
+        destroyRequested = true
         serviceScope.cancel()
+        try {
+            runBlocking {
+                withTimeout(SERVICE_DESTROY_LOCK_TIMEOUT_MS) {
+                    tunnelLifecycleMutex.withLock {
+                        withContext(Dispatchers.IO) { stopTunnelBlocking() }
+                    }
+                }
+            }
+        } catch (error: Throwable) {
+            // Never stop Hev or close the descriptor outside the lifecycle mutex: doing so while
+            // startTunnel() is still configuring native state recreates the use-after-close race.
+            // The cancelled startTunnel() has a NonCancellable finally block that performs this
+            // cleanup as soon as its in-flight blocking operation returns and releases the lock.
+            Log.e(TAG, "Tor VPN teardown is waiting for the in-flight setup to release its lifecycle lock", error)
+        }
         super.onDestroy()
     }
 
@@ -124,7 +151,9 @@ class TorRoutingVpnService : VpnService() {
         }
     }
 
-    private suspend fun startTunnel(socksPort: Int) = withContext(Dispatchers.IO) {
+    private suspend fun startTunnel(socksPort: Int) = tunnelLifecycleMutex.withLock {
+        try {
+            withContext(Dispatchers.IO) {
         require(socksPort in 1..65535) { "منفذ Tor SOCKS غير صالح." }
         stopTunnelBlocking()
         VirtualCloneNetworkPolicy.markTorEngineReady(applicationContext, true)
@@ -192,7 +221,15 @@ class TorRoutingVpnService : VpnService() {
         VirtualCloneNetworkPolicy.markTunForwarderReady(applicationContext, true)
         publishState(STATE_READY, "Tor path verified. Exit IP: $exitIp")
         startDataPlaneWatchdog(socksPort)
-        Log.i(TAG, "TUN-to-SOCKS forwarding verified through Tor exit $exitIp")
+                Log.i(TAG, "TUN-to-SOCKS forwarding verified through Tor exit $exitIp")
+            }
+        } finally {
+            if (destroyRequested) {
+                withContext(NonCancellable + Dispatchers.IO) {
+                    stopTunnelBlocking()
+                }
+            }
+        }
     }
 
     /**
@@ -214,7 +251,7 @@ class TorRoutingVpnService : VpnService() {
                     }
                     Log.e(TAG, detail)
                     publishState(STATE_FAILED, detail)
-                    stopTunnelBlocking()
+                    stopTunnel()
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
                     break
@@ -293,7 +330,9 @@ class TorRoutingVpnService : VpnService() {
         }
     }.onFailure { Log.w(TAG, "Tor end-to-end probe failed", it) }.getOrNull()
 
-    private suspend fun stopTunnel() = withContext(Dispatchers.IO) { stopTunnelBlocking() }
+    private suspend fun stopTunnel() = tunnelLifecycleMutex.withLock {
+        withContext(Dispatchers.IO) { stopTunnelBlocking() }
+    }
 
     @Synchronized
     private fun stopTunnelBlocking() {
@@ -346,6 +385,7 @@ class TorRoutingVpnService : VpnService() {
         private const val VPN_NETWORK_POLL_MS = 250L
         private const val DATA_PLANE_WATCHDOG_INTERVAL_MS = 5_000L
         private const val SOCKS_PROBE_TIMEOUT_MS = 2_000
+        private const val SERVICE_DESTROY_LOCK_TIMEOUT_MS = 8_000L
 
         const val ACTION_PREPARE = "com.ovelin.space.action.PREPARE_TOR_ROUTING_VPN"
         const val ACTION_START = "com.ovelin.space.action.START_TOR_ROUTING_VPN"

@@ -8,11 +8,17 @@ import android.provider.Settings
 import android.widget.Toast
 import android.content.Context
 import android.graphics.BitmapFactory
+import android.graphics.Path
+import android.os.Build
+import android.view.MotionEvent
+import android.view.Surface
+import android.view.TextureView
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -56,6 +62,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -74,15 +81,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.ovelin.space.R
 import com.ovelin.space.data.CloneFolderEntity
 import com.ovelin.space.data.ImportedAppEntity
 import com.ovelin.space.data.StorageSummary
 import com.ovelin.space.data.VirtualInstanceEntity
 import com.ovelin.space.data.VirtualEnvironmentReservationEntity
+import com.ovelin.space.qa.QaVirtualDisplayHostActivity
 import com.ovelin.space.engine.EngineStatus
 import com.ovelin.space.network.TorRuntimePhase
 import com.ovelin.space.network.TorRuntimeStatus
+import com.ovelin.space.display.CloneDisplayAccessibilityService
+import top.niunaijun.blackbox.display.CloneVirtualDisplayManager
 
 @Composable
 fun DashboardScreen(
@@ -432,6 +446,7 @@ fun CopiesScreen(
     onToggleAtbara: (VirtualInstanceEntity, Boolean) -> Unit,
 ) {
     var selectedQaProfile by remember { mutableStateOf<VirtualEnvironmentReservationEntity?>(null) }
+    var selectedDisplayInstance by remember { mutableStateOf<VirtualInstanceEntity?>(null) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp),
@@ -526,6 +541,7 @@ fun CopiesScreen(
                         atbaraEnabled = instance.id in atbaraEnabledInstanceIds,
                         onToggleAtbara = onToggleAtbara,
                         onViewQaProfile = { selectedQaProfile = it },
+                        onShowDisplay = { selectedDisplayInstance = it },
                         onLaunch = onLaunch,
                         onStop = onStop,
                         onDelete = onDelete,
@@ -550,6 +566,7 @@ fun CopiesScreen(
                         atbaraEnabled = instance.id in atbaraEnabledInstanceIds,
                         onToggleAtbara = onToggleAtbara,
                         onViewQaProfile = { selectedQaProfile = it },
+                        onShowDisplay = { selectedDisplayInstance = it },
                         onLaunch = onLaunch,
                         onStop = onStop,
                         onDelete = onDelete,
@@ -565,6 +582,14 @@ fun CopiesScreen(
             onDismiss = { selectedQaProfile = null },
         )
     }
+    selectedDisplayInstance?.let { instance ->
+        CloneDisplayPreviewDialog(
+            instance = instance,
+            profile = qaProfiles[instance.id],
+            isArabic = isArabic,
+            onDismiss = { selectedDisplayInstance = null },
+        )
+    }
 }
 
 @Composable
@@ -577,6 +602,7 @@ private fun InstanceCard(
     atbaraEnabled: Boolean,
     onToggleAtbara: (VirtualInstanceEntity, Boolean) -> Unit,
     onViewQaProfile: (VirtualEnvironmentReservationEntity) -> Unit,
+    onShowDisplay: (VirtualInstanceEntity) -> Unit,
     onLaunch: (VirtualInstanceEntity) -> Unit,
     onStop: (VirtualInstanceEntity) -> Unit,
     onDelete: (VirtualInstanceEntity) -> Unit,
@@ -655,6 +681,11 @@ private fun InstanceCard(
                 androidx.compose.material3.TextButton(onClick = { onLaunch(instance) }) {
                     Text(tr(isArabic, "تشغيل", "Open"))
                 }
+                if (running) {
+                    androidx.compose.material3.TextButton(onClick = { onShowDisplay(instance) }) {
+                        Text(tr(isArabic, "عرض الشاشة", "View display"))
+                    }
+                }
                 Row {
                     if (running) {
                         androidx.compose.material3.TextButton(onClick = { onStop(instance) }) {
@@ -671,11 +702,214 @@ private fun InstanceCard(
 }
 
 @Composable
+private fun CloneDisplayPreviewDialog(
+    instance: VirtualInstanceEntity,
+    profile: VirtualEnvironmentReservationEntity?,
+    isArabic: Boolean,
+    onDismiss: () -> Unit,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val displayId = remember(instance.instanceNumber) {
+        CloneVirtualDisplayManager.getDisplayIdForUser(instance.instanceNumber)
+    }
+    var accessibilityEnabled by remember {
+        mutableStateOf(CloneDisplayAccessibilityService.isEnabledByUser(context))
+    }
+    var accessibilityConnected by remember {
+        mutableStateOf(CloneDisplayAccessibilityService.isConnected())
+    }
+    var previewAttached by remember { mutableStateOf(false) }
+
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                accessibilityEnabled = CloneDisplayAccessibilityService.isEnabledByUser(context)
+                accessibilityConnected = CloneDisplayAccessibilityService.isConnected()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    DisposableEffect(instance.instanceNumber) {
+        onDispose { CloneVirtualDisplayManager.detachPreviewSurface(instance.instanceNumber) }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tr(isArabic, "شاشة النسخة: ${instance.displayName}", "Clone display: ${instance.displayName}")) },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 560.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (profile == null) {
+                    Text(
+                        tr(isArabic, "ملف دقة الشاشة للنسخة غير موجود؛ ما حنعرض شاشة الهاتف كبديل.", "The clone display profile is missing; the handset display will not be used as a fallback."),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                } else if (displayId == android.view.Display.INVALID_DISPLAY) {
+                    Text(
+                        tr(isArabic, "ما في VirtualDisplay شغال للنسخة دي حالياً. اقفل النافذة وشغّل النسخة من جديد.", "No active VirtualDisplay is registered for this clone. Close this window and launch the clone again."),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                } else {
+                    Text(
+                        tr(
+                            isArabic,
+                            "${profile.screenWidthPx} × ${profile.screenHeightPx} px · ${profile.densityDpi} dpi · شاشة Android رقم $displayId",
+                            "${profile.screenWidthPx} × ${profile.screenHeightPx} px · ${profile.densityDpi} dpi · Android display $displayId",
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (!accessibilityEnabled || !accessibilityConnected) {
+                        Text(
+                            tr(
+                                isArabic,
+                                "العرض حيكون ظاهر، لكن اللمس محتاج تفعيل خدمة إدخال Iskander من إعدادات إمكانية الوصول. الخدمة ما بتقرأ محتوى الشاشة؛ بتوصل اللمسات للشاشة الافتراضية المحددة فقط.",
+                                "The preview can display now, but touch requires enabling Iskander's input service in Accessibility settings. It does not read screen content; it forwards gestures only to the selected virtual display.",
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        OutlinedButton(
+                            onClick = {
+                                runCatching {
+                                    context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(tr(isArabic, "فتح إعدادات إمكانية الوصول", "Open Accessibility settings"))
+                        }
+                    } else {
+                        Text(
+                            tr(isArabic, "العرض واللمس مفعّلان. اللمسات بتتوجّه لرقم الشاشة الظاهر فوق.", "Display and touch bridge are enabled. Gestures are sent to the display id shown above."),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+
+                    AndroidView(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(
+                                (profile.screenWidthPx.toFloat() / profile.screenHeightPx.toFloat())
+                                    .coerceIn(0.35f, 2.8f),
+                            )
+                            .heightIn(max = 500.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(androidx.compose.ui.graphics.Color.Black),
+                        factory = { viewContext ->
+                            TextureView(viewContext).apply {
+                                surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+                                    private var outputSurface: Surface? = null
+
+                                    override fun onSurfaceTextureAvailable(surfaceTexture: android.graphics.SurfaceTexture, width: Int, height: Int) {
+                                        surfaceTexture.setDefaultBufferSize(profile.screenWidthPx, profile.screenHeightPx)
+                                        val newSurface = Surface(surfaceTexture)
+                                        outputSurface = newSurface
+                                        previewAttached = CloneVirtualDisplayManager.attachPreviewSurface(
+                                            instance.instanceNumber,
+                                            newSurface,
+                                        )
+                                    }
+
+                                    override fun onSurfaceTextureSizeChanged(surfaceTexture: android.graphics.SurfaceTexture, width: Int, height: Int) {
+                                        surfaceTexture.setDefaultBufferSize(profile.screenWidthPx, profile.screenHeightPx)
+                                    }
+
+                                    override fun onSurfaceTextureDestroyed(surfaceTexture: android.graphics.SurfaceTexture): Boolean {
+                                        previewAttached = false
+                                        CloneVirtualDisplayManager.detachPreviewSurface(instance.instanceNumber)
+                                        outputSurface?.release()
+                                        outputSurface = null
+                                        return true
+                                    }
+
+                                    override fun onSurfaceTextureUpdated(surfaceTexture: android.graphics.SurfaceTexture) = Unit
+                                }
+                            }
+                        },
+                        update = { textureView ->
+                            val inputPath = Path()
+                            var gestureStartedAt = 0L
+                            textureView.setOnTouchListener { view, event ->
+                                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R ||
+                                    !accessibilityEnabled || !accessibilityConnected ||
+                                    displayId == android.view.Display.INVALID_DISPLAY ||
+                                    view.width <= 0 || view.height <= 0) {
+                                    false
+                                } else {
+                                    fun mappedX(x: Float): Float =
+                                        (x / view.width * profile.screenWidthPx).coerceIn(0f, profile.screenWidthPx.toFloat() - 1f)
+                                    fun mappedY(y: Float): Float =
+                                        (y / view.height * profile.screenHeightPx).coerceIn(0f, profile.screenHeightPx.toFloat() - 1f)
+
+                                    when (event.actionMasked) {
+                                        MotionEvent.ACTION_DOWN -> {
+                                            inputPath.reset()
+                                            inputPath.moveTo(mappedX(event.x), mappedY(event.y))
+                                            gestureStartedAt = event.eventTime
+                                            true
+                                        }
+                                        MotionEvent.ACTION_MOVE -> {
+                                            inputPath.lineTo(mappedX(event.x), mappedY(event.y))
+                                            true
+                                        }
+                                        MotionEvent.ACTION_UP -> {
+                                            inputPath.lineTo(mappedX(event.x), mappedY(event.y))
+                                            val duration = (event.eventTime - gestureStartedAt).coerceIn(40L, 10_000L)
+                                            val accepted = CloneDisplayAccessibilityService.dispatchPath(
+                                                displayId,
+                                                Path(inputPath),
+                                                duration,
+                                            )
+                                            inputPath.reset()
+                                            accepted
+                                        }
+                                        MotionEvent.ACTION_CANCEL -> {
+                                            inputPath.reset()
+                                            true
+                                        }
+                                        else -> true
+                                    }
+                                }
+                            }
+                        },
+                    )
+                    if (previewAttached) {
+                        Text(
+                            tr(isArabic, "Surface متصل بالشاشة الافتراضية.", "Preview Surface is attached to the virtual display."),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    } else {
+                        Text(
+                            tr(isArabic, "جاري توصيل سطح العرض…", "Connecting preview Surface…"),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(tr(isArabic, "إغلاق", "Close")) }
+        },
+    )
+}
+
+@Composable
 private fun QaProfileDialog(
     profile: VirtualEnvironmentReservationEntity,
     isArabic: Boolean,
     onDismiss: () -> Unit,
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val portrait = profile.orientation == "PORTRAIT"
     val widthToHeight = profile.viewportWidthDp.toFloat() / profile.viewportHeightDp.toFloat()
     val previewWidth = if (widthToHeight >= 1f) 190f else (138f * widthToHeight).coerceAtLeast(76f)
@@ -705,7 +939,7 @@ private fun QaProfileDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(tr(isArabic, "ملف اختبار داخلي", "Internal QA profile"))
+            Text(tr(isArabic, "ملف الشاشة الافتراضية", "Virtual display profile"))
         },
         text = {
             Column(
@@ -718,8 +952,8 @@ private fun QaProfileDialog(
                 Text(
                     tr(
                         isArabic,
-                        "إعدادات ثابتة ومحجوزة للنسخة دي. المعاينة والسيناريوهات دي داخل Iskander فقط.",
-                        "Immutable test settings reserved for this copy. This preview and these scenarios stay inside Iskander.",
+                        "دي مواصفات اختبار مولّدة ضمن حدود شاشات موبايل منطقية، ومحجوزة للنسخة وما بتتكرر.",
+                        "An immutable, never-reused QA display profile generated within phone-sized display constraints.",
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -748,16 +982,20 @@ private fun QaProfileDialog(
                     }
                 }
                 QaProfileRow(
-                    tr(isArabic, "المقاس الافتراضي", "Viewport"),
+                    tr(isArabic, "دقة اللوحة", "Panel resolution"),
+                    "${profile.screenWidthPx} × ${profile.screenHeightPx} px",
+                )
+                QaProfileRow(
+                    tr(isArabic, "المقاس المنطقي", "Logical viewport"),
                     "${profile.viewportWidthDp} × ${profile.viewportHeightDp} dp",
                 )
-                QaProfileRow(tr(isArabic, "كثافة الاختبار", "Test density"), "${profile.densityDpi} dpi")
+                QaProfileRow(tr(isArabic, "كثافة الشاشة", "Display density"), "${profile.densityDpi} dpi")
                 QaProfileRow(
                     tr(isArabic, "اتجاه الاختبار", "Orientation"),
                     if (portrait) "PORTRAIT" else "LANDSCAPE",
                 )
                 Text(
-                    tr(isArabic, "سيناريوهات الحساسات", "Sensor test scenarios"),
+                    tr(isArabic, "سيناريوهات الحساسات (تسميات اختبار فقط)", "Sensor scenarios (labels only; sensors are not virtualized)"),
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.titleSmall,
                 )
@@ -769,12 +1007,31 @@ private fun QaProfileDialog(
                 Text(
                     tr(
                         isArabic,
-                        "تنبيه: دي بيانات سيناريو للاختبار داخل لوحة Iskander، ما بتغيّر شاشة الهاتف أو الحساسات الفعلية، وما بتُمرّر للتطبيق المستنسخ.",
-                        "Note: these are QA scenarios in Iskander's own panel. They do not change the phone display or physical sensors and are not passed to the cloned app.",
+                        "لما تشغّل النسخة، المحرك بعمل ليها VirtualDisplay مستقل وبيوجّه الأنشطة ليهو، وكمان بعزل استعلامات DisplayManager وWindowManager الشائعة عشان DEFAULT_DISPLAY يرجع قياسات النسخة. العرض التفاعلي موجود من زر «عرض الشاشة»، واللمس محتاج تفعيل خدمة Iskander من إمكانية الوصول. بعض واجهات النظام وResources.getSystem() ممكن تظل مرتبطة بالجهاز الأساسي. الزر أدناه بفحص دعم الشاشات الثانوية.",
+                        "When you launch this clone, the engine creates a private Android VirtualDisplay and routes its activities there. Common DisplayManager and WindowManager queries are redirected so DEFAULT_DISPLAY resolves to the clone profile. Open View display for the live preview; touch forwarding requires enabling Iskander's Accessibility service. Some system surfaces and Resources.getSystem() may still remain tied to the handset. The button below checks secondary-display support."
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )
+                OutlinedButton(
+                    onClick = {
+                        context.startActivity(
+                            QaVirtualDisplayHostActivity.createIntent(
+                                context = context,
+                                instanceId = profile.instanceId,
+                                widthPx = profile.screenWidthPx,
+                                heightPx = profile.screenHeightPx,
+                                densityDpi = profile.densityDpi,
+                                widthDp = profile.viewportWidthDp,
+                                heightDp = profile.viewportHeightDp,
+                                orientation = profile.orientation,
+                            ),
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(tr(isArabic, "فحص دعم VirtualDisplay", "Check VirtualDisplay support"))
+                }
             }
         },
         confirmButton = {

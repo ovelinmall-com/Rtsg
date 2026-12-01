@@ -12,8 +12,17 @@ Native Android app for locally importing APKs, recording app metadata, and manag
 - Storage and RAM summaries.
 - Local import logs and schema for app, instance, settings, and storage records.
 - Virtual app instances via the embedded BlackBox engine (create, open, stop, delete).
-- Internal QA profiles per clone: unique viewport/density/orientation and sensor scenario labels,
-  with a workspace-only preview in the Copies screen. Reservations remain after clone deletion.
+- Clone-scoped MediaStore galleries: imported photos/videos and files saved by a cloned app are stored under a per-virtual-user directory; the host workspace library is separate. The photo/video picker is routed to the current clone's gallery namespace.
+- Internal per-clone screen profiles: dynamically generated pixel resolution, density, logical dp
+  viewport and orientation. A permanent Room reservation ledger prevents reuse after clone deletion.
+  The launch path creates an Android VirtualDisplay for each clone, checks the actual Android
+  pixel/density metrics before starting the app, rejects incomplete/invalid display bindings, and
+  routes guest Activities to that display. GuestTrace records each cloned Activity's display id,
+  real DisplayMetrics, and Resources metrics; `PASS` requires both metrics sources to match.
+  An in-app preview can attach to the same VirtualDisplay. Sensor scenario strings are QA labels only.
+- Per-clone random Build/Android-ID profile generation is enabled and saved once per virtual user.
+  Telephony, Wi-Fi, Bluetooth, camera, microphone, and sensor APIs are not blanket-redacted by the
+  temporary privacy patch; their normal Android permission and OS behavior still applies.
 
 ## Virtual app cloning
 
@@ -25,8 +34,9 @@ Cloning uses the embedded **BlackBox** virtualization engine (Apache-2.0, see `B
 ### Changes made to the upstream engine
 
 - Removed `LogSender` (it uploaded logcat and device info to a third-party server) and `closecode/Entry` (loaded an `inject.so` from app data). `sendLogs` is now a no-op.
-- Device spoofing is unchanged from upstream (Pixel 6 default for every virtual user).
 - Removed the native `AntiDetection` module (it auto-installed hooks hiding root and virtual-environment traces from apps).
+- The per-clone Build/Android-ID profile is generated once and persisted by virtual user. This is a QA profile, not a certified or carrier-provisioned handset identity; the engine does not create a working SIM subscription.
+- Android's normal permission rules, API restrictions, OEM services, native libraries, Play Integrity, and system-owned UI remain outside this app-process virtualization layer.
 - The engine still uses hidden-API access (FreeReflection). It cannot run without it.
 
 ## Storage and privacy
@@ -42,3 +52,16 @@ Cloning uses the embedded **BlackBox** virtualization engine (Apache-2.0, see `B
 Open this directory as a native Android Gradle project, or push it to the `main` branch of the linked GitHub repository. The GitHub Actions workflow (JDK 21, NDK 27.0.12077973) builds `app-debug.apk` and attaches it to a versioned Release.
 
 The automatically produced APK is debug-signed for testing. It is not a production/Play Store signing artifact.
+
+## Clone screen and profile QA
+
+The display path is verified against Android's own `Display.getRealMetrics()` when a clone starts and logs the real Activity/Resources metrics when each guest Activity is created. The workspace here has no Android SDK, emulator, or device, so APK build and runtime checks must still be completed on a supported phone. See `docs/clone-data-isolation-and-privacy-qa.md`.
+
+## Launch and native-service stability repair
+
+The latest source includes an acknowledgement-based guest launch hand-off, retryable splash
+failures, early bind-failure tracing, failed-request cleanup across the ActivityManager Binder,
+stale task cleanup by clone VirtualDisplay ID, launch-token propagation across the proxy process,
+and serialized Tor/VPN native teardown. See
+`docs/launch-display-tor-repair.md` for details and validation limits. The source audits do not
+replace an Android Gradle build or on-device runtime test.

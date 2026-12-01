@@ -16,8 +16,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ImportLogEntity::class,
         CloneFolderEntity::class,
         VirtualEnvironmentReservationEntity::class,
+        ReservedScreenSpecEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = false,
 )
 abstract class WorkspaceDatabase : RoomDatabase() {
@@ -66,6 +67,37 @@ abstract class WorkspaceDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Extend reservations with exact panel pixels and backfill a screen-only uniqueness ledger.
+         * INSERT OR IGNORE safely collapses any duplicate legacy display tuples without failing upgrade.
+         */
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "ALTER TABLE `virtual_environment_reservations` ADD COLUMN `screenWidthPx` INTEGER NOT NULL DEFAULT 0",
+                )
+                database.execSQL(
+                    "ALTER TABLE `virtual_environment_reservations` ADD COLUMN `screenHeightPx` INTEGER NOT NULL DEFAULT 0",
+                )
+                database.execSQL(
+                    "UPDATE `virtual_environment_reservations` SET " +
+                        "`screenWidthPx` = CAST((`viewportWidthDp` * `densityDpi` + 80) / 160 AS INTEGER), " +
+                        "`screenHeightPx` = CAST((`viewportHeightDp` * `densityDpi` + 80) / 160 AS INTEGER)",
+                )
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `reserved_screen_specs` (" +
+                        "`screenKey` TEXT NOT NULL, `reservationId` TEXT NOT NULL, " +
+                        "`createdAt` INTEGER NOT NULL, PRIMARY KEY(`screenKey`))",
+                )
+                database.execSQL(
+                    "INSERT OR IGNORE INTO `reserved_screen_specs` (`screenKey`, `reservationId`, `createdAt`) " +
+                        "SELECT CAST(`screenWidthPx` AS TEXT) || 'x' || CAST(`screenHeightPx` AS TEXT) || '@' || " +
+                        "CAST(`densityDpi` AS TEXT), `reservationId`, `createdAt` " +
+                        "FROM `virtual_environment_reservations`",
+                )
+            }
+        }
+
         @Volatile
         private var instance: WorkspaceDatabase? = null
 
@@ -75,7 +107,7 @@ abstract class WorkspaceDatabase : RoomDatabase() {
                     context.applicationContext,
                     WorkspaceDatabase::class.java,
                     "ovelin-space.db",
-                ).addMigrations(MIGRATION_2_3, MIGRATION_3_4)
+                ).addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .fallbackToDestructiveMigration()
                     .build()
                     .also { instance = it }

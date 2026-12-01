@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""Static source audit for per-clone Display-bound Context and APK Resources."""
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]
+def check(ok: bool, message: str) -> None:
+    if not ok: raise AssertionError(message)
+    print(f"PASS: {message}")
+manager = (ROOT / "Bcore/src/main/java/top/niunaijun/blackbox/display/CloneVirtualDisplayManager.java").read_text()
+resources = (ROOT / "Bcore/src/main/java/top/niunaijun/blackbox/fake/frameworks/BResourcesManager.java").read_text()
+pm = (ROOT / "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/PackageManagerCompat.java").read_text()
+thread = (ROOT / "Bcore/src/main/java/top/niunaijun/blackbox/app/BActivityThread.java").read_text()
+stack = (ROOT / "Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/ActivityStack.java").read_text()
+instrumentation = (ROOT / "Bcore/src/main/java/top/niunaijun/blackbox/fake/delegate/AppInstrumentation.java").read_text()
+check("baseContext.createDisplayContext(display)" in manager, "manager creates a real display-associated Context")
+check("verifyRealDisplay(display, spec.widthPx, spec.heightPx, spec.densityDpi)" in manager, "bound Context validates real Android display metrics against clone profile")
+check("createDisplayAwareResources" in resources and "CloneVirtualDisplayManager.createProfileResources(baseContext, userId, assets)" in resources and "configuration.screenWidthDp = widthDp" in manager, "APK Resources use exact clone pixel metrics and logical dp Configuration")
+check("getResources(Context context, ApplicationInfo appInfo, int userId)" in pm and "createDisplayAwareResources" in pm, "PackageManagerCompat supports explicit per-clone Resources")
+check("activityInfo.applicationInfo, userId" in stack, "ActivityStack resolves theme Resources for the requested clone")
+check("bindApplicationContextToCloneDisplay(application, virtualUserId)" in thread and 'baseField.set(application, displayBase)' in thread, "Application base Context is rebound before onCreate")
+check("ensureActivityDisplayResources(activity)" in instrumentation and "forceResourcesOnContextChain(activity, displayResources)" in instrumentation, "Activity Resources are rebound before target Activity onCreate")
+check('if (!after.startsWith("PASS"))' in instrumentation, "remaining Activity Resources mismatches fail visibly rather than passing")
+check("createProfileResources(activity, userId)" in instrumentation, "Activity Resources are built from the immutable screen profile")
+check("bindResourcesToContext(application, userId)" in thread, "Application Context Resources are normalized to the immutable screen profile")
+check("CloneVirtualDisplayManager.createDisplayContext(\n                    packageContext, BActivityThread.getUserId())" in instrumentation, "resource fallback package Context stays bound to the clone display")
+check("verifyPackageContextResources" in thread, "Application package Resources are verified at runtime")
+check("return android.content.res.Resources.getSystem()" not in thread, "guest fallback never borrows global system Resources")
+check("CloneVirtualDisplayManager.createDisplayContext(\n                    BlackBoxCore.getContext(), getUserId())" in thread, "minimal package Context starts from the assigned clone display")
+check("Package Context Resources: " in thread, "package Resources are checked before guest Application creation")
+print("\nRESULT: PASS — display-resource source invariants verified.")
+print("LIMIT: Static source checks only; Android build and device-side runtime tests are still required.")

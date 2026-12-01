@@ -68,7 +68,27 @@ interface WorkspaceDao {
 
     /** Insert-only: used profiles are immutable and never removed when a clone is deleted. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun reserveVirtualEnvironmentProfile(profile: VirtualEnvironmentReservationEntity): Long
+    suspend fun insertVirtualEnvironmentProfile(profile: VirtualEnvironmentReservationEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertReservedScreenSpec(spec: ReservedScreenSpecEntity): Long
+
+    @Query("DELETE FROM reserved_screen_specs WHERE screenKey = :screenKey")
+    suspend fun deleteReservedScreenSpec(screenKey: String)
+
+    /** Reserve the screen tuple and profile row atomically; screens cannot be reused after deletion. */
+    @androidx.room.Transaction
+    suspend fun reserveUniqueVirtualEnvironmentProfile(
+        profile: VirtualEnvironmentReservationEntity,
+        screenSpec: ReservedScreenSpecEntity,
+    ): Boolean {
+        if (insertReservedScreenSpec(screenSpec) == -1L) return false
+        if (insertVirtualEnvironmentProfile(profile) == -1L) {
+            deleteReservedScreenSpec(screenSpec.screenKey)
+            return false
+        }
+        return true
+    }
 
     @Query("SELECT COUNT(*) FROM virtual_environment_reservations")
     suspend fun countVirtualEnvironmentReservations(): Int

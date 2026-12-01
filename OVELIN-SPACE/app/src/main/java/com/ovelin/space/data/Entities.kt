@@ -82,9 +82,9 @@ data class ImportLogEntity(
 
 
 /**
- * Immutable, app-internal QA configuration reservation for a virtual instance.
- * This stores viewport test cases and synthetic sensor scenario labels only.
- * It is not applied to Android Build properties or guest sensor APIs.
+ * Immutable display profile and internal QA sensor-scenario reservation for one virtual instance.
+ * The pixel size and density are applied to that clone's Android VirtualDisplay at launch.
+ * Sensor scenario strings remain QA labels; they are not injected into guest sensor APIs.
  * Rows are intentionally retained after the corresponding clone is deleted.
  */
 @Entity(
@@ -93,15 +93,9 @@ data class ImportLogEntity(
         Index(value = ["instanceId"], unique = true),
         Index(
             value = [
-                "viewportWidthDp",
-                "viewportHeightDp",
-                "densityDpi",
-                "orientation",
-                "accelerometerScenario",
-                "gyroscopeScenario",
-                "magnetometerScenario",
-                "proximityScenario",
-                "lightScenario",
+                "viewportWidthDp", "viewportHeightDp", "densityDpi", "orientation",
+                "accelerometerScenario", "gyroscopeScenario", "magnetometerScenario",
+                "proximityScenario", "lightScenario",
             ],
             unique = true,
         ),
@@ -113,6 +107,8 @@ data class VirtualEnvironmentReservationEntity(
     val blackBoxUserId: Int,
     val viewportWidthDp: Int,
     val viewportHeightDp: Int,
+    @ColumnInfo(defaultValue = "0") val screenWidthPx: Int,
+    @ColumnInfo(defaultValue = "0") val screenHeightPx: Int,
     val densityDpi: Int,
     val orientation: String,
     val accelerometerScenario: String,
@@ -120,5 +116,14 @@ data class VirtualEnvironmentReservationEntity(
     val magnetometerScenario: String,
     val proximityScenario: String,
     val lightScenario: String,
+    val createdAt: Long,
+)
+
+
+/** Unique reservation ledger for display profiles, independent of clone lifecycle. */
+@Entity(tableName = "reserved_screen_specs")
+data class ReservedScreenSpecEntity(
+    @PrimaryKey val screenKey: String,
+    val reservationId: String,
     val createdAt: Long,
 )

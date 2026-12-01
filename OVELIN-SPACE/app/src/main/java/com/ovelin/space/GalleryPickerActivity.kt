@@ -20,6 +20,7 @@ import com.ovelin.space.ui.GalleryPick
 import com.ovelin.space.ui.OvelinSpaceTheme
 import com.ovelin.space.ui.SharedGalleryScreen
 import top.niunaijun.blackbox.media.BlackBoxMediaEntry
+import top.niunaijun.blackbox.media.BlackBoxMediaStore
 import top.niunaijun.blackbox.media.MediaPickerRedirect
 
 /**
@@ -30,6 +31,7 @@ class GalleryPickerActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val cloneUserId = intent.getIntExtra(MediaPickerRedirect.EXTRA_USER_ID, BlackBoxMediaStore.SHARED_USER_ID)
         val pick = GalleryPick(
             multiple = intent.getBooleanExtra(MediaPickerRedirect.EXTRA_ALLOW_MULTIPLE, false),
             images = intent.getBooleanExtra(MediaPickerRedirect.EXTRA_WANT_IMAGES, true),
@@ -44,7 +46,7 @@ class GalleryPickerActivity : ComponentActivity() {
                     snackbarHost = { SnackbarHost(snackbar) },
                 ) { padding ->
                     Box(Modifier.fillMaxSize().padding(padding)) {
-                        SharedGalleryScreen(isArabic = true, snackbarHostState = snackbar, pick = pick)
+                        SharedGalleryScreen(isArabic = true, snackbarHostState = snackbar, pick = pick, userId = cloneUserId)
                     }
                 }
             }

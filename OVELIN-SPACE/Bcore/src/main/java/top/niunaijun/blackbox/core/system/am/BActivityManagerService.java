@@ -128,6 +128,19 @@ public class BActivityManagerService extends IBActivityManagerService.Stub imple
     }
 
     @Override
+    public void onActivityLaunchFailed(String launchRequestId) throws RemoteException {
+        int callingPid = Binder.getCallingPid();
+        ProcessRecord process = BProcessManagerService.get().findProcessByPid(callingPid);
+        if (process == null || launchRequestId == null || launchRequestId.isEmpty()) {
+            return;
+        }
+        UserSpace userSpace = getOrCreateSpaceLocked(process.userId);
+        synchronized (userSpace.mStack) {
+            userSpace.mStack.onActivityLaunchFailed(launchRequestId);
+        }
+    }
+
+    @Override
     public void onActivityResumed(IBinder token) throws RemoteException {
         int callingPid = Binder.getCallingPid();
         ProcessRecord process = BProcessManagerService.get().findProcessByPid(callingPid);

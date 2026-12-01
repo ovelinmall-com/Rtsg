@@ -3,6 +3,8 @@ package top.niunaijun.blackbox.fake.frameworks;
 import android.content.Context;
 import android.content.res.AssetManager;
 import android.content.res.Resources;
+import android.content.res.Configuration;
+import android.util.DisplayMetrics;
 import android.os.Build;
 import android.util.Log;
 
@@ -16,6 +18,7 @@ import top.niunaijun.blackbox.fake.hook.HookManager;
 import top.niunaijun.blackbox.fake.hook.IInjectHook;
 import top.niunaijun.blackbox.fake.hook.MethodHook;
 import top.niunaijun.blackbox.fake.hook.ProxyMethod;
+import top.niunaijun.blackbox.display.CloneVirtualDisplayManager;
 
 
 public class BResourcesManager implements IInjectHook {
@@ -201,6 +204,15 @@ public class BResourcesManager implements IInjectHook {
     }
     
     
+    /**
+     * Builds APK-backed Resources using a clone's real display metrics and configuration.
+     * Unlike the old hostRes path, this does not borrow the phone's default-display metrics.
+     */
+    public static Resources createDisplayAwareResources(Context baseContext, AssetManager assets, int userId) {
+        if (assets == null) throw new IllegalArgumentException("AssetManager is required.");
+        return CloneVirtualDisplayManager.createProfileResources(baseContext, userId, assets);
+    }
+
     public static boolean isProblematicOverlayPath(String path) {
         return path != null && path.contains("/data/resource-cache/") && path.contains(".frro");
     }

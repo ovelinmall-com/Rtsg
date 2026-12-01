@@ -342,6 +342,18 @@ public class BActivityManager extends BlackManager<IBActivityManagerService> {
         }
     }
 
+    public void onActivityLaunchFailed(String launchRequestId) {
+        if (launchRequestId == null || launchRequestId.isEmpty()) return;
+        try {
+            IBActivityManagerService service = getService();
+            if (service != null) {
+                service.onActivityLaunchFailed(launchRequestId);
+            }
+        } catch (RemoteException e) {
+            Slog.e(TAG, "Could not clear failed Activity launch request " + launchRequestId, e);
+        }
+    }
+
     public void onActivityResumed(IBinder token) {
         try {
             IBActivityManagerService service = getService();
