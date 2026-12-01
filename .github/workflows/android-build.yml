@@ -1,24 +1,25 @@
-# ISKANDER_BUILD_REQUEST_20261201-093452
-name: Build APK
+name: Iskander Android Build
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: iskander-android-build
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
+
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Java
+      - name: Setup Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -27,77 +28,185 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Setup Gradle
+      - name: Setup Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.11.1'
+          gradle-version: '9.3.1'
 
-      - name: Install Android SDK packages
+      - name: Install Android SDK components
+        shell: bash
         run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;35.0.0" "ndk;27.0.12077973"
-          if [ -d "$ANDROID_HOME/platforms/android-37.0" ] && [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
-            ln -s "$ANDROID_HOME/platforms/android-37.0" "$ANDROID_HOME/platforms/android-37"
-          fi
+          set -euo pipefail
 
-      - name: Diagnose and repair malformed dependency resource escapes
+          yes | sdkmanager --licenses || true
+
+          sdkmanager \
+            "platform-tools" \
+            "platforms;android-37" \
+            "build-tools;36.0.0" \
+            "ndk;27.0.12077973"
+
+      - name: Verify Build Environment
+        working-directory: OVELIN-SPACE
+        run: |
+          set -euo pipefail
+
+          java -version
+          gradle --version
+
+          echo "Checking Android SDK..."
+
+          test -d "$ANDROID_HOME/platforms/android-37"
+          test -d "$ANDROID_HOME/build-tools/36.0.0"
+
+      - name: Diagnose and Repair Unicode Resources
+        id: unicode_repair
         working-directory: OVELIN-SPACE
         shell: bash
         run: |
-          set -u
+          set -uo pipefail
 
-          echo "Priming Android resource transforms..."
+          echo "Starting Android resource diagnosis..."
+
           set +e
-          gradle --no-daemon :app:mergeDebugResources --stacktrace
-          PRIME_STATUS=$?
-          export PRIME_STATUS
+
+          gradle --no-daemon \
+            :app:mergeDebugResources \
+            --stacktrace 2>&1 | tee /tmp/iskander-prime.log
+
+          PRIME_STATUS=${PIPESTATUS[0]}
+
           set -e
 
-          echo "Scanning transformed ui-release resources..."
+          echo "Initial status: $PRIME_STATUS"
+
+          export PRIME_STATUS
 
           python3 <<'PYTHON'
           from pathlib import Path
           import re
-          import sys
+          import os
 
-          root = Path.home() / ".gradle/caches/8.11.1/transforms"
+          root = Path.home() / ".gradle/caches"
 
-          pattern = re.compile(rb'\\u(?![0-9a-fA-F]{4})')
+          if not root.exists():
+              raise SystemExit("Gradle cache directory not found.")
 
           files = list(
-              root.glob("**/transformed/ui-release/res/**/*.xml")
-          ) if root.exists() else []
+              root.glob(
+                  "**/transformed/ui-release/res/**/*.xml"
+              )
+          )
 
-          repaired = 0
+          # Match invalid Unicode escapes only.
+          # Preserve valid \uXXXX sequences.
+          # Avoid modifying already escaped \\u sequences.
+
+          pattern = re.compile(
+              rb'(?<!\\)\\u(?![0-9a-fA-F]{4})'
+          )
+
+          repaired_files = 0
+          repaired_escapes = 0
 
           for path in files:
+
               try:
                   original = path.read_bytes()
-                  updated, count = pattern.subn(rb'\\u', original)
+
+                  updated, count = pattern.subn(
+                      lambda match: b'\\\\u',
+                      original
+                  )
 
                   if count:
+
                       path.write_bytes(updated)
-                      repaired += count
-                      print(f"REPAIRED: {path}")
-                      print(f"INVALID ESCAPES FIXED: {count}")
+
+                      repaired_files += 1
+                      repaired_escapes += count
+
+                      print("REPAIRED:", path)
+                      print("ESCAPES:", count)
 
               except Exception as error:
-                  print(f"SCAN ERROR: {path}: {error}")
 
-          print(f"FILES SCANNED: {len(files)}")
-          print(f"INVALID ESCAPES FIXED: {repaired}")
+                  print("SCAN ERROR:", path, error)
 
-          if repaired == 0:
-              print("No malformed Unicode escape found in ui-release resources.")
-              sys.exit(0 if int(__import__('os').environ.get('PRIME_STATUS', '1')) == 0 else 41)
+          print("FILES SCANNED:", len(files))
+          print("FILES REPAIRED:", repaired_files)
+          print("ESCAPES REPAIRED:", repaired_escapes)
+
+          with open(
+              os.environ["GITHUB_OUTPUT"],
+              "a"
+          ) as output:
+
+              output.write(
+                  f"repaired={repaired_escapes}\n"
+              )
+
           PYTHON
 
-      - name: Build APK
+          REPAIRED="$(
+            grep '^repaired=' "$GITHUB_OUTPUT" |
+            tail -1 | cut -d= -f2
+          )"
+
+          REPAIRED="${REPAIRED:-0}"
+
+          echo "Repaired escapes: $REPAIRED"
+
+          if [ "$PRIME_STATUS" -ne 0 ]; then
+
+            if [ "$REPAIRED" -eq 0 ]; then
+
+              echo "No matching malformed Unicode escape was found."
+
+              echo "Initial Gradle error:"
+              tail -n 100 /tmp/iskander-prime.log
+
+              exit 1
+
+            fi
+
+            echo "Retrying Android resource processing..."
+
+            gradle --no-daemon \
+              :app:mergeDebugResources \
+              --stacktrace
+
+          fi
+
+      - name: Build Iskander 64 APK
         working-directory: OVELIN-SPACE
         run: |
-          gradle --no-daemon assembleDebug --stacktrace
+          set -euo pipefail
 
-      - name: Upload APK
+          gradle --no-daemon \
+            assembleDebug \
+            --stacktrace
+
+      - name: Verify APK
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          APK_DIR="OVELIN-SPACE/app/build/outputs/apk/debug"
+
+          APK="$(find "$APK_DIR" \
+            -type f -name '*.apk' -print -quit)"
+
+          test -n "$APK"
+          test -s "$APK"
+
+          echo "APK found: $APK"
+
+          unzip -t "$APK" >/dev/null
+
+          echo "APK archive verification successful."
+
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: ISKANDER-64-APK
