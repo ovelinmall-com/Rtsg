@@ -574,8 +574,12 @@ public final class CloneVirtualDisplayManager {
         if (displayId == Display.INVALID_DISPLAY) return originalOptions;
         ActivityOptions options;
         try {
+            // ActivityOptions.fromBundle() is @hide (absent from the public android.jar),
+            // so it must be called through reflection to compile on CI.
             options = originalOptions == null ? ActivityOptions.makeBasic()
-                    : ActivityOptions.fromBundle(new Bundle(originalOptions));
+                    : (ActivityOptions) ActivityOptions.class
+                            .getDeclaredMethod("fromBundle", Bundle.class)
+                            .invoke(null, new Bundle(originalOptions));
             if (options == null) options = ActivityOptions.makeBasic();
         } catch (Throwable ignored) {
             options = ActivityOptions.makeBasic();
