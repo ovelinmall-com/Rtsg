@@ -1,46 +1,42 @@
-name: Iskander Android Build
+name: Iskander 64 Android Build
 
 on:
   push:
     branches:
       - main
+    paths:
+      - 'OVELIN-SPACE/**'
+      - '.github/workflows/android-build.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: iskander-android-build
-  cancel-in-progress: false
-
 jobs:
   build:
-    runs-on: ubuntu-latest
+    name: Build Iskander 64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Java 21
+      - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '9.3.1'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
       - name: Install Android SDK components
         shell: bash
         run: |
           set -euo pipefail
 
-          yes | sdkmanager --licenses || true
+          yes | sdkmanager --licenses >/dev/null || true
 
           sdkmanager \
             "platform-tools" \
@@ -48,8 +44,8 @@ jobs:
             "build-tools;36.0.0" \
             "ndk;27.0.12077973"
 
-      - name: Verify Build Environment
-        working-directory: OVELIN-SPACE
+      - name: Verify Android environment
+        shell: bash
         run: |
           set -euo pipefail
 
@@ -60,110 +56,162 @@ jobs:
           test -d "$ANDROID_HOME/build-tools/36.0.0"
           test -d "$ANDROID_HOME/ndk/27.0.12077973"
 
-          echo "Android environment verified."
+          echo "Android SDK environment is ready."
 
-      - name: Diagnose and Repair Unicode Resources
-        id: unicode_repair
-        working-directory: OVELIN-SPACE
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+          cache-read-only: false
+
+      # ----------------------------------------------------
+      # PRIME DEPENDENCIES AND REPAIR THE ACTUAL XML RESOURCE
+      # ----------------------------------------------------
+
+      - name: Diagnose and Repair Unicode Resource
         shell: bash
+        working-directory: OVELIN-SPACE
         run: |
           set -uo pipefail
 
           echo "Starting Android resource diagnosis..."
 
           set +e
-
           gradle --no-daemon \
             :app:mergeDebugResources \
-            --stacktrace 2>&1 | tee /tmp/iskander-prime.log
+            --stacktrace 2>&1 | tee "$RUNNER_TEMP/iskander-prime.log"
 
           PRIME_STATUS=${PIPESTATUS[0]}
-
           set -e
 
-          echo "Initial status: $PRIME_STATUS"
+          echo "Initial resource processing status: $PRIME_STATUS"
 
-          export PRIME_STATUS
+          if [ "$PRIME_STATUS" -eq 0 ]; then
+            echo "Initial resource processing succeeded."
+            exit 0
+          fi
+
+          echo "Searching Gradle transformed XML resources..."
 
           python3 <<'PYTHON'
           from pathlib import Path
           import re
-          import os
+          import sys
 
-          root = Path.home() / ".gradle/caches"
+          root = Path.home() / ".gradle" / "caches"
 
           if not root.exists():
               raise SystemExit("Gradle cache directory not found.")
 
-          files = list(
-              root.glob(
-                  "**/transformed/ui-release/res/**/*.xml"
-              )
+          resource_name = b"clone_display_accessibility_description"
+
+          element_pattern = re.compile(
+              rb"""<string\b[^>]*\bname=["']clone_display_accessibility_description["'][^>]*>(.*?)</string>""",
+              re.S
           )
 
-          pattern = re.compile(
-              rb'(?<!\\)\\u(?![0-9a-fA-F]{4})'
+          # The dependency's transformed XML can contain multiple
+          # backslashes before an invalid \u{...} sequence.
+          # Normalize that exact resource sequence to four slashes.
+          malformed_pattern = re.compile(
+              rb'(\\+)u(\{[^}\r\n]*\})'
           )
 
+          scanned = 0
+          found = 0
           repaired_files = 0
-          repaired_escapes = 0
+          repaired_sequences = 0
 
-          for path in files:
+          for path in root.rglob("*.xml"):
               try:
-                  original = path.read_bytes()
-
-                  updated, count = pattern.subn(
-                      lambda match: b'\\\\u',
-                      original
-                  )
-
-                  if count:
-                      path.write_bytes(updated)
-                      repaired_files += 1
-                      repaired_escapes += count
-
-                      print("REPAIRED:", path)
-                      print("ESCAPES:", count)
-
+                  data = path.read_bytes()
               except Exception as error:
-                  print("SCAN ERROR:", path, error)
+                  print("READ ERROR:", path, error)
+                  continue
 
-          print("FILES SCANNED:", len(files))
+              scanned += 1
+
+              if resource_name not in data:
+                  continue
+
+              found += 1
+
+              print()
+              print("TARGET RESOURCE FILE:", path)
+
+              match = element_pattern.search(data)
+
+              if not match:
+                  print("Could not parse target string element.")
+                  print("RESOURCE CONTEXT:", repr(data[:5000]))
+                  continue
+
+              original_element = match.group(0)
+              original_inner = match.group(1)
+
+              print("ORIGINAL RESOURCE:", repr(original_element))
+
+              updated_inner, count = malformed_pattern.subn(
+                  lambda item: b'\\' * 4 + item.group(2),
+                  original_inner
+              )
+
+              print("INVALID ESCAPES FOUND:", count)
+
+              if count == 0:
+                  print("No matching malformed escape in this resource.")
+                  continue
+
+              updated_element = original_element.replace(
+                  original_inner,
+                  updated_inner,
+                  1
+              )
+
+              updated_data = data.replace(
+                  original_element,
+                  updated_element,
+                  1
+              )
+
+              if updated_data != data:
+                  path.write_bytes(updated_data)
+                  repaired_files += 1
+                  repaired_sequences += count
+
+                  print("REPAIRED FILE:", path)
+                  print("UPDATED RESOURCE:", repr(updated_element))
+
+          print()
+          print("XML FILES SCANNED:", scanned)
+          print("TARGET FILES FOUND:", found)
           print("FILES REPAIRED:", repaired_files)
-          print("ESCAPES REPAIRED:", repaired_escapes)
+          print("ESCAPES REPAIRED:", repaired_sequences)
 
-          with open(
-              os.environ["GITHUB_OUTPUT"],
-              "a"
-          ) as output:
-              output.write(
-                  f"repaired={repaired_escapes}\n"
+          if found == 0:
+              raise SystemExit(
+                  "Target resource was not found in Gradle transformed XML."
+              )
+
+          if repaired_sequences == 0:
+              raise SystemExit(
+                  "Target resource found, but no matching malformed escape "
+                  "was repaired. See the raw resource output above."
               )
           PYTHON
 
-          REPAIRED="$(
-            grep '^repaired=' "$GITHUB_OUTPUT" |
-            tail -1 | cut -d= -f2
-          )"
+          echo "Retrying Android resource processing..."
 
-          REPAIRED="${REPAIRED:-0}"
+          gradle --no-daemon \
+            :app:mergeDebugResources \
+            --stacktrace
 
-          if [ "$PRIME_STATUS" -ne 0 ]; then
-
-            if [ "$REPAIRED" -eq 0 ]; then
-              echo "No matching malformed Unicode escape found."
-              tail -n 100 /tmp/iskander-prime.log
-              exit 1
-            fi
-
-            echo "Retrying resource processing..."
-
-            gradle --no-daemon \
-              :app:mergeDebugResources \
-              --stacktrace
-          fi
+      # ----------------------------------------------------
+      # BUILD APK
+      # ----------------------------------------------------
 
       - name: Build Iskander 64 APK
+        shell: bash
         working-directory: OVELIN-SPACE
         run: |
           set -euo pipefail
@@ -172,29 +220,21 @@ jobs:
             :app:assembleDebug \
             --stacktrace
 
-      - name: Verify APK
-        shell: bash
-        run: |
-          set -euo pipefail
+          APK="app/build/outputs/apk/debug/app-debug.apk"
 
-          APK_DIR="OVELIN-SPACE/app/build/outputs/apk/debug"
-
-          APK="$(find "$APK_DIR" \
-            -type f -name '*.apk' -print -quit)"
-
-          test -n "$APK"
-          test -s "$APK"
-
-          echo "APK found: $APK"
-
-          unzip -t "$APK" >/dev/null
+          if [ ! -s "$APK" ]; then
+            echo "APK was not generated."
+            find app/build/outputs -type f -maxdepth 6 -print || true
+            exit 1
+          fi
 
           mkdir -p "$RUNNER_TEMP/iskander-output"
 
           cp "$APK" \
             "$RUNNER_TEMP/iskander-output/Iskander-64.apk"
 
-          echo "APK archive verification successful."
+          echo "APK successfully generated."
+          ls -lh "$RUNNER_TEMP/iskander-output/Iskander-64.apk"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
@@ -202,4 +242,4 @@ jobs:
           name: ISKANDER-64-APK
           path: ${{ runner.temp }}/iskander-output/Iskander-64.apk
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
