@@ -144,10 +144,8 @@ class QaVirtualDisplayHostActivity : Activity(), SurfaceHolder.Callback {
     }
 
     private fun createAndLaunchProbe(holder: SurfaceHolder) {
-        if (!packageManager.hasSystemFeature(PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS)) {
-            setStatus("الجهاز ما بيدعم تشغيل Activities على شاشة ثانوية؛ ما تم تشغيل الاختبار.")
-            return
-        }
+        // The feature flag is not advertised by every ROM that can host an own-content VirtualDisplay,
+        // so the test below (display creation + probe launch) decides instead of the flag.
 
         val created = runCatching {
             displayManager.createVirtualDisplay(

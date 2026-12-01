@@ -57,8 +57,12 @@ public final class CloneVirtualDisplayManager {
         if (widthPx <= 0 || heightPx <= 0 || densityDpi <= 0) {
             throw new IllegalArgumentException("Display dimensions and density must be positive.");
         }
-        if (!context.getPackageManager().hasSystemFeature(
-                PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS)) {
+        // Many OEM ROMs do not advertise this feature flag even though they can host an app's own
+        // VirtualDisplay. On Android 10+ the authoritative test is isActivityStartAllowedOnDisplay()
+        // below, which still refuses (no fallback to the handset display) when Android says no.
+        final boolean advertisesSecondaryDisplays = context.getPackageManager().hasSystemFeature(
+                PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS);
+        if (!advertisesSecondaryDisplays && Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             throw new UnsupportedOperationException(
                     "This Android device does not support launching activities on secondary displays.");
         }
@@ -117,8 +121,10 @@ public final class CloneVirtualDisplayManager {
                 Intent proxyIntent = new Intent(context, ProxyActivity.P0.class);
                 if (activityManager == null || !activityManager.isActivityStartAllowedOnDisplay(
                         context, displayId, proxyIntent)) {
-                    throw new SecurityException(
-                            "Android policy does not allow Iskander activities on this VirtualDisplay.");
+                    throw new SecurityException(advertisesSecondaryDisplays
+                            ? "Android policy does not allow Iskander activities on this VirtualDisplay."
+                            : "This ROM does not advertise secondary-display support and Android rejected "
+                                    + "activities on this VirtualDisplay.");
                 }
             }
 
