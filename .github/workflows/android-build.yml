@@ -1,34 +1,26 @@
-name: Iskander 64 Android Build
+name: Build Iskander 64 APK
 
 on:
   push:
     branches:
       - main
-    paths:
-      - 'OVELIN-SPACE/**'
-      - '.github/workflows/android-build.yml'
-
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: iskander-64-android-build
-  cancel-in-progress: false
+  group: iskander-64-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     name: Build Iskander 64
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-
-    defaults:
-      run:
-        shell: bash
+    timeout-minutes: 60
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up Java 21
@@ -39,254 +31,36 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
-        with:
-          accept-android-sdk-licenses: true
-          log-accepted-android-sdk-licenses: false
-          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.0.12077973'
 
-      - name: Verify Android SDK
-        run: |
-          set -euo pipefail
-
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          java -version
-
-          test -d "$ANDROID_HOME/platform-tools"
-          test -d "$ANDROID_HOME/platforms/android-36"
-          test -d "$ANDROID_HOME/build-tools/36.0.0"
-          test -d "$ANDROID_HOME/ndk/27.0.12077973"
-
-          echo "Android SDK components verified."
-
-      - name: Set up Gradle
+      - name: Set up Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.3.1'
-          cache-read-only: false
 
-      - name: Verify Gradle
+      - name: Install required Android SDK packages
         run: |
-          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager \
+            "platform-tools" \
+            "platforms;android-37" \
+            "build-tools;36.0.0" \
+            "ndk;27.0.12077973"
+
+      - name: Verify build environment
+        run: |
+          java -version
           gradle --version
+          sdkmanager --list_installed
 
-      - name: Diagnose and Repair Unicode Resource
+      - name: Build Iskander 64 debug APK
         working-directory: OVELIN-SPACE
         run: |
-          set -euo pipefail
+          gradle --no-daemon --stacktrace :app:assembleDebug
 
-          echo "Searching Gradle cache for malformed Unicode resource escapes."
-
-          CACHE_DIR="${GRADLE_USER_HOME:-$HOME/.gradle}/caches"
-
-          if [ ! -d "$CACHE_DIR" ]; then
-            echo "Gradle cache does not exist yet; continuing."
-            exit 0
-          fi
-
-          python3 - <<'PY'
-          import pathlib
-          import re
-          import os
-
-          cache = pathlib.Path(
-              os.environ.get("GRADLE_USER_HOME", pathlib.Path.home() / ".gradle")
-          ) / "caches"
-
-          repaired = 0
-          inspected = 0
-
-          if not cache.exists():
-              print("No Gradle cache found.")
-              raise SystemExit(0)
-
-          for path in cache.rglob("values.xml"):
-              try:
-                  data = path.read_text(encoding="utf-8")
-              except (OSError, UnicodeError):
-                  continue
-
-              if "clone_display_accessibility_description" not in data:
-                  continue
-
-              inspected += 1
-
-              # Escape invalid literal \u sequences while preserving
-              # valid four-hex-digit Unicode escapes.
-              fixed, count = re.subn(
-                  r'(?<!\\)\\u(?![0-9a-fA-F]{4})',
-                  r'\\\\u',
-                  data
-              )
-
-              if count:
-                  path.write_text(fixed, encoding="utf-8")
-                  repaired += 1
-                  print(f"Repaired: {path} ({count} escape(s))")
-              else:
-                  print(f"No malformed escape found: {path}")
-
-          print(f"Matching files inspected: {inspected}")
-          print(f"Files repaired: {repaired}")
-          PY
-
-      - name: Build Iskander 64 APK
-        working-directory: OVELIN-SPACE
-        run: |
-          set -euo pipefail
-
-          echo "========== FIRST BUILD ATTEMPT =========="
-
-          set +e
-
-          gradle \
-            --no-daemon \
-            --stacktrace \
-            :app:assembleDebug \
-            > "$RUNNER_TEMP/iskander-first-build.log" 2>&1
-
-          BUILD_STATUS=$?
-
-          set -e
-
-          cat "$RUNNER_TEMP/iskander-first-build.log"
-
-          if [ "$BUILD_STATUS" -ne 0 ]; then
-
-            echo "========== UNICODE RECOVERY =========="
-
-            python3 - <<'PYREPAIR'
-          from pathlib import Path
-          import re
-          import os
-          import sys
-
-          resource = "clone_display_accessibility_description"
-
-          gradle_home = Path(
-              os.environ.get(
-                  "GRADLE_USER_HOME",
-                  str(Path.home() / ".gradle")
-              )
-          )
-
-          cache = gradle_home / "caches"
-
-          if not cache.exists():
-              print("Gradle cache not found.")
-              sys.exit(1)
-
-          tag_pattern = re.compile(
-              r'(<string\b'
-              r'(?=[^>]*\bname\s*=\s*["\']'
-              + re.escape(resource)
-              + r'["\'])[^>]*>)'
-              r'(.*?)'
-              r'(</string>)',
-              re.DOTALL
-          )
-
-          invalid = re.compile(
-              r'(?<!\\)\\u(?![0-9a-fA-F]{4})'
-          )
-
-          inspected = 0
-          repaired_files = 0
-          repaired_sequences = 0
-
-          for path in cache.rglob("values.xml"):
-
-              try:
-                  data = path.read_text(encoding="utf-8")
-              except (OSError, UnicodeError):
-                  continue
-
-              if resource not in data:
-                  continue
-
-              inspected += 1
-
-              counts = [0]
-
-              def repair(match):
-
-                  body, count = invalid.subn(
-                      lambda _: "\\\\" + "u",
-                      match.group(2)
-                  )
-
-                  counts[0] += count
-
-                  return (
-                      match.group(1)
-                      + body
-                      + match.group(3)
-                  )
-
-              fixed = tag_pattern.sub(repair, data)
-
-              if counts[0]:
-
-                  path.write_text(
-                      fixed,
-                      encoding="utf-8"
-                  )
-
-                  repaired_files += 1
-                  repaired_sequences += counts[0]
-
-                  print("REPAIRED:", path)
-                  print("SEQUENCES:", counts[0])
-
-          print("========== RECOVERY REPORT ==========")
-          print("Files inspected:", inspected)
-          print("Files repaired:", repaired_files)
-          print("Sequences repaired:", repaired_sequences)
-
-          if repaired_sequences == 0:
-              print(
-                  "No malformed escape found in the target resource."
-              )
-              sys.exit(2)
-
-          PYREPAIR
-
-            echo "========== SECOND BUILD ATTEMPT =========="
-
-            gradle \
-              --no-daemon \
-              --stacktrace \
-              :app:assembleDebug
-
-          fi
-
-          echo "========== VERIFY APK =========="
-
-          APK="$(find app/build/outputs/apk \
-            -type f \
-            -name '*.apk' \
-            ! -name 'Iskander-64.apk' \
-            -print -quit)"
-
-          if [ -z "$APK" ]; then
-            echo "No APK generated."
-            find app/build/outputs -maxdepth 7 -type f || true
-            exit 1
-          fi
-
-          mkdir -p app/build/outputs/apk/debug
-
-          cp "$APK" \
-            app/build/outputs/apk/debug/Iskander-64.apk
-
-          test -s app/build/outputs/apk/debug/Iskander-64.apk
-
-          echo "APK successfully prepared."
-          ls -lh app/build/outputs/apk/debug/Iskander-64.apk
-
-      - name: Upload APK Artifact
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: ISKANDER-64-APK
-          path: OVELIN-SPACE/app/build/outputs/apk/debug/Iskander-64.apk
+          path: OVELIN-SPACE/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
