@@ -29,12 +29,15 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.3.1'
+          gradle-version: '8.11.1'
 
       - name: Install Android SDK packages
         run: |
           yes | sdkmanager --licenses || true
-          sdkmanager "platform-tools" "platforms;android-37" "build-tools;35.0.0" "ndk;27.0.12077973"
+          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;35.0.0" "ndk;27.0.12077973"
+          if [ -d "$ANDROID_HOME/platforms/android-37.0" ] && [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
+            ln -s "$ANDROID_HOME/platforms/android-37.0" "$ANDROID_HOME/platforms/android-37"
+          fi
 
       - name: Diagnose and repair malformed dependency resource escapes
         working-directory: OVELIN-SPACE
@@ -46,6 +49,7 @@ jobs:
           set +e
           gradle --no-daemon :app:mergeDebugResources --stacktrace
           PRIME_STATUS=$?
+          export PRIME_STATUS
           set -e
 
           echo "Scanning transformed ui-release resources..."
@@ -55,7 +59,7 @@ jobs:
           import re
           import sys
 
-          root = Path.home() / ".gradle/caches/9.3.1/transforms"
+          root = Path.home() / ".gradle/caches/8.11.1/transforms"
 
           pattern = re.compile(rb'\\u(?![0-9a-fA-F]{4})')
 
@@ -86,8 +90,6 @@ jobs:
               print("No malformed Unicode escape found in ui-release resources.")
               sys.exit(0 if int(__import__('os').environ.get('PRIME_STATUS', '1')) == 0 else 41)
           PYTHON
-        env:
-          PRIME_STATUS: ${{ steps.prime.outputs.status }}
 
       - name: Build APK
         working-directory: OVELIN-SPACE
