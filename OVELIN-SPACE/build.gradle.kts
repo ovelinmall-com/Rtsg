@@ -5,5 +5,5 @@ plugins {
 }
 
 // Read by the :Bcore virtualization module (Groovy: rootProject.ext.*).
-extra["compileSdkVersion"] = 37
+extra["compileSdkVersion"] = 36
 extra["minSdk"] = 26
