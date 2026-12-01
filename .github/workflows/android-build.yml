@@ -65,7 +65,7 @@ jobs:
       - name: Build Iskander 64 debug APK
         working-directory: OVELIN-SPACE
         run: |
-          gradle --no-daemon --stacktrace :app:assembleDebug
+          gradle --no-daemon --stacktrace --info --rerun-tasks :app:assembleDebug
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
