@@ -134,21 +134,142 @@ jobs:
         run: |
           set -euo pipefail
 
+          echo "========== FIRST BUILD ATTEMPT =========="
+
+          set +e
+
           gradle \
             --no-daemon \
             --stacktrace \
-            :app:assembleDebug
+            :app:assembleDebug \
+            > "$RUNNER_TEMP/iskander-first-build.log" 2>&1
 
-          echo "Searching for generated APK."
+          BUILD_STATUS=$?
+
+          set -e
+
+          cat "$RUNNER_TEMP/iskander-first-build.log"
+
+          if [ "$BUILD_STATUS" -ne 0 ]; then
+
+            echo "========== UNICODE RECOVERY =========="
+
+            python3 - <<'PYREPAIR'
+          from pathlib import Path
+          import re
+          import os
+          import sys
+
+          resource = "clone_display_accessibility_description"
+
+          gradle_home = Path(
+              os.environ.get(
+                  "GRADLE_USER_HOME",
+                  str(Path.home() / ".gradle")
+              )
+          )
+
+          cache = gradle_home / "caches"
+
+          if not cache.exists():
+              print("Gradle cache not found.")
+              sys.exit(1)
+
+          tag_pattern = re.compile(
+              r'(<string\b'
+              r'(?=[^>]*\bname\s*=\s*["\']'
+              + re.escape(resource)
+              + r'["\'])[^>]*>)'
+              r'(.*?)'
+              r'(</string>)',
+              re.DOTALL
+          )
+
+          invalid = re.compile(
+              r'(?<!\\)\\u(?![0-9a-fA-F]{4})'
+          )
+
+          inspected = 0
+          repaired_files = 0
+          repaired_sequences = 0
+
+          for path in cache.rglob("values.xml"):
+
+              try:
+                  data = path.read_text(encoding="utf-8")
+              except (OSError, UnicodeError):
+                  continue
+
+              if resource not in data:
+                  continue
+
+              inspected += 1
+
+              counts = [0]
+
+              def repair(match):
+
+                  body, count = invalid.subn(
+                      lambda _: "\\\\" + "u",
+                      match.group(2)
+                  )
+
+                  counts[0] += count
+
+                  return (
+                      match.group(1)
+                      + body
+                      + match.group(3)
+                  )
+
+              fixed = tag_pattern.sub(repair, data)
+
+              if counts[0]:
+
+                  path.write_text(
+                      fixed,
+                      encoding="utf-8"
+                  )
+
+                  repaired_files += 1
+                  repaired_sequences += counts[0]
+
+                  print("REPAIRED:", path)
+                  print("SEQUENCES:", counts[0])
+
+          print("========== RECOVERY REPORT ==========")
+          print("Files inspected:", inspected)
+          print("Files repaired:", repaired_files)
+          print("Sequences repaired:", repaired_sequences)
+
+          if repaired_sequences == 0:
+              print(
+                  "No malformed escape found in the target resource."
+              )
+              sys.exit(2)
+
+          PYREPAIR
+
+            echo "========== SECOND BUILD ATTEMPT =========="
+
+            gradle \
+              --no-daemon \
+              --stacktrace \
+              :app:assembleDebug
+
+          fi
+
+          echo "========== VERIFY APK =========="
 
           APK="$(find app/build/outputs/apk \
-            -type f -name '*.apk' \
+            -type f \
+            -name '*.apk' \
             ! -name 'Iskander-64.apk' \
             -print -quit)"
 
           if [ -z "$APK" ]; then
-            echo "No APK was generated."
-            find app/build/outputs -maxdepth 6 -type f || true
+            echo "No APK generated."
+            find app/build/outputs -maxdepth 7 -type f || true
             exit 1
           fi
 
