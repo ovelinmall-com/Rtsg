@@ -72,7 +72,12 @@ public class IDisplayManagerProxy extends ClassInvocationStub {
                 return null;
             }
             args[0] = activeId;
-            return method.invoke(who, args);
+            Object info = method.invoke(who, args);
+            if (activeId == Display.DEFAULT_DISPLAY) {
+                // Host-display clone: show the generated screen values instead of the handset's.
+                CloneVirtualDisplayManager.applySpoofToDisplayInfo(info);
+            }
+            return info;
         }
     }
 

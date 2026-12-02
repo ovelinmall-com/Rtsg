@@ -28,6 +28,7 @@ import black.android.app.BRContextImpl;
 import black.android.app.BRContextImplKitkat;
 import top.niunaijun.blackbox.BlackBoxCore;
 import top.niunaijun.blackbox.display.CloneVirtualDisplayManager;
+import top.niunaijun.blackbox.sensor.GuestSensorGuard;
 import top.niunaijun.blackbox.app.BActivityThread;
 import top.niunaijun.blackbox.fake.hook.HookManager;
 import top.niunaijun.blackbox.fake.hook.IInjectHook;
@@ -126,6 +127,7 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
         forceActivityContextPackage(activity);
         ensureActivityResourceContext(activity);
         ensureActivityDisplayResources(activity);
+        GuestSensorGuard.patchContext(activity);
         ActivityCompat.fix(activity);
         if (info.theme != 0) {
             activity.getTheme().applyStyle(info.theme, true);
@@ -461,6 +463,7 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
     public void callApplicationOnCreate(Application app) {
         checkHCallback();
         maybeForceStableLocale(app);
+        GuestSensorGuard.patchContext(app);
         super.callApplicationOnCreate(app);
     }
 

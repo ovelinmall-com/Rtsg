@@ -53,7 +53,9 @@ public class IWindowManagerProxy extends BinderInvocationStub {
     public static class GetInitialDisplaySize extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            return invokeForCloneDisplay(who, method, args);
+            Object result = invokeForCloneDisplay(who, method, args);
+            CloneVirtualDisplayManager.applySpoofToSize(args);
+            return result;
         }
     }
 
@@ -61,7 +63,9 @@ public class IWindowManagerProxy extends BinderInvocationStub {
     public static class GetBaseDisplaySize extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            return invokeForCloneDisplay(who, method, args);
+            Object result = invokeForCloneDisplay(who, method, args);
+            CloneVirtualDisplayManager.applySpoofToSize(args);
+            return result;
         }
     }
 
@@ -85,7 +89,9 @@ public class IWindowManagerProxy extends BinderInvocationStub {
     public static class GetDisplayInfo extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            return invokeForCloneDisplay(who, method, args);
+            Object result = invokeForCloneDisplay(who, method, args);
+            CloneVirtualDisplayManager.applySpoofToDisplayInfo(result);
+            return result;
         }
     }
 

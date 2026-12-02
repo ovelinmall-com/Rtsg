@@ -14,6 +14,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import top.niunaijun.blackbox.BlackBoxCore
 import top.niunaijun.blackbox.display.CloneVirtualDisplayManager
+import top.niunaijun.blackbox.sensor.GuestSensorScenarios
 import top.niunaijun.blackbox.core.GmsCore
 import top.niunaijun.blackbox.core.env.BEnvironment
 import top.niunaijun.blackbox.utils.NativeUtils
@@ -164,6 +165,17 @@ class BlackBoxEngine(
                     "ملف الشاشة المستقل للنسخة غير موجود؛ تم إيقاف التشغيل بدلاً من استخدام شاشة الهاتف.",
                 )
 
+            // Sensor broker: the clone process asks Iskander (through the clone bridge) for these
+            // scenarios and never reports real sensor readings.
+            GuestSensorScenarios.register(
+                instance.instanceNumber,
+                displayProfile.accelerometerScenario,
+                displayProfile.gyroscopeScenario,
+                displayProfile.magnetometerScenario,
+                displayProfile.proximityScenario,
+                displayProfile.lightScenario,
+            )
+
             // Clear a stale process and its old display before creating a fresh per-clone display.
             if (instance.state == STATE_RUNNING) {
                 runCatching { BlackBoxCore.get().stopPackage(app.packageName, instance.instanceNumber) }
@@ -283,9 +295,10 @@ class BlackBoxEngine(
         }.getOrElse { "unavailable: ${it.javaClass.simpleName}" })
         line("Tor opted-in clones", networkInstances.count { it.useTor }.toString())
         line("Per-clone process routing", "INSTALLED: each BlackBox :pN process applies its own network binding before guest app code")
-        line("Per-clone Android VirtualDisplay", "${CloneVirtualDisplayManager.activeDisplayCount()} active private display(s); each launched clone is routed by virtual user id")
+        line("Per-clone Android VirtualDisplay", "${CloneVirtualDisplayManager.activeDisplayCount()} active private display(s), ${CloneVirtualDisplayManager.hostSpoofCount()} clone(s) on the handset display with generated screen values; each launched clone is routed by virtual user id")
         line("Clone media isolation", "one private MediaStore gallery per virtual user; host workspace library is separate")
-        line("Per-clone Build/Android ID profile", "random profile is generated once per virtual user; native telephony, Wi-Fi, Bluetooth, camera, audio, and sensor APIs are not redacted by the QA layer")
+        line("Per-clone Build/Android ID profile", "random profile is generated once per virtual user; native telephony, Wi-Fi, Bluetooth, camera, and audio APIs are not redacted by the QA layer")
+        line("Sensor broker", "Java SensorManager route: a clone sees only 5 generated sensors (accelerometer, gyroscope, magnetometer, light, proximity); every SensorEvent is rewritten from the clone scenarios before app code runs. Per-process status: see the sensor lines in the cloned-app trace. Native ASensor and direct-HAL access are not covered")
         line("Display profile verification", "each launch verifies Android VirtualDisplay pixels/DPI; each guest Activity logs its actual display id, DisplayMetrics, and Resources metrics")
         line("Tor packet forwarding", if (VirtualCloneNetworkPolicy.isTorRoutingReady(context)) "READY: TUN-to-SOCKS + Tor egress probe passed" else "NOT READY: Tor clones remain fail-closed")
         line("Tor runtime gate", "Tor daemon + Hev native forwarder + Iskander VPN Network + IsTor end-to-end check")

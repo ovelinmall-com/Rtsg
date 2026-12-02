@@ -41,6 +41,10 @@ public final class CloneVirtualDisplayManager {
     private static final String TAG = "CloneVirtualDisplay";
     private static final Map<Integer, DisplayHandle> DISPLAYS = new ConcurrentHashMap<>();
     private static final Map<Integer, DisplaySpec> PROCESS_DISPLAY_SPECS = new ConcurrentHashMap<>();
+    /** Clones that run on the handset display but are shown generated screen values. */
+    private static final java.util.Set<Integer> HOST_SPOOF_USERS =
+            java.util.Collections.newSetFromMap(new ConcurrentHashMap<Integer, Boolean>());
+    private static volatile boolean hostDisplayFallbackEnabled = true;
 
     public static final String EXTRA_DISPLAY_ID = "top.niunaijun.blackbox.extra.CLONE_DISPLAY_ID";
     public static final String EXTRA_DISPLAY_WIDTH_PX = "top.niunaijun.blackbox.extra.CLONE_DISPLAY_WIDTH_PX";
@@ -50,7 +54,30 @@ public final class CloneVirtualDisplayManager {
     private CloneVirtualDisplayManager() {
     }
 
+    /** Set to false to forbid the handset-display fallback (strict private-display mode). */
+    public static void setHostDisplayFallbackEnabled(boolean enabled) {
+        hostDisplayFallbackEnabled = enabled;
+    }
+
+    public static int hostSpoofCount() {
+        return HOST_SPOOF_USERS.size();
+    }
+
     public static synchronized int createForUser(
+            Context context, int userId, int widthPx, int heightPx, int densityDpi) throws Exception {
+        try {
+            return createPrivateDisplayForUser(context, userId, widthPx, heightPx, densityDpi);
+        } catch (IllegalArgumentException invalidRequest) {
+            throw invalidRequest;
+        } catch (Exception unsupported) {
+            // This ROM cannot host a private secondary display. Run the clone on the handset
+            // display instead and present it with generated screen values.
+            if (!hostDisplayFallbackEnabled) throw unsupported;
+            return bindHostDisplaySpoof(context, userId, widthPx, heightPx, densityDpi);
+        }
+    }
+
+    private static int createPrivateDisplayForUser(
             Context context, int userId, int widthPx, int heightPx, int densityDpi) throws Exception {
         if (context == null) throw new IllegalArgumentException("Context is required.");
         if (userId < 0) throw new IllegalArgumentException("Invalid virtual user id.");
@@ -145,6 +172,116 @@ public final class CloneVirtualDisplayManager {
         }
     }
 
+    private static int evenPx(float value) {
+        int px = Math.round(value);
+        return px < 2 ? 2 : (px & 1) == 0 ? px : px + 1;
+    }
+
+    /**
+     * Host-display mode: no VirtualDisplay exists, so the clone keeps the handset window and its real
+     * Resources/Configuration (the UI looks exactly as it does on the handset). The screen tuple that
+     * the profile generator reserved for this clone is what the guest sees through Display,
+     * DisplayInfo and WindowManager size/density queries.
+     */
+    private static int bindHostDisplaySpoof(Context context, int userId, int profileWidthPx,
+                                            int profileHeightPx, int profileDensityDpi) throws Exception {
+        releaseForUserLocked(userId);
+        if (profileWidthPx <= 0 || profileHeightPx <= 0 || profileDensityDpi <= 0) {
+            throw new IllegalArgumentException("A clone screen profile requires width, height, and density.");
+        }
+        PROCESS_DISPLAY_SPECS.put(userId,
+                new DisplaySpec(Display.DEFAULT_DISPLAY, profileWidthPx, profileHeightPx, profileDensityDpi));
+        HOST_SPOOF_USERS.add(userId);
+        return Display.DEFAULT_DISPLAY;
+    }
+
+    private static DisplaySpec currentHostSpoofSpec() {
+        if (!BActivityThread.isThreadInit()) return null;
+        DisplaySpec spec = PROCESS_DISPLAY_SPECS.get(BActivityThread.getUserId());
+        return spec != null && spec.displayId == Display.DEFAULT_DISPLAY
+                && spec.widthPx > 0 && spec.heightPx > 0 && spec.densityDpi > 0 ? spec : null;
+    }
+
+    private static int readIntField(Object target, String name, int fallback) {
+        try {
+            return target.getClass().getField(name).getInt(target);
+        } catch (Throwable ignored) {
+            return fallback;
+        }
+    }
+
+    private static void writeIntField(Object target, String name, int value) {
+        try {
+            target.getClass().getField(name).setInt(target, value);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void writeFloatField(Object target, String name, float value) {
+        try {
+            target.getClass().getField(name).setFloat(target, value);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void writeDeclaredIntField(Object target, String name, int value) {
+        try {
+            java.lang.reflect.Field field = target.getClass().getDeclaredField(name);
+            field.setAccessible(true);
+            field.setInt(target, value);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Overwrite a DisplayInfo returned to a host-display clone with its generated screen values. */
+    public static void applySpoofToDisplayInfo(Object info) {
+        DisplaySpec spec = currentHostSpoofSpec();
+        if (spec == null || info == null) return;
+        int realWidth = readIntField(info, "logicalWidth", spec.widthPx);
+        int realHeight = readIntField(info, "logicalHeight", spec.heightPx);
+        int width = spec.widthPx;
+        int height = spec.heightPx;
+        if ((realWidth > realHeight) != (width > height)) {
+            width = spec.heightPx;
+            height = spec.widthPx;
+        }
+        // Only the hardware-level (logical/real) size and physical dpi are replaced. The app-window size
+        // and the logical density stay real because Android builds Resources and layout from them.
+        writeIntField(info, "logicalWidth", width);
+        writeIntField(info, "logicalHeight", height);
+        writeFloatField(info, "physicalXDpi", spec.densityDpi);
+        writeFloatField(info, "physicalYDpi", spec.densityDpi);
+        try {
+            // Display.getMode()/getSupportedModes() must not reveal the handset resolution either.
+            Object modes = info.getClass().getField("supportedModes").get(info);
+            if (modes instanceof Object[]) {
+                for (Object mode : (Object[]) modes) {
+                    if (mode == null) continue;
+                    writeDeclaredIntField(mode, "mWidth", width);
+                    writeDeclaredIntField(mode, "mHeight", height);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** WindowManager size queries: args[1] is the out Point. */
+    public static void applySpoofToSize(Object[] args) {
+        DisplaySpec spec = currentHostSpoofSpec();
+        if (spec == null || args == null || args.length < 2 || !(args[1] instanceof android.graphics.Point)) return;
+        android.graphics.Point point = (android.graphics.Point) args[1];
+        boolean realLandscape = point.x > point.y;
+        boolean specLandscape = spec.widthPx > spec.heightPx;
+        if (realLandscape == specLandscape) point.set(spec.widthPx, spec.heightPx);
+        else point.set(spec.heightPx, spec.widthPx);
+    }
+
+    /** Generated density for a host-display clone, or 0 when this process is not one. */
+    public static int getSpoofedDensityDpi() {
+        DisplaySpec spec = currentHostSpoofSpec();
+        return spec == null ? 0 : spec.densityDpi;
+    }
+
     private static boolean isLive(VirtualDisplay virtualDisplay) {
         if (virtualDisplay == null) return false;
         try {
@@ -206,6 +343,9 @@ public final class CloneVirtualDisplayManager {
 
     /** Returns Display.INVALID_DISPLAY when no real Android VirtualDisplay is registered. */
     public static int getDisplayId(int userId) {
+        if (HOST_SPOOF_USERS.contains(userId) && PROCESS_DISPLAY_SPECS.containsKey(userId)) {
+            return Display.DEFAULT_DISPLAY;
+        }
         DisplayHandle handle = DISPLAYS.get(userId);
         if (handle == null || !isLive(handle.display)) return Display.INVALID_DISPLAY;
         return handle.display.getDisplay().getDisplayId();
@@ -215,6 +355,14 @@ public final class CloneVirtualDisplayManager {
     public static Bundle getDisplaySnapshotBundle(int userId) {
         DisplayHandle handle = DISPLAYS.get(userId);
         Bundle result = new Bundle();
+        DisplaySpec spoof = HOST_SPOOF_USERS.contains(userId) ? PROCESS_DISPLAY_SPECS.get(userId) : null;
+        if (spoof != null) {
+            result.putInt("displayId", Display.DEFAULT_DISPLAY);
+            result.putInt("widthPx", spoof.widthPx);
+            result.putInt("heightPx", spoof.heightPx);
+            result.putInt("densityDpi", spoof.densityDpi);
+            return result;
+        }
         if (handle == null || !isLive(handle.display)) {
             result.putInt("displayId", Display.INVALID_DISPLAY);
             return result;
@@ -231,6 +379,9 @@ public final class CloneVirtualDisplayManager {
      * provider. The resolved metrics are bound to the guest virtual user before guest code runs.
      */
     public static int getDisplayIdForUser(int userId) {
+        if (HOST_SPOOF_USERS.contains(userId) && PROCESS_DISPLAY_SPECS.containsKey(userId)) {
+            return Display.DEFAULT_DISPLAY;
+        }
         DisplayHandle local = DISPLAYS.get(userId);
         if (local != null && isLive(local.display)) {
             int id = local.display.getDisplay().getDisplayId();
@@ -305,7 +456,8 @@ public final class CloneVirtualDisplayManager {
                     + " is not visible to this process; refusing handset Resources.");
         }
         DisplaySpec spec = PROCESS_DISPLAY_SPECS.get(userId);
-        if (spec != null && spec.widthPx > 0 && spec.heightPx > 0 && spec.densityDpi > 0) {
+        if (spec != null && spec.displayId != Display.DEFAULT_DISPLAY
+                && spec.widthPx > 0 && spec.heightPx > 0 && spec.densityDpi > 0) {
             try {
                 verifyRealDisplay(display, spec.widthPx, spec.heightPx, spec.densityDpi);
             } catch (Exception error) {
@@ -338,6 +490,14 @@ public final class CloneVirtualDisplayManager {
         DisplaySpec spec = PROCESS_DISPLAY_SPECS.get(userId);
         if (spec == null || spec.widthPx <= 0 || spec.heightPx <= 0 || spec.densityDpi <= 0) {
             throw new IllegalStateException("Clone screen profile is unavailable for user " + userId);
+        }
+        if (spec.displayId == Display.DEFAULT_DISPLAY) {
+            // Host-display clone: layout must follow the real window, so Resources stay real.
+            DisplayMetrics realMetrics = new DisplayMetrics();
+            realMetrics.setTo(source.getDisplayMetrics());
+            AssetManager hostAssets = assets != null ? assets : source.getAssets();
+            return new ProfileResources(hostAssets, realMetrics, new Configuration(source.getConfiguration()),
+                    spec.widthPx, spec.heightPx, spec.densityDpi);
         }
 
         DisplayMetrics metrics = new DisplayMetrics();
@@ -413,7 +573,8 @@ public final class CloneVirtualDisplayManager {
         DisplayMetrics actual = targetContext.getResources().getDisplayMetrics();
         Configuration actualConfiguration = targetContext.getResources().getConfiguration();
         DisplaySpec spec = PROCESS_DISPLAY_SPECS.get(userId);
-        if (!matchesProfile(actual, spec) || !matchesProfileConfiguration(actualConfiguration, spec)) {
+        boolean hostLayout = spec != null && spec.displayId == Display.DEFAULT_DISPLAY;
+        if (!hostLayout && (!matchesProfile(actual, spec) || !matchesProfileConfiguration(actualConfiguration, spec))) {
             throw new IllegalStateException("Clone Context Resources did not accept the reserved screen profile: "
                     + describeMetrics(actual) + " expected=" + spec.widthPx + "x" + spec.heightPx + "@" + spec.densityDpi
                     + " configDp=" + actualConfiguration.screenWidthDp + "x" + actualConfiguration.screenHeightDp);
@@ -429,7 +590,8 @@ public final class CloneVirtualDisplayManager {
         DisplaySpec spec = PROCESS_DISPLAY_SPECS.get(userId);
         DisplayMetrics actual = packageContext.getResources().getDisplayMetrics();
         Configuration actualConfiguration = packageContext.getResources().getConfiguration();
-        boolean match = matchesProfile(actual, spec) && matchesProfileConfiguration(actualConfiguration, spec);
+        boolean hostLayout = spec != null && spec.displayId == Display.DEFAULT_DISPLAY;
+        boolean match = hostLayout || (matchesProfile(actual, spec) && matchesProfileConfiguration(actualConfiguration, spec));
         String report = "clone=" + userId + " displayId=" + requireDisplayId(userId)
                 + " expected=" + (spec == null ? "missing" : spec.widthPx + "x" + spec.heightPx + "@" + spec.densityDpi)
                 + " actual=" + describeMetrics(actual)
@@ -522,16 +684,19 @@ public final class CloneVirtualDisplayManager {
             Configuration config = activity.getResources().getConfiguration();
 
             boolean idPass = activityDisplay.getDisplayId() == expected.displayId;
-            boolean realPass = real.widthPixels == expected.widthPx
+            // Host-display clones run on the handset display, so only the Resources/Configuration
+            // tuple is checked (the real Display is reported as-is in the diagnostic string).
+            boolean hostSpoof = expected.displayId == Display.DEFAULT_DISPLAY;
+            boolean realPass = hostSpoof || (real.widthPixels == expected.widthPx
                     && real.heightPixels == expected.heightPx
-                    && real.densityDpi == expected.densityDpi;
+                    && real.densityDpi == expected.densityDpi);
             int expectedWidthDp = Math.round(expected.widthPx * 160f / expected.densityDpi);
             int expectedHeightDp = Math.round(expected.heightPx * 160f / expected.densityDpi);
             boolean configurationPass = matchesProfileConfiguration(config, expected);
-            boolean resourcesPass = resources.widthPixels == expected.widthPx
+            boolean resourcesPass = hostSpoof || (resources.widthPixels == expected.widthPx
                     && resources.heightPixels == expected.heightPx
                     && resources.densityDpi == expected.densityDpi
-                    && configurationPass;
+                    && configurationPass);
             // PASS means the real Android Display, pixel Resources and logical dp Configuration
             // all expose the same immutable per-clone screen profile.
             String status = !idPass || !realPass ? "FAIL"
@@ -541,6 +706,7 @@ public final class CloneVirtualDisplayManager {
                     + " real=" + real.widthPixels + "x" + real.heightPixels + "@" + real.densityDpi
                     + " expected=" + expected.widthPx + "x" + expected.heightPx + "@" + expected.densityDpi
                     + " resources=" + resources.widthPixels + "x" + resources.heightPixels + "@" + resources.densityDpi
+                    + " hostSpoof=" + hostSpoof
                     + " resourcesMatch=" + resourcesPass
                     + " configMatch=" + configurationPass
                     + " configDp=" + config.screenWidthDp + "x" + config.screenHeightDp
@@ -596,6 +762,7 @@ public final class CloneVirtualDisplayManager {
 
     public static synchronized void releaseForUser(int userId) {
         releaseForUserLocked(userId);
+        HOST_SPOOF_USERS.remove(userId);
         PROCESS_DISPLAY_SPECS.remove(userId);
     }
 

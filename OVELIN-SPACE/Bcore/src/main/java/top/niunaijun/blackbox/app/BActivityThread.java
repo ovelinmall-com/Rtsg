@@ -71,6 +71,7 @@ import top.niunaijun.blackbox.core.env.VirtualRuntime;
 import top.niunaijun.blackbox.core.system.user.BUserHandle;
 import top.niunaijun.blackbox.entity.AppConfig;
 import top.niunaijun.blackbox.display.CloneVirtualDisplayManager;
+import top.niunaijun.blackbox.sensor.GuestSensorGuard;
 import top.niunaijun.blackbox.network.VirtualCloneNetworkPolicy;
 import top.niunaijun.blackbox.entity.am.ReceiverData;
 
@@ -189,6 +190,8 @@ public class BActivityThread extends IBActivityThread.Stub {
             if (cloneDisplayId != android.view.Display.INVALID_DISPLAY) {
                 CloneVirtualDisplayManager.bindProcessDisplayId(appConfig.userId, cloneDisplayId);
             }
+            // Sensor broker: the cloned app only sees Iskander-generated sensor values.
+            GuestSensorGuard.install(appConfig.userId);
             // Apply the network policy in this real :pN host process before the guest
             // Application, ContentProviders, or app code can open sockets. BlackBox allocates
             // a distinct Android process slot for each virtual app process, so
@@ -261,6 +264,7 @@ public class BActivityThread extends IBActivityThread.Stub {
                     BRActivityManagerNative.get().getDefault()
             );
             ContextCompat.fix(context);
+            GuestSensorGuard.patchContext(service);
             service.onCreate();
             return service;
         } catch (Exception e) {
@@ -316,6 +320,7 @@ public class BActivityThread extends IBActivityThread.Stub {
                     BRActivityManagerNative.get().getDefault()
             );
             ContextCompat.fix(context);
+            GuestSensorGuard.patchContext(service);
             service.onCreate();
             service.onBind(null);
             return service;

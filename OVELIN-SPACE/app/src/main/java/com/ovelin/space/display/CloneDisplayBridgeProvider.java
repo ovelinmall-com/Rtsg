@@ -10,6 +10,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import top.niunaijun.blackbox.display.CloneVirtualDisplayManager;
+import top.niunaijun.blackbox.sensor.GuestSensorScenarios;
 
 /** Private same-UID IPC endpoint used by BlackBox's :server and :pN processes. */
 public final class CloneDisplayBridgeProvider extends ContentProvider {
@@ -21,11 +22,16 @@ public final class CloneDisplayBridgeProvider extends ContentProvider {
     @Nullable
     @Override
     public Bundle call(@NonNull String method, @Nullable String arg, @Nullable Bundle extras) {
-        if (!"getDisplaySnapshot".equals(method) || extras == null) return Bundle.EMPTY;
+        if (extras == null) return Bundle.EMPTY;
         int userId = extras.getInt("userId", -1);
-        return userId < 0
-                ? Bundle.EMPTY
-                : CloneVirtualDisplayManager.getDisplaySnapshotBundle(userId);
+        if (userId < 0) return Bundle.EMPTY;
+        if ("getDisplaySnapshot".equals(method)) {
+            return CloneVirtualDisplayManager.getDisplaySnapshotBundle(userId);
+        }
+        if ("getSensorScenarios".equals(method)) {
+            return GuestSensorScenarios.snapshotBundle(userId);
+        }
+        return Bundle.EMPTY;
     }
 
     @Nullable @Override public Cursor query(@NonNull Uri uri, @Nullable String[] projection,
