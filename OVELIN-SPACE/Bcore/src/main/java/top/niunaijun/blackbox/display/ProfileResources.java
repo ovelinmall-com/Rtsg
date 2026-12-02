@@ -5,6 +5,8 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.util.DisplayMetrics;
 
+import top.niunaijun.blackbox.app.GuestSafeMode;
+
 /**
  * Resources for a clone that runs on the handset display.
  *
@@ -37,6 +39,7 @@ final class ProfileResources extends Resources {
 
     /** True when the direct caller of getDisplayMetrics()/getConfiguration() is the cloned app itself. */
     private static boolean calledFromAppCode() {
+        if (GuestSafeMode.isEnabled()) return false;
         StackTraceElement[] stack = new Throwable().getStackTrace();
         // [0] calledFromAppCode, [1] the overridden getter, [2] its caller
         if (stack.length < 3) return false;

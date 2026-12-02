@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Set;
 
 import top.niunaijun.blackbox.BlackBoxCore;
+import top.niunaijun.blackbox.app.GuestTrace;
 import top.niunaijun.blackbox.core.IBActivityThread;
 import top.niunaijun.blackbox.core.env.BEnvironment;
 import top.niunaijun.blackbox.core.system.notification.BNotificationManagerService;
@@ -62,9 +63,18 @@ public class BProcessManagerService implements ISystemService {
                 app = bProcess.get(processName);
                 if (app != null) {
                     if (app.initLock != null) {
-                        app.initLock.block();
+                        // Never wait forever while holding mProcessLock: a record whose init never
+                        // completed would freeze every later launch.
+                        boolean initialized = app.initLock.block(20000L);
+                        if (!initialized) {
+                            GuestTrace.log("ams", "stale process record discarded (init never completed): "
+                                    + processName);
+                            bProcess.remove(processName);
+                            mPidsSelfLocked.remove(app);
+                            app = null;
+                        }
                     }
-                    if (app.bActivityThread != null) {
+                    if (app != null && app.bActivityThread != null) {
                         return app;
                     }
                 }
@@ -87,7 +97,14 @@ public class BProcessManagerService implements ISystemService {
             synchronized (mProcessMap) {
                 mProcessMap.put(buid, bProcess);
             }
-            if (!initAppProcessL(app)) {
+            boolean initialized;
+            try {
+                initialized = initAppProcessL(app);
+            } catch (RuntimeException initError) {
+                GuestTrace.log("ams", "init process threw for " + processName, initError);
+                initialized = false;
+            }
+            if (!initialized) {
                 
                 bProcess.remove(processName);
                 mPidsSelfLocked.remove(app);
@@ -151,14 +168,23 @@ public class BProcessManagerService implements ISystemService {
         AppConfig appConfig = record.getClientConfig();
         Bundle bundle = new Bundle();
         bundle.putParcelable(AppConfig.KEY, appConfig);
+        GuestTrace.log("ams", "init process: asking " + record.getProviderAuthority()
+                + " to start " + record.processName + " (userId=" + record.userId + ")");
         Bundle init = ProviderCall.callSafely(record.getProviderAuthority(), "_Black_|_init_process_", null, bundle);
+        if (init == null) {
+            GuestTrace.log("ams", "init process FAILED: the clone process did not answer. "
+                    + "Look at the 'init' lines just above for the reason.");
+            return false;
+        }
         IBinder appThread = BundleCompat.getBinder(init, "_Black_|_client_");
         if (appThread == null || !appThread.isBinderAlive()) {
+            GuestTrace.log("ams", "init process FAILED: no live client binder came back");
             return false;
         }
         attachClientL(record, appThread);
 
         createProc(record);
+        GuestTrace.log("ams", "init process OK: " + record.processName);
         return true;
     }
 

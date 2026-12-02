@@ -93,6 +93,7 @@ public final class GuestTrace {
                 @Override
                 public void onActivityResumed(Activity a) {
                     log("activity", a.getClass().getName() + " RESUMED | " + memoryLine());
+                    FrameProbe.attach(a);
                 }
 
                 @Override

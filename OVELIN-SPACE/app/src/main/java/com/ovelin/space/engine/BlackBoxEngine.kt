@@ -15,6 +15,7 @@ import kotlinx.coroutines.withContext
 import top.niunaijun.blackbox.BlackBoxCore
 import top.niunaijun.blackbox.display.CloneVirtualDisplayManager
 import top.niunaijun.blackbox.sensor.GuestSensorScenarios
+import top.niunaijun.blackbox.app.LaunchWatchdog
 import top.niunaijun.blackbox.core.GmsCore
 import top.niunaijun.blackbox.core.env.BEnvironment
 import top.niunaijun.blackbox.utils.NativeUtils
@@ -196,6 +197,8 @@ class BlackBoxEngine(
                 )
             }
 
+            // Record what actually happens after this launch (opened / crashed / black screen).
+            runCatching { LaunchWatchdog.begin(app.packageName, instance.instanceNumber) }
             val launched = runCatching { BlackBoxCore.get().launchApk(app.packageName, instance.instanceNumber) }
                 .getOrElse {
                     CloneVirtualDisplayManager.releaseForUser(instance.instanceNumber)
@@ -206,6 +209,7 @@ class BlackBoxEngine(
                 return@withContext EngineResult.Unsupported("لا توجد واجهة تشغيل لهذا التطبيق داخل المحرك.")
             }
             dao.upsertInstance(instance.copy(state = STATE_RUNNING, lastLaunchedAt = System.currentTimeMillis()))
+            runCatching { LaunchWatchdog.watch(app.packageName, instance.instanceNumber) }
             EngineResult.Completed("تم تشغيل ${instance.displayName}")
         }
 
@@ -298,6 +302,7 @@ class BlackBoxEngine(
         line("Per-clone Android VirtualDisplay", "${CloneVirtualDisplayManager.activeDisplayCount()} active private display(s), ${CloneVirtualDisplayManager.hostSpoofCount()} clone(s) on the handset display with generated screen values; each launched clone is routed by virtual user id")
         line("Clone media isolation", "one private MediaStore gallery per virtual user; host workspace library is separate")
         line("Per-clone Build/Android ID profile", "random profile is generated once per virtual user; native telephony, Wi-Fi, Bluetooth, camera, and audio APIs are not redacted by the QA layer")
+        line("Last launch verdict", runCatching { LaunchWatchdog.lastVerdict() }.getOrElse { "(unavailable: ${it.message})" })
         line("Sensor broker", "Java SensorManager route: a clone sees only 5 generated sensors (accelerometer, gyroscope, magnetometer, light, proximity); every SensorEvent is rewritten from the clone scenarios before app code runs. Per-process status: see the sensor lines in the cloned-app trace. Native ASensor and direct-HAL access are not covered")
         line("Display profile verification", "each launch verifies Android VirtualDisplay pixels/DPI; each guest Activity logs its actual display id, DisplayMetrics, and Resources metrics")
         line("Tor packet forwarding", if (VirtualCloneNetworkPolicy.isTorRoutingReady(context)) "READY: TUN-to-SOCKS + Tor egress probe passed" else "NOT READY: Tor clones remain fail-closed")

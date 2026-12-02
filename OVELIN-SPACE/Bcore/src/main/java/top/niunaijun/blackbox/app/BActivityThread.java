@@ -184,20 +184,31 @@ public class BActivityThread extends IBActivityThread.Stub {
                 throw new RuntimeException("reject init process: " + appConfig.processName + ", this process is : " + this.mAppConfig.processName);
             }
             this.mAppConfig = appConfig;
+            GuestTrace.log("init", "initProcess ENTER pkg=" + appConfig.packageName
+                    + " process=" + appConfig.processName + " userId=" + appConfig.userId);
             // Resolve the real per-clone VirtualDisplay from the main host process before any
             // guest Application or Activity code can query DisplayManager/WindowManager.
             int cloneDisplayId = CloneVirtualDisplayManager.getDisplayIdForUser(appConfig.userId);
             if (cloneDisplayId != android.view.Display.INVALID_DISPLAY) {
                 CloneVirtualDisplayManager.bindProcessDisplayId(appConfig.userId, cloneDisplayId);
             }
+            GuestTrace.log("init", "display id for this clone = " + cloneDisplayId
+                    + (cloneDisplayId == android.view.Display.INVALID_DISPLAY ? " (NOT FOUND)" : ""));
             // Sensor broker: the cloned app only sees Iskander-generated sensor values.
             GuestSensorGuard.install(appConfig.userId);
             // Apply the network policy in this real :pN host process before the guest
             // Application, ContentProviders, or app code can open sockets. BlackBox allocates
             // a distinct Android process slot for each virtual app process, so
             // bindProcessToNetwork() provides per-clone-process routing despite the shared UID.
-            String networkMode = VirtualCloneNetworkPolicy.applyForVirtualUser(
-                    BlackBoxCore.getContext(), appConfig.userId);
+            String networkMode;
+            try {
+                networkMode = VirtualCloneNetworkPolicy.applyForVirtualUser(
+                        BlackBoxCore.getContext(), appConfig.userId);
+            } catch (RuntimeException networkError) {
+                GuestTrace.log("init", "NETWORK POLICY REFUSED THIS CLONE: " + networkError, networkError);
+                throw networkError;
+            }
+            GuestTrace.log("init", "network policy applied: " + networkMode);
             Log.i(TAG, "Network policy applied for virtual user " + appConfig.userId + ": " + networkMode);
             IBinder iBinder = asBinder();
             try {

@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.content.pm.ProviderInfo;
 import android.content.pm.ResolveInfo;
 import android.os.Binder;
+import top.niunaijun.blackbox.app.GuestTrace;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.RemoteException;
@@ -371,9 +372,21 @@ public class BActivityManagerService extends IBActivityManagerService.Stub imple
 
     @Override
     public int startActivityAms(int userId, Intent intent, String resolvedType, IBinder resultTo, String resultWho, int requestCode, int flags, Bundle options) throws RemoteException {
+        final long begin = System.currentTimeMillis();
+        GuestTrace.log("ams", "startActivityAms ENTER userId=" + userId + " intent=" + intent);
         UserSpace space = getOrCreateSpaceLocked(userId);
-        synchronized (space.mStack) {
-            return space.mStack.startActivityLocked(userId, intent, resolvedType, resultTo, resultWho, requestCode, flags, options);
+        try {
+            synchronized (space.mStack) {
+                GuestTrace.log("ams", "startActivityAms lock acquired after "
+                        + (System.currentTimeMillis() - begin) + " ms");
+                int result = space.mStack.startActivityLocked(userId, intent, resolvedType, resultTo, resultWho, requestCode, flags, options);
+                GuestTrace.log("ams", "startActivityAms RESULT=" + result + " after "
+                        + (System.currentTimeMillis() - begin) + " ms");
+                return result;
+            }
+        } catch (RuntimeException error) {
+            GuestTrace.log("ams", "startActivityAms THREW after " + (System.currentTimeMillis() - begin) + " ms", error);
+            throw error;
         }
     }
 

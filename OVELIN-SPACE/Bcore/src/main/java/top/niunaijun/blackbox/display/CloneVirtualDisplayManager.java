@@ -29,6 +29,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import top.niunaijun.blackbox.BlackBoxCore;
 import top.niunaijun.blackbox.app.BActivityThread;
+import top.niunaijun.blackbox.app.GuestSafeMode;
+import top.niunaijun.blackbox.utils.CloneStateFiles;
 import top.niunaijun.blackbox.proxy.ProxyActivity;
 
 /**
@@ -192,11 +194,34 @@ public final class CloneVirtualDisplayManager {
         PROCESS_DISPLAY_SPECS.put(userId,
                 new DisplaySpec(Display.DEFAULT_DISPLAY, profileWidthPx, profileHeightPx, profileDensityDpi));
         HOST_SPOOF_USERS.add(userId);
+        java.util.HashMap<String, String> state = new java.util.HashMap<>();
+        state.put("displayId", String.valueOf(Display.DEFAULT_DISPLAY));
+        state.put("widthPx", String.valueOf(profileWidthPx));
+        state.put("heightPx", String.valueOf(profileHeightPx));
+        state.put("densityDpi", String.valueOf(profileDensityDpi));
+        CloneStateFiles.write("display_" + userId, state);
         return Display.DEFAULT_DISPLAY;
+    }
+
+    /** Display state published by the host process, read by :black and clone processes. */
+    private static int[] readDisplayState(int userId) {
+        java.util.Properties saved = CloneStateFiles.read("display_" + userId);
+        if (saved == null) return null;
+        try {
+            int id = Integer.parseInt(saved.getProperty("displayId", String.valueOf(Display.INVALID_DISPLAY)));
+            int widthPx = Integer.parseInt(saved.getProperty("widthPx", "0"));
+            int heightPx = Integer.parseInt(saved.getProperty("heightPx", "0"));
+            int densityDpi = Integer.parseInt(saved.getProperty("densityDpi", "0"));
+            if (id == Display.INVALID_DISPLAY || widthPx <= 0 || heightPx <= 0 || densityDpi <= 0) return null;
+            return new int[]{id, widthPx, heightPx, densityDpi};
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     private static DisplaySpec currentHostSpoofSpec() {
         if (!BActivityThread.isThreadInit()) return null;
+        if (GuestSafeMode.isEnabled()) return null;
         DisplaySpec spec = PROCESS_DISPLAY_SPECS.get(BActivityThread.getUserId());
         return spec != null && spec.displayId == Display.DEFAULT_DISPLAY
                 && spec.widthPx > 0 && spec.heightPx > 0 && spec.densityDpi > 0 ? spec : null;
@@ -347,7 +372,10 @@ public final class CloneVirtualDisplayManager {
             return Display.DEFAULT_DISPLAY;
         }
         DisplayHandle handle = DISPLAYS.get(userId);
-        if (handle == null || !isLive(handle.display)) return Display.INVALID_DISPLAY;
+        if (handle == null || !isLive(handle.display)) {
+            int[] state = readDisplayState(userId);
+            return state == null ? Display.INVALID_DISPLAY : state[0];
+        }
         return handle.display.getDisplay().getDisplayId();
     }
 
@@ -379,6 +407,15 @@ public final class CloneVirtualDisplayManager {
      * provider. The resolved metrics are bound to the guest virtual user before guest code runs.
      */
     public static int getDisplayIdForUser(int userId) {
+        int id = getDisplayIdForUserViaProvider(userId);
+        if (id != Display.INVALID_DISPLAY) return id;
+        int[] state = readDisplayState(userId);
+        if (state == null) return Display.INVALID_DISPLAY;
+        bindProcessDisplayInfo(userId, state[0], state[1], state[2], state[3]);
+        return state[0];
+    }
+
+    private static int getDisplayIdForUserViaProvider(int userId) {
         if (HOST_SPOOF_USERS.contains(userId) && PROCESS_DISPLAY_SPECS.containsKey(userId)) {
             return Display.DEFAULT_DISPLAY;
         }
@@ -764,6 +801,7 @@ public final class CloneVirtualDisplayManager {
         releaseForUserLocked(userId);
         HOST_SPOOF_USERS.remove(userId);
         PROCESS_DISPLAY_SPECS.remove(userId);
+        CloneStateFiles.delete("display_" + userId);
     }
 
     private static void releaseForUserLocked(int userId) {

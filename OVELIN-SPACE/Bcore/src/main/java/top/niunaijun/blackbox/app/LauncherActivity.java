@@ -267,17 +267,22 @@ public class LauncherActivity extends Activity {
         final Intent launchIntent = new Intent(pendingLaunchIntent);
         launchIntent.putExtra(EXTRA_LAUNCH_REQUEST_ID, requestId);
         final int userId = pendingUserId;
+        final boolean[] callReturned = new boolean[1];
         Thread worker = new Thread(() -> {
             int result;
             try {
                 String resolvedType = launchIntent.resolveTypeIfNeeded(getContentResolver());
+                GuestTrace.log("launcher", "calling startActivityAms userId=" + userId + " request=" + requestId);
                 // The ActivityStack now returns a failure for unresolved/undispatched activities.
                 result = BlackBoxCore.getBActivityManager().startActivityAms(
                         userId, launchIntent, resolvedType, null, null, -1, 0, null);
+                GuestTrace.log("launcher", "startActivityAms returned " + result);
             } catch (Throwable error) {
                 Slog.e(TAG, "Guest launch request failed", error);
+                GuestTrace.log("launcher", "startActivityAms THREW: " + error, error);
                 result = -1;
             }
+            callReturned[0] = true;
 
             final int launchResult = result;
             mainHandler.post(() -> {
@@ -306,6 +311,15 @@ public class LauncherActivity extends Activity {
             });
         }, "Iskander-GuestLaunch-" + requestGeneration);
         worker.start();
+        // If the engine service never answers (it is stuck), say so instead of spinning forever.
+        mainHandler.postDelayed(() -> {
+            if (!callReturned[0] && requestId.equals(activeLaunchRequestId) && launchInProgress
+                    && !launchAcknowledged) {
+                GuestTrace.log("launcher", "startActivityAms did not return within 20 s: the engine "
+                        + "service process looks stuck. request=" + requestId);
+                showLaunchFailure("محرك Iskander لا يرد (معلّق). أغلق التطبيق تماماً من الخلفية ثم افتحه وحاول مرة أخرى.");
+            }
+        }, 20_000L);
     }
 
     private void registerLaunchResultReceiver() {

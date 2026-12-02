@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
+import top.niunaijun.blackbox.app.GuestSafeMode;
 import top.niunaijun.blackbox.app.GuestTrace;
 
 /**
@@ -49,6 +50,10 @@ public final class GuestSensorGuard {
     /** Called once per cloned-app process, early in process setup. */
     public static void install(int userId) {
         try {
+            if (GuestSafeMode.isEnabled()) {
+                trace("SAFE MODE: sensor broker disabled for this launch");
+                return;
+            }
             sScenarios = GuestSensorScenarios.fetch(userId);
             sSeed = userId * 7919 + 13;
             sInstalled = true;

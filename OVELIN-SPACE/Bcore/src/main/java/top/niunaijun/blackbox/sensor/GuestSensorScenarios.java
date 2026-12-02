@@ -4,9 +4,12 @@ import android.content.Context;
 import android.net.Uri;
 import android.os.Bundle;
 
+import java.util.HashMap;
+import java.util.Properties;
 import java.util.concurrent.ConcurrentHashMap;
 
 import top.niunaijun.blackbox.BlackBoxCore;
+import top.niunaijun.blackbox.utils.CloneStateFiles;
 
 /**
  * Per-clone sensor scenarios. The host (main) process registers the scenarios reserved for a clone
@@ -54,6 +57,15 @@ public final class GuestSensorScenarios {
                 orDefault(magnetometer, "NORTH"),
                 orDefault(proximity, "FAR"),
                 orDefault(light, "INDOOR")));
+        // The clone process runs in another process: share the same values through a file as well.
+        Scenarios saved = REGISTRY.get(userId);
+        HashMap<String, String> state = new HashMap<>();
+        state.put("accelerometer", saved.accelerometer);
+        state.put("gyroscope", saved.gyroscope);
+        state.put("magnetometer", saved.magnetometer);
+        state.put("proximity", saved.proximity);
+        state.put("light", saved.light);
+        CloneStateFiles.write("sensors_" + userId, state);
     }
 
     /** Host process: answer a clone process asking for its scenarios. */
@@ -73,6 +85,15 @@ public final class GuestSensorScenarios {
     static Scenarios fetch(int userId) {
         Scenarios local = REGISTRY.get(userId);
         if (local != null) return local;
+        Properties saved = CloneStateFiles.read("sensors_" + userId);
+        if (saved != null && saved.getProperty("accelerometer") != null) {
+            return new Scenarios(
+                    orDefault(saved.getProperty("accelerometer"), "STATIC"),
+                    orDefault(saved.getProperty("gyroscope"), "STATIC"),
+                    orDefault(saved.getProperty("magnetometer"), "NORTH"),
+                    orDefault(saved.getProperty("proximity"), "FAR"),
+                    orDefault(saved.getProperty("light"), "INDOOR"));
+        }
         try {
             Context context = BlackBoxCore.getContext();
             if (context == null) return Scenarios.defaults();
