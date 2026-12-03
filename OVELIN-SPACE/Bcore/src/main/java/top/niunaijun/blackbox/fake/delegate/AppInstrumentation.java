@@ -126,6 +126,7 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
         ContextCompat.fix(activity);
         forceActivityContextPackage(activity);
         ensureActivityResourceContext(activity);
+        CloneVirtualDisplayManager.refreshCachedDisplayInfo();
         ensureActivityDisplayResources(activity);
         GuestSensorGuard.patchContext(activity);
         ActivityCompat.fix(activity);

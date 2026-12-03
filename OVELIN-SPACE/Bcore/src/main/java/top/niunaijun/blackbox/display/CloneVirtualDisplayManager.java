@@ -290,6 +290,58 @@ public final class CloneVirtualDisplayManager {
         }
     }
 
+    /**
+     * Android may have cached the handset's DisplayInfo before our DisplayManager hook was installed.
+     * Patch that cached object in place so Display.getRealMetrics()/getRealSize() report the
+     * generated screen as well. Safe to call repeatedly.
+     */
+    private static volatile boolean sLoggedRefresh;
+
+    public static void refreshCachedDisplayInfo() {
+        try {
+            if (currentHostSpoofSpec() == null) return;
+            Class<?> global = Class.forName("android.hardware.display.DisplayManagerGlobal");
+            Object instance = global.getMethod("getInstance").invoke(null);
+            Object info = global.getMethod("getDisplayInfo", int.class).invoke(instance, Display.DEFAULT_DISPLAY);
+            applySpoofToDisplayInfo(info);
+            if (!sLoggedRefresh) {
+                sLoggedRefresh = true;
+                top.niunaijun.blackbox.app.GuestTrace.log("display", "cached DisplayInfo patched: real size now reports "
+                        + readIntField(info, "logicalWidth", -1) + "x" + readIntField(info, "logicalHeight", -1));
+            }
+        } catch (Throwable error) {
+            top.niunaijun.blackbox.app.GuestTrace.log("display", "cached DisplayInfo refresh unavailable: " + error);
+        }
+    }
+
+    /**
+     * Resources.getSystem().getDisplayMetrics() is a very common way for apps to read the screen.
+     * Replace the system Resources with a ProfileResources that answers app code with the generated
+     * screen while Android's own code keeps seeing the real one. Skipped in safe mode.
+     */
+    public static void installSystemResourcesSpoof() {
+        try {
+            if (GuestSafeMode.isEnabled()) return;
+            DisplaySpec spec = currentHostSpoofSpec();
+            if (spec == null) return;
+            Resources system = Resources.getSystem();
+            if (system instanceof ProfileResources) return;
+            DisplayMetrics metrics = new DisplayMetrics();
+            metrics.setTo(system.getDisplayMetrics());
+            Configuration configuration = new Configuration(system.getConfiguration());
+            ProfileResources replacement = new ProfileResources(system.getAssets(), metrics, configuration,
+                    spec.widthPx, spec.heightPx, spec.densityDpi);
+            java.lang.reflect.Field field = Resources.class.getDeclaredField("mSystem");
+            field.setAccessible(true);
+            field.set(null, replacement);
+            top.niunaijun.blackbox.app.GuestTrace.log("display",
+                    "Resources.getSystem() now answers app code with the generated screen");
+        } catch (Throwable error) {
+            top.niunaijun.blackbox.app.GuestTrace.log("display",
+                    "system Resources spoof unavailable (real values stay visible there): " + error);
+        }
+    }
+
     /** WindowManager size queries: args[1] is the out Point. */
     public static void applySpoofToSize(Object[] args) {
         DisplaySpec spec = currentHostSpoofSpec();

@@ -186,6 +186,11 @@ public class BActivityThread extends IBActivityThread.Stub {
                 throw new RuntimeException("reject init process: " + appConfig.processName + ", this process is : " + this.mAppConfig.processName);
             }
             this.mAppConfig = appConfig;
+        }
+        // The steps below must NOT run while holding mConfigLock: the network policy, the display
+        // lookup and SharedPreferences loading need getAppConfig() from other threads (Os.getuid()
+        // is hooked), and the main thread of this process is already waiting for the same lock.
+        {
             GuestTrace.log("init", "initProcess ENTER pkg=" + appConfig.packageName
                     + " process=" + appConfig.processName + " userId=" + appConfig.userId);
             // Resolve the real per-clone VirtualDisplay from the main host process before any
@@ -210,6 +215,10 @@ public class BActivityThread extends IBActivityThread.Stub {
                 throw networkError;
             }
             GuestTrace.log("init", "network policy applied: " + networkMode);
+            // Display values cached by Android before our hooks existed must report the generated
+            // screen too, and Resources.getSystem() is the other common way apps read screen metrics.
+            CloneVirtualDisplayManager.refreshCachedDisplayInfo();
+            CloneVirtualDisplayManager.installSystemResourcesSpoof();
             Log.i(TAG, "Network policy applied for virtual user " + appConfig.userId + ": " + networkMode);
             IBinder iBinder = asBinder();
             try {
