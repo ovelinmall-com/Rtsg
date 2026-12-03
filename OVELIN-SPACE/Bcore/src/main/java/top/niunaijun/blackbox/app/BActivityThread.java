@@ -178,6 +178,8 @@ public class BActivityThread extends IBActivityThread.Stub {
     }
 
     public void initProcess(AppConfig appConfig) {
+        final StallWatch.Handle stall = StallWatch.guard("initProcess", 12000L);
+        try {
         synchronized (mConfigLock) {
             if (this.mAppConfig != null && !this.mAppConfig.packageName.equals(appConfig.packageName)) {
                 
@@ -202,8 +204,7 @@ public class BActivityThread extends IBActivityThread.Stub {
             // bindProcessToNetwork() provides per-clone-process routing despite the shared UID.
             String networkMode;
             try {
-                networkMode = VirtualCloneNetworkPolicy.applyForVirtualUser(
-                        BlackBoxCore.getContext(), appConfig.userId);
+                networkMode = GuestNetworkStep.apply(appConfig.userId, 8000L);
             } catch (RuntimeException networkError) {
                 GuestTrace.log("init", "NETWORK POLICY REFUSED THIS CLONE: " + networkError, networkError);
                 throw networkError;
@@ -227,6 +228,9 @@ public class BActivityThread extends IBActivityThread.Stub {
             } catch (RemoteException e) {
                 e.printStackTrace();
             }
+        }
+        } finally {
+            stall.done();
         }
     }
 

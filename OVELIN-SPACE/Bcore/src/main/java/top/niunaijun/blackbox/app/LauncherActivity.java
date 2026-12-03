@@ -48,7 +48,7 @@ public class LauncherActivity extends Activity {
     public static final String EXTRA_LAUNCH_USER_ID = "_iskander_launch_user_id";
     public static final String EXTRA_LAUNCH_PACKAGE = "_iskander_launch_package";
     public static final String EXTRA_LAUNCH_DETAIL = "_iskander_launch_detail";
-    private static final long LAUNCH_ACK_TIMEOUT_MS = 15_000L;
+    private static final long LAUNCH_ACK_TIMEOUT_MS = 45_000L;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private Intent pendingLaunchIntent;
@@ -315,11 +315,11 @@ public class LauncherActivity extends Activity {
         mainHandler.postDelayed(() -> {
             if (!callReturned[0] && requestId.equals(activeLaunchRequestId) && launchInProgress
                     && !launchAcknowledged) {
-                GuestTrace.log("launcher", "startActivityAms did not return within 20 s: the engine "
+                GuestTrace.log("launcher", "startActivityAms did not return within 40 s: the engine "
                         + "service process looks stuck. request=" + requestId);
                 showLaunchFailure("محرك Iskander لا يرد (معلّق). أغلق التطبيق تماماً من الخلفية ثم افتحه وحاول مرة أخرى.");
             }
-        }, 20_000L);
+        }, 40_000L);
     }
 
     private void registerLaunchResultReceiver() {

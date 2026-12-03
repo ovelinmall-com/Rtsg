@@ -13,7 +13,7 @@ import top.niunaijun.blackbox.BlackBoxCore;
  * spoofing off) and reports both outcomes, so the cause is visible and the app still opens.
  */
 public final class LaunchWatchdog {
-    private static final long TIMEOUT_MS = 30000L;
+    private static final long TIMEOUT_MS = 60000L;
     private static final long POLL_MS = 500L;
     private static final long CRASH_GRACE_MS = 8000L;
 

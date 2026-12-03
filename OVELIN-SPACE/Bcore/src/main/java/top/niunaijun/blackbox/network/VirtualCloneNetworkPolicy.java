@@ -9,6 +9,8 @@ import android.net.NetworkRequest;
 import android.os.Process;
 import android.util.Log;
 
+import top.niunaijun.blackbox.utils.CloneStateFiles;
+
 /**
  * Applies a process-scoped network policy to a BlackBox virtual clone.
  *
@@ -47,6 +49,10 @@ public final class VirtualCloneNetworkPolicy {
         if (!saved) {
             throw new IllegalStateException("Could not persist network policy for virtual user " + userId);
         }
+        // Also readable by the clone process without touching SharedPreferences.
+        java.util.HashMap<String, String> state = new java.util.HashMap<>();
+        state.put("enabled", String.valueOf(enabled));
+        CloneStateFiles.write("tor_" + userId, state);
     }
 
     /** Remove policy data after the virtual user has been deleted. */
