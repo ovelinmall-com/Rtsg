@@ -22,6 +22,8 @@ import top.niunaijun.blackbox.fake.frameworks.BLocationManager;
 import top.niunaijun.blackbox.fake.hook.BinderInvocationStub;
 import top.niunaijun.blackbox.fake.hook.MethodHook;
 import top.niunaijun.blackbox.fake.hook.ProxyMethod;
+import top.niunaijun.blackbox.app.BActivityThread;
+import top.niunaijun.blackbox.fake.device.DeviceSpoofIds;
 import top.niunaijun.blackbox.utils.Md5Utils;
 import top.niunaijun.blackbox.utils.Slog;
 
@@ -37,6 +39,14 @@ public class ITelephonyManagerProxy extends BinderInvocationStub {
     protected Object getWho() {
         IBinder telephony = BRServiceManager.get().getService(Context.TELEPHONY_SERVICE);
         return BRITelephonyStub.get().asInterface(telephony);
+    }
+
+    private static DeviceSpoofIds currentIds() {
+        try {
+            return DeviceSpoofIds.get(BActivityThread.getUserId());
+        } catch (Throwable error) {
+            return DeviceSpoofIds.get(0);
+        }
     }
 
     @Override
@@ -134,9 +144,7 @@ public class ITelephonyManagerProxy extends BinderInvocationStub {
     public static class GetDeviceId extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-
-
-            return Md5Utils.md5(BlackBoxCore.getHostPkg());
+            return currentIds().imei1;
         }
     }
 
@@ -144,9 +152,10 @@ public class ITelephonyManagerProxy extends BinderInvocationStub {
     public static class getImeiForSlot extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-
-
-            return Md5Utils.md5(BlackBoxCore.getHostPkg());
+            boolean slot1 = args != null && args.length > 0 && args[0] instanceof Integer
+                    && (Integer) args[0] != 0;
+            DeviceSpoofIds ids = currentIds();
+            return slot1 ? ids.imei2 : ids.imei1;
         }
     }
 
@@ -154,9 +163,7 @@ public class ITelephonyManagerProxy extends BinderInvocationStub {
     public static class GetMeidForSlot extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-
-
-            return Md5Utils.md5(BlackBoxCore.getHostPkg());
+            return currentIds().meid;
         }
     }
 
@@ -173,7 +180,23 @@ public class ITelephonyManagerProxy extends BinderInvocationStub {
     public static class getLine1NumberForDisplay extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            return "";
+            return currentIds().phoneNumber;
+        }
+    }
+
+    @ProxyMethod("getSimSerialNumber")
+    public static class GetSimSerialNumber extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return currentIds().iccid;
+        }
+    }
+
+    @ProxyMethod("getIccSerialNumber")
+    public static class GetIccSerialNumber extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return currentIds().iccid;
         }
     }
 
@@ -181,7 +204,7 @@ public class ITelephonyManagerProxy extends BinderInvocationStub {
     public static class GetSubscriberId extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            return Md5Utils.md5(BlackBoxCore.getHostPkg());
+            return currentIds().imsi;
         }
     }
 
@@ -189,7 +212,7 @@ public class ITelephonyManagerProxy extends BinderInvocationStub {
     public static class GetDeviceIdWithFeature extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            return Md5Utils.md5(BlackBoxCore.getHostPkg());
+            return currentIds().imei1;
         }
     }
 

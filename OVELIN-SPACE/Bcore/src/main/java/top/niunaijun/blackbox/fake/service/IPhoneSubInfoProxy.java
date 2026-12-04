@@ -135,7 +135,12 @@ public class IPhoneSubInfoProxy extends ClassInvocationStub {
     public static class getLine1NumberForSubscriber extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            return null;
+            try {
+                return top.niunaijun.blackbox.fake.device.DeviceSpoofIds
+                        .get(BActivityThread.getUserId()).phoneNumber;
+            } catch (Throwable error) {
+                return null;
+            }
         }
     }
 }

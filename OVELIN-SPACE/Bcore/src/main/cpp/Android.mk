@@ -36,6 +36,7 @@ Utils/elf_util.cpp \
 Hook/DexFileHook.cpp \
 Hook/FileSystemHook.cpp \
 Utils/VirtualSpoof.cpp \
+Utils/GlSpoof.cpp \
 Utils/HexDump.cpp \
 Hook/VMClassLoaderHook.cpp \
 Hook/UnixFileSystemHook.cpp \

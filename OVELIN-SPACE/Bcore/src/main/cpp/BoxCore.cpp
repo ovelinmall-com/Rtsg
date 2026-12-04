@@ -159,6 +159,62 @@ void setDeviceSpoof(JNIEnv *env, jclass clazz,
     if (serial) env->ReleaseStringUTFChars(serial, c_serial);
 }
 
+
+// Writes a static String field (android.os.Build.* or android.os.Build$VERSION.*) directly through
+// JNI instead of Java reflection. This is the ONLY technique that reliably survives on newer Android
+// versions: Java reflection's Field.set() on a static final field of a framework class is refused on
+// some OEM/Android builds, while a JNI SetStaticObjectField writes the field's current value slot
+// directly and is not subject to that Java-level refusal. It must run once per guest process, as
+// early as possible (before the guest app's own code reads the field), because it changes the
+// in-memory value for the lifetime of this process only -- it does not touch disk or system state.
+void setSocSpoof(JNIEnv *env, jclass clazz, jstring jPlatform, jstring jChipname,
+                 jstring jGlRenderer, jstring jGlVendor) {
+    const char *platform = jPlatform ? env->GetStringUTFChars(jPlatform, nullptr) : nullptr;
+    const char *chipname = jChipname ? env->GetStringUTFChars(jChipname, nullptr) : nullptr;
+    const char *glRenderer = jGlRenderer ? env->GetStringUTFChars(jGlRenderer, nullptr) : nullptr;
+    const char *glVendor = jGlVendor ? env->GetStringUTFChars(jGlVendor, nullptr) : nullptr;
+
+    setSocSpoofValues(platform, chipname, glRenderer, glVendor);
+
+    if (platform) env->ReleaseStringUTFChars(jPlatform, platform);
+    if (chipname) env->ReleaseStringUTFChars(jChipname, chipname);
+    if (glRenderer) env->ReleaseStringUTFChars(jGlRenderer, glRenderer);
+    if (glVendor) env->ReleaseStringUTFChars(jGlVendor, glVendor);
+}
+
+jboolean installGlSpoof(JNIEnv *env, jclass clazz) {
+    install_gl_spoof_hook();
+    return is_gl_spoof_installed() ? JNI_TRUE : JNI_FALSE;
+}
+
+jboolean setBuildField(JNIEnv *env, jclass clazz, jstring jOwner, jstring jField, jstring jValue) {
+    if (!jOwner || !jField || !jValue) return JNI_FALSE;
+    const char *ownerName = env->GetStringUTFChars(jOwner, nullptr);
+    const char *fieldName = env->GetStringUTFChars(jField, nullptr);
+    jboolean ok = JNI_FALSE;
+
+    jclass ownerClass = env->FindClass(ownerName);
+    if (env->ExceptionCheck()) { env->ExceptionClear(); ownerClass = nullptr; }
+
+    if (ownerClass != nullptr) {
+        jfieldID fid = env->GetStaticFieldID(ownerClass, fieldName, "Ljava/lang/String;");
+        if (env->ExceptionCheck()) { env->ExceptionClear(); fid = nullptr; }
+        if (fid != nullptr) {
+            env->SetStaticObjectField(ownerClass, fid, jValue);
+            if (env->ExceptionCheck()) {
+                env->ExceptionClear();
+            } else {
+                ok = JNI_TRUE;
+            }
+        }
+        env->DeleteLocalRef(ownerClass);
+    }
+
+    env->ReleaseStringUTFChars(jOwner, ownerName);
+    env->ReleaseStringUTFChars(jField, fieldName);
+    return ok;
+}
+
 static JNINativeMethod gMethods[] = {
         {"disableHiddenApi", "()Z",                               (void *) disableHiddenApi},
         {"disableResourceLoading", "()Z",                         (void *) disableResourceLoading},
@@ -167,6 +223,9 @@ static JNINativeMethod gMethods[] = {
         {"enableIO",   "()V",                                     (void *) enableIO},
         {"init",       "(I)V",                                    (void *) init},
         {"setDeviceSpoof", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V", (void *) setDeviceSpoof},
+        {"setBuildField", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z", (void *) setBuildField},
+        {"setSocSpoof", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V", (void *) setSocSpoof},
+        {"installGlSpoof", "()Z", (void *) installGlSpoof},
 };
 
 int registerNativeMethods(JNIEnv *env, const char *className,

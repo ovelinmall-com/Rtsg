@@ -27,6 +27,7 @@ import black.android.app.BRActivityThread;
 import black.android.app.BRContextImpl;
 import black.android.app.BRContextImplKitkat;
 import top.niunaijun.blackbox.BlackBoxCore;
+import top.niunaijun.blackbox.core.NativeCore;
 import top.niunaijun.blackbox.display.CloneVirtualDisplayManager;
 import top.niunaijun.blackbox.sensor.GuestSensorGuard;
 import top.niunaijun.blackbox.app.BActivityThread;
@@ -127,6 +128,11 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
         forceActivityContextPackage(activity);
         ensureActivityResourceContext(activity);
         CloneVirtualDisplayManager.refreshCachedDisplayInfo();
+        try {
+            NativeCore.installGlSpoof(); // retried here: libGLESv2.so may only load once a real
+                                          // Activity creates its first GL/EGL context.
+        } catch (Throwable ignored) {
+        }
         ensureActivityDisplayResources(activity);
         GuestSensorGuard.patchContext(activity);
         ActivityCompat.fix(activity);

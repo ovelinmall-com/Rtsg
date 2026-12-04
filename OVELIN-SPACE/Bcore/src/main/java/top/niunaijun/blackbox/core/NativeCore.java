@@ -48,6 +48,21 @@ public class NativeCore {
             String serial
     );
 
+    /**
+     * Writes a static String field of android.os.Build or android.os.Build$VERSION directly through
+     * JNI (owner is "android.os.Build" or "android.os.Build$VERSION"). Returns false, and leaves the
+     * field untouched, on any failure -- this can never crash the caller.
+     */
+    public static native boolean setBuildField(String owner, String field, String value);
+
+    /** Chipset identity: ro.board.platform/ro.hardware (platform) and ro.chipname (chipname), plus
+     * the GL_RENDERER/GL_VENDOR strings the (separately installed) GL hook will answer with. */
+    public static native void setSocSpoof(String platform, String chipname, String glRenderer, String glVendor);
+
+    /** Tries to install the glGetString hook now; returns whether it is installed after this call.
+     *  Safe and cheap to call repeatedly (a no-op once already installed). */
+    public static native boolean installGlSpoof();
+
 
     @Keep
     public static int getCallingUid(int origCallingUid) {

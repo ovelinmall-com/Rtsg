@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import black.android.app.BRIServiceConnectionO;
+import top.niunaijun.blackbox.identity.GuestAdvertisingIdGuard;
 import top.niunaijun.blackbox.utils.compat.BuildCompat;
 
 
@@ -56,6 +57,9 @@ public class ServiceConnectionDelegate extends IServiceConnection.Stub {
     }
 
     public void connected(ComponentName name, IBinder service, boolean dead) throws RemoteException {
+        if (GuestAdvertisingIdGuard.isAdvertisingIdComponent(name)) {
+            service = GuestAdvertisingIdGuard.wrap(service);
+        }
         if (BuildCompat.isOreo()) {
             BRIServiceConnectionO.get(mConn).connected(mComponentName, service, dead);
         } else {
@@ -67,6 +71,9 @@ public class ServiceConnectionDelegate extends IServiceConnection.Stub {
     // Intentionally NOT annotated with @Override to keep compatibility with older compile SDKs.
     public void connected(ComponentName name, IBinder service, android.app.IBinderSession session, boolean dead)
             throws RemoteException {
+        if (GuestAdvertisingIdGuard.isAdvertisingIdComponent(name)) {
+            service = GuestAdvertisingIdGuard.wrap(service);
+        }
         try {
             Method method = mConn.getClass().getMethod(
                     "connected",

@@ -309,6 +309,14 @@ class BlackBoxEngine(
         line("Tor runtime gate", "Tor daemon + Hev native forwarder + Iskander VPN Network + IsTor end-to-end check")
         line("Free capacity (est.)", runCatching { remainingCapacity().toString() }.getOrElse { "?" })
 
+        out.append(
+            runCatching {
+                FingerprintAudit.buildSection(
+                    networkInstances.map { FingerprintAudit.CloneInstance(it.instanceNumber, it.displayName) },
+                )
+            }.getOrElse { "\n--- Fingerprint uniqueness audit ---\nunavailable: ${it.message}\n" },
+        )
+
         out.append("\n--- Instances ---\n")
         runCatching {
             for (instance in dao.getInstances()) {

@@ -21,6 +21,10 @@ static std::string g_device = "oriole";
 static std::string g_product = "oriole";
 static std::string g_fingerprint = "google/oriole/oriole:12/SP1A.210812.015/7679548:user/release-keys";
 static std::string g_serial = "1A2B3C4D5E6F";
+static std::string g_platform = "sm6225";
+static std::string g_chipname = "Snapdragon 680";
+static std::string g_gl_renderer = "Adreno 610";
+static std::string g_gl_vendor = "Qualcomm";
 
 static int copy_spoofed_value(const std::string &source, char *value) {
     strcpy(value, source.c_str());
@@ -46,6 +50,29 @@ void setDeviceSpoofValues(
     LOGD("[spoof] Updated profile: %s %s", g_manufacturer.c_str(), g_model.c_str());
 }
 
+void setSocSpoofValues(
+        const char *platform,
+        const char *chipname,
+        const char *glRenderer,
+        const char *glVendor) {
+    std::lock_guard<std::mutex> lock(g_spoof_mutex);
+    if (platform != nullptr) g_platform = platform;
+    if (chipname != nullptr) g_chipname = chipname;
+    if (glRenderer != nullptr) g_gl_renderer = glRenderer;
+    if (glVendor != nullptr) g_gl_vendor = glVendor;
+    LOGD("[spoof] Updated SOC profile: %s / %s", g_platform.c_str(), g_chipname.c_str());
+}
+
+const char *getSpoofedGlRenderer() {
+    std::lock_guard<std::mutex> lock(g_spoof_mutex);
+    return g_gl_renderer.c_str();
+}
+
+const char *getSpoofedGlVendor() {
+    std::lock_guard<std::mutex> lock(g_spoof_mutex);
+    return g_gl_vendor.c_str();
+}
+
 
 int my_system_property_get(const char *name, char *value) {
     std::lock_guard<std::mutex> lock(g_spoof_mutex);
@@ -69,6 +96,13 @@ int my_system_property_get(const char *name, char *value) {
     }
     if (strcmp(name, "ro.serialno") == 0) {
         return copy_spoofed_value(g_serial, value);
+    }
+    if (strcmp(name, "ro.board.platform") == 0 || strcmp(name, "ro.hardware") == 0
+            || strcmp(name, "ro.hardware.chipname") == 0) {
+        return copy_spoofed_value(g_platform, value);
+    }
+    if (strcmp(name, "ro.chipname") == 0 || strcmp(name, "ro.soc.model") == 0) {
+        return copy_spoofed_value(g_chipname, value);
     }
     if (orig_system_property_get) {
         return orig_system_property_get(name, value);
