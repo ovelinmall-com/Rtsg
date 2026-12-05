@@ -129,8 +129,10 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
         ensureActivityResourceContext(activity);
         CloneVirtualDisplayManager.refreshCachedDisplayInfo();
         try {
-            NativeCore.installGlSpoof(); // retried here: libGLESv2.so may only load once a real
-                                          // Activity creates its first GL/EGL context.
+            if (!top.niunaijun.blackbox.fake.device.DeviceBuildSpoofer.isGlSpoofTemporarilyDisabled()) {
+                NativeCore.installGlSpoof(); // retried here: libGLESv2.so may only load once a real
+                                              // Activity creates its first GL/EGL context.
+            }
         } catch (Throwable ignored) {
         }
         ensureActivityDisplayResources(activity);

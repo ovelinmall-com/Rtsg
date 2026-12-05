@@ -50,11 +50,23 @@ public final class DeviceBuildSpoofer {
         applySoc(ids);
     }
 
+    // TEMPORARY SWITCH, requested by the project owner while a possible link to an EGL/renderer
+    // crash on a graphics-heavy app is investigated: flip to true to turn the glGetString hook back
+    // on. Nothing else here was removed; ro.board.platform/ro.chipname spoofing (setSocSpoof, much
+    // lower risk, unrelated to the GPU driver) still runs either way.
+    private static final boolean GL_SPOOF_TEMPORARILY_DISABLED = true;
+
     /** SOC/GPU identity: system properties (native) plus the GL_RENDERER/GL_VENDOR strings the
      *  separately-installed glGetString hook will answer with once a GL context is created. */
     private static void applySoc(DeviceSpoofIds ids) {
         try {
             NativeCore.setSocSpoof(ids.socPlatform, ids.socChipname, ids.glRenderer, ids.glVendor);
+            if (GL_SPOOF_TEMPORARILY_DISABLED) {
+                GuestTrace.log("ident", "SOC " + ids.socChipname + " (" + ids.socPlatform + ") applied; "
+                        + "GL_RENDERER/GL_VENDOR hook is OFF (GL_SPOOF_TEMPORARILY_DISABLED=true), "
+                        + "real GL strings stay visible for now.");
+                return;
+            }
             boolean installed = NativeCore.installGlSpoof();
             GuestTrace.log("ident", "SOC " + ids.socChipname + " (" + ids.socPlatform + "), GL="
                     + ids.glRenderer + "/" + ids.glVendor + ": glGetString hook "
@@ -63,6 +75,10 @@ public final class DeviceBuildSpoofer {
         } catch (Throwable error) {
             Slog.w(TAG, "SOC/GL spoof failed: " + error);
         }
+    }
+
+    static boolean isGlSpoofTemporarilyDisabled() {
+        return GL_SPOOF_TEMPORARILY_DISABLED;
     }
 
     /** Tries both write paths for one field and reports which, if any, actually took effect. */
