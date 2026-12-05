@@ -872,7 +872,15 @@ public final class CloneVirtualDisplayManager {
     /** Applies the clone's real secondary-display id while preserving caller-supplied options. */
     public static Bundle withLaunchDisplay(int userId, Bundle originalOptions) {
         int displayId = getDisplayIdForUser(userId);
-        if (displayId == Display.INVALID_DISPLAY) return originalOptions;
+        // DEFAULT_DISPLAY here means this clone has no real secondary VirtualDisplay (the host display
+        // is being used, with screen VALUES spoofed in software); explicitly targeting it via
+        // ActivityOptions still asks WindowManager to target "a" display instead of none, and that
+        // extra targeting is what was crashing RenderThread's EGL init on at least one real device
+        // (EGL_NOT_INITIALIZED) for every Activity launch within a clone, not just its first one. A
+        // genuine secondary display (a different, non-default id) is still targeted explicitly.
+        if (displayId == Display.INVALID_DISPLAY || displayId == Display.DEFAULT_DISPLAY) {
+            return originalOptions;
+        }
         ActivityOptions options;
         try {
             // ActivityOptions.fromBundle() is @hide (absent from the public android.jar),

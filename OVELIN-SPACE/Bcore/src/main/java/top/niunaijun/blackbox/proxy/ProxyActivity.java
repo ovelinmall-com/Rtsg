@@ -65,15 +65,32 @@ public class ProxyActivity extends Activity {
 
             CloneVirtualDisplayManager.bindProcessDisplayInfo(
                     record.mUserId, displayId, widthPx, heightPx, densityDpi);
-            ActivityOptions displayOptions = ActivityOptions.makeBasic();
-            displayOptions.setLaunchDisplayId(displayId);
 
-            // Dispatch the guest Activity first. Finishing the transparent proxy before this call
-            // can race ActivityTaskManager and leave the host launcher visible with no guest UI.
-            startActivity(record.mTarget, displayOptions.toBundle());
-            guestLaunchDispatched = true;
-            Log.i(TAG, "Guest Activity dispatched to clone display " + displayId
-                    + " (" + widthPx + "x" + heightPx + "@" + densityDpi + "dpi)");
+            // displayId == DEFAULT_DISPLAY means this clone has no real Android VirtualDisplay (this
+            // device does not support one): it is rendered on the handset's own display, with the
+            // screen VALUES spoofed in software elsewhere, not the actual rendering surface. Passing
+            // an explicit ActivityOptions.setLaunchDisplayId(DEFAULT_DISPLAY) in that case still asks
+            // WindowManager to target "a" display rather than none, and on at least this device that
+            // extra targeting is what the RenderThread's EGL initialization was crashing on
+            // (EGL_NOT_INITIALIZED) -- a plain startActivity with no display options at all, which is
+            // what every normal (non-cloned) app launch does, does not hit that path. A real secondary
+            // VirtualDisplay (a genuinely different, non-default id) still gets explicit targeting,
+            // unchanged, since that case is not what was failing here.
+            if (displayId == android.view.Display.DEFAULT_DISPLAY) {
+                startActivity(record.mTarget);
+                guestLaunchDispatched = true;
+                Log.i(TAG, "Guest Activity dispatched with no explicit display targeting (host display, "
+                        + widthPx + "x" + heightPx + "@" + densityDpi + "dpi spoofed in software)");
+            } else {
+                ActivityOptions displayOptions = ActivityOptions.makeBasic();
+                displayOptions.setLaunchDisplayId(displayId);
+                // Dispatch the guest Activity first. Finishing the transparent proxy before this call
+                // can race ActivityTaskManager and leave the host launcher visible with no guest UI.
+                startActivity(record.mTarget, displayOptions.toBundle());
+                guestLaunchDispatched = true;
+                Log.i(TAG, "Guest Activity dispatched to clone display " + displayId
+                        + " (" + widthPx + "x" + heightPx + "@" + densityDpi + "dpi)");
+            }
         } catch (Throwable error) {
             failureDetail = "Could not dispatch guest Activity: " + error.getClass().getSimpleName()
                     + (error.getMessage() == null ? "" : ": " + error.getMessage());
