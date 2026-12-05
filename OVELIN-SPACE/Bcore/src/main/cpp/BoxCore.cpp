@@ -6,6 +6,8 @@
 #include "Log.h"
 #include "IO.h"
 #include <jni.h>
+#include <string>
+#include <algorithm>
 #include <JniHook/JniHook.h>
 #include <Hook/VMClassLoaderHook.h>
 #include <Hook/UnixFileSystemHook.h>
@@ -189,9 +191,16 @@ jboolean installGlSpoof(JNIEnv *env, jclass clazz) {
 
 jboolean setBuildField(JNIEnv *env, jclass clazz, jstring jOwner, jstring jField, jstring jValue) {
     if (!jOwner || !jField || !jValue) return JNI_FALSE;
-    const char *ownerName = env->GetStringUTFChars(jOwner, nullptr);
+    const char *ownerNameDotted = env->GetStringUTFChars(jOwner, nullptr);
     const char *fieldName = env->GetStringUTFChars(jField, nullptr);
     jboolean ok = JNI_FALSE;
+
+    // FindClass needs the JNI internal form ("android/os/Build"), not the Java source form the
+    // caller passes in ("android.os.Build"); only '.' is replaced, so a nested class's '$' (e.g.
+    // "android/os/Build$VERSION") is left exactly as JNI expects it.
+    std::string ownerNameSlashed(ownerNameDotted);
+    std::replace(ownerNameSlashed.begin(), ownerNameSlashed.end(), '.', '/');
+    const char *ownerName = ownerNameSlashed.c_str();
 
     jclass ownerClass = env->FindClass(ownerName);
     if (env->ExceptionCheck()) { env->ExceptionClear(); ownerClass = nullptr; }
@@ -210,7 +219,7 @@ jboolean setBuildField(JNIEnv *env, jclass clazz, jstring jOwner, jstring jField
         env->DeleteLocalRef(ownerClass);
     }
 
-    env->ReleaseStringUTFChars(jOwner, ownerName);
+    env->ReleaseStringUTFChars(jOwner, ownerNameDotted);
     env->ReleaseStringUTFChars(jField, fieldName);
     return ok;
 }

@@ -97,8 +97,10 @@ public final class DeviceSpoofManager {
     private static final String[] BUILD_PREFIXES = {"SP1A", "SQ3A", "TP1A", "TQ3A", "UP1A", "UQ1A", "AP3A", "AP4A", "BP1A"};
 
     public static DeviceSpoofProfile saveRandomProfile(int userId, String manufacturer, String model) {
+        // No manufacturer/model requested: pick a random, real, internally-consistent device
+        // identity from several manufacturers, instead of always the same fixed default.
         DeviceSpoofProfile base = TextUtils.isEmpty(model) && TextUtils.isEmpty(manufacturer)
-                ? getDefaultProfile(userId)
+                ? DeviceModelCatalog.randomProfile(RANDOM)
                 : buildCustomProfile(userId, manufacturer, model, null);
         DeviceSpoofProfile profile = new DeviceSpoofProfile(
                 base.manufacturer, base.brand, base.model, base.device, base.product,

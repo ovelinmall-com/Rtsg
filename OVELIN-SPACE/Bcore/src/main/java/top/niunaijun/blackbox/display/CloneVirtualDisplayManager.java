@@ -185,8 +185,22 @@ public final class CloneVirtualDisplayManager {
      * the profile generator reserved for this clone is what the guest sees through Display,
      * DisplayInfo and WindowManager size/density queries.
      */
+    // TEMPORARY SWITCH, requested by the project owner: flip to true to turn host-display screen
+    // spoofing back on. Nothing else in this class was removed or changed; while this is false the
+    // clone simply never enters host-display spoof mode (createForUser's catch-block calls this
+    // method only when the real VirtualDisplay failed, and with the flag off it now just returns the
+    // handset display untouched, same as if no spoof layer existed at all).
+    private static final boolean DISPLAY_SPOOF_TEMPORARILY_DISABLED = true;
+
     private static int bindHostDisplaySpoof(Context context, int userId, int profileWidthPx,
                                             int profileHeightPx, int profileDensityDpi) throws Exception {
+        if (DISPLAY_SPOOF_TEMPORARILY_DISABLED) {
+            releaseForUserLocked(userId);
+            top.niunaijun.blackbox.app.GuestTrace.log("display",
+                    "host-display screen spoofing is OFF (DISPLAY_SPOOF_TEMPORARILY_DISABLED=true); "
+                            + "clone " + userId + " sees the real handset screen values.");
+            return Display.DEFAULT_DISPLAY;
+        }
         releaseForUserLocked(userId);
         if (profileWidthPx <= 0 || profileHeightPx <= 0 || profileDensityDpi <= 0) {
             throw new IllegalArgumentException("A clone screen profile requires width, height, and density.");
