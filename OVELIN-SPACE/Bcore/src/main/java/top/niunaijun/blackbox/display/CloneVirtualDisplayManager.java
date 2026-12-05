@@ -194,14 +194,40 @@ public final class CloneVirtualDisplayManager {
 
     private static int bindHostDisplaySpoof(Context context, int userId, int profileWidthPx,
                                             int profileHeightPx, int profileDensityDpi) throws Exception {
+        releaseForUserLocked(userId);
         if (DISPLAY_SPOOF_TEMPORARILY_DISABLED) {
-            releaseForUserLocked(userId);
+            // Register the REAL handset metrics as the "target" instead of skipping registration
+            // altogether: requireDisplayId() below refuses to launch any clone that has no display
+            // registered at all (a safety net against ever silently falling back unregistered), so
+            // this clone must still register something. Registering the real values makes every
+            // later spoof check compare the clone's reported screen to itself, which always matches,
+            // so the app sees the real screen (the point of this switch) while the rest of the engine
+            // keeps working exactly as it does with the switch off.
+            DisplayManager displayManager =
+                    (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE);
+            Display handset = displayManager == null ? null
+                    : displayManager.getDisplay(Display.DEFAULT_DISPLAY);
+            DisplayMetrics real = new DisplayMetrics();
+            if (handset != null && handset.isValid()) {
+                handset.getRealMetrics(real);
+            }
+            int width = real.widthPixels > 0 ? real.widthPixels : 1080;
+            int height = real.heightPixels > 0 ? real.heightPixels : 1920;
+            int density = real.densityDpi > 0 ? real.densityDpi : 320;
+            PROCESS_DISPLAY_SPECS.put(userId, new DisplaySpec(Display.DEFAULT_DISPLAY, width, height, density));
+            HOST_SPOOF_USERS.add(userId);
+            java.util.HashMap<String, String> state = new java.util.HashMap<>();
+            state.put("displayId", String.valueOf(Display.DEFAULT_DISPLAY));
+            state.put("widthPx", String.valueOf(width));
+            state.put("heightPx", String.valueOf(height));
+            state.put("densityDpi", String.valueOf(density));
+            CloneStateFiles.write("display_" + userId, state);
             top.niunaijun.blackbox.app.GuestTrace.log("display",
                     "host-display screen spoofing is OFF (DISPLAY_SPOOF_TEMPORARILY_DISABLED=true); "
-                            + "clone " + userId + " sees the real handset screen values.");
+                            + "clone " + userId + " is registered with the real handset values ("
+                            + width + "x" + height + "@" + density + ") so it still sees them unchanged.");
             return Display.DEFAULT_DISPLAY;
         }
-        releaseForUserLocked(userId);
         if (profileWidthPx <= 0 || profileHeightPx <= 0 || profileDensityDpi <= 0) {
             throw new IllegalArgumentException("A clone screen profile requires width, height, and density.");
         }
