@@ -77,7 +77,7 @@ public final class DeviceBuildSpoofer {
         }
     }
 
-    static boolean isGlSpoofTemporarilyDisabled() {
+    public static boolean isGlSpoofTemporarilyDisabled() {
         return GL_SPOOF_TEMPORARILY_DISABLED;
     }
 
