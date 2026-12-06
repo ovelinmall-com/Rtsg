@@ -60,11 +60,14 @@ public final class DeviceBuildSpoofer {
      *  separately-installed glGetString hook will answer with once a GL context is created. */
     private static void applySoc(DeviceSpoofIds ids) {
         try {
+            // ro.board.platform/ro.hardware/ro.chipname are no longer intercepted at all (see
+            // VirtualSpoof.cpp); this call now only updates the GL_RENDERER/GL_VENDOR strings used
+            // by the separately-gated glGetString hook below.
             NativeCore.setSocSpoof(ids.socPlatform, ids.socChipname, ids.glRenderer, ids.glVendor);
             if (GL_SPOOF_TEMPORARILY_DISABLED) {
-                GuestTrace.log("ident", "SOC " + ids.socChipname + " (" + ids.socPlatform + ") applied; "
-                        + "GL_RENDERER/GL_VENDOR hook is OFF (GL_SPOOF_TEMPORARILY_DISABLED=true), "
-                        + "real GL strings stay visible for now.");
+                GuestTrace.log("ident", "SOC/GL spoofing is OFF for this launch "
+                        + "(GL_SPOOF_TEMPORARILY_DISABLED=true): neither the system properties nor "
+                        + "GL_RENDERER/GL_VENDOR are touched; real values stay visible.");
                 return;
             }
             boolean installed = NativeCore.installGlSpoof();

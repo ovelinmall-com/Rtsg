@@ -97,13 +97,13 @@ int my_system_property_get(const char *name, char *value) {
     if (strcmp(name, "ro.serialno") == 0) {
         return copy_spoofed_value(g_serial, value);
     }
-    if (strcmp(name, "ro.board.platform") == 0 || strcmp(name, "ro.hardware") == 0
-            || strcmp(name, "ro.hardware.chipname") == 0) {
-        return copy_spoofed_value(g_platform, value);
-    }
-    if (strcmp(name, "ro.chipname") == 0 || strcmp(name, "ro.soc.model") == 0) {
-        return copy_spoofed_value(g_chipname, value);
-    }
+    // TEMPORARY REVERT, requested by the project owner while a persistent EGL/renderer crash is
+    // investigated: ro.board.platform/ro.hardware/ro.chipname/ro.soc.model are no longer intercepted
+    // here. The real GPU driver very plausibly reads one of these at init time to pick/configure
+    // itself, and spoofing them (unlike the Build.* Java fields, which the driver does not read) may
+    // have been making it initialize as the wrong chipset. setSocSpoofValues/getSpoofedGlRenderer/
+    // getSpoofedGlVendor are left in place for the (separately, Java-side gated) GL_RENDERER string
+    // hook, which does not touch system properties at all.
     if (orig_system_property_get) {
         return orig_system_property_get(name, value);
     }
