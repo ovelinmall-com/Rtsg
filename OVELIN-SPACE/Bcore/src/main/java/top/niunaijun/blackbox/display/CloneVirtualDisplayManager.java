@@ -260,6 +260,11 @@ public final class CloneVirtualDisplayManager {
     }
 
     private static DisplaySpec currentHostSpoofSpec() {
+        // TRUE kill switch: while this is on, every spoof application point below (the global
+        // Resources.getSystem() swap, cached DisplayInfo patching, WindowManager size/density
+        // overrides) is skipped completely, regardless of what is registered for launch bookkeeping.
+        // This is the single gate all of them already check through this method.
+        if (DISPLAY_SPOOF_TEMPORARILY_DISABLED) return null;
         if (!BActivityThread.isThreadInit()) return null;
         if (GuestSafeMode.isEnabled()) return null;
         DisplaySpec spec = PROCESS_DISPLAY_SPECS.get(BActivityThread.getUserId());
@@ -621,6 +626,13 @@ public final class CloneVirtualDisplayManager {
             throw new IllegalStateException("Clone screen profile is unavailable for user " + userId);
         }
         if (spec.displayId == Display.DEFAULT_DISPLAY) {
+            if (DISPLAY_SPOOF_TEMPORARILY_DISABLED) {
+                // TRUE bypass: the caller (bindResourcesToContext) still re-assigns whatever this
+                // returns onto every Context in the chain, so returning the plain, untouched source
+                // Resources here means no ProfileResources subclass instance is ever created or
+                // installed anywhere while this switch is on -- not even with real values.
+                return source;
+            }
             // Host-display clone: layout must follow the real window, so Resources stay real.
             DisplayMetrics realMetrics = new DisplayMetrics();
             realMetrics.setTo(source.getDisplayMetrics());
