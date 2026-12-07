@@ -15,7 +15,8 @@ public final class BlackBoxMediaContract {
     public static final String USER_ID_QUERY_PARAM = "bbx_user_id";
     public static final String EXTERNAL_VOLUME = "external";
 
-    // Relative paths are presented within each clone's private virtual MediaStore namespace.
+    // The shared gallery looks like the phone's normal camera roll, so apps that open "the Camera
+    // album" (DCIM/Camera, bucket "Camera") find the shared photos and videos there.
     public static final String ROOT_IMAGES = "DCIM/Camera/";
     public static final String ROOT_VIDEOS = "DCIM/Camera/";
 

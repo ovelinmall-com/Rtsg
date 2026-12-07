@@ -37,7 +37,7 @@ public final class BlackBoxMediaStore {
     private static final String DATABASE_NAME = "media-index.db";
     private static final int DATABASE_VERSION = 3;
 
-    /** Reserved host workspace library. Guest clones use their own BlackBox user id. */
+    /** Every virtual user reads and writes this one id: there is a single gallery for all clones. */
     public static final int SHARED_USER_ID = 0;
 
     private static final Object DB_LOCK = new Object();
@@ -46,31 +46,33 @@ public final class BlackBoxMediaStore {
     private BlackBoxMediaStore() {
     }
 
-    // Media files are stored below a per-user directory in Iskander's private app storage.
-    // The clone id is part of both the folder path and the database query key.
-    public static File getGalleryBase(int userId) {
-        if (userId < 0) throw new IllegalArgumentException("Invalid virtual user id");
+    // ONE shared gallery for every clone. It lives in this host app's own external-files
+    // directory (not the phone's real DCIM), so:
+    //   - a clone's gallery grid / "send photo" picker shows exactly this shared space, whichever
+    //     app was cloned (Messenger, WhatsApp, ...), and anything a clone saves lands here too;
+    //   - nothing a clone does (including delete) can touch the user's real photos;
+    //   - the host UI fills it by importing from the real gallery or via the system Share sheet.
+    // Images and videos get separate physical roots so each root is scanned/cleaned independently.
+    // userId is intentionally ignored everywhere in this class (see SHARED_USER_ID).
+    public static File getSharedGalleryBase() {
         Context context = BlackBoxCore.getContext();
         File dir = context.getExternalFilesDir(null);
-        if (dir == null) dir = context.getFilesDir();
-        return new File(new File(dir, "CloneGalleries"), String.valueOf(userId));
-    }
-
-    /** Backward-compatible alias for the host-only workspace library (user 0). */
-    @Deprecated
-    public static File getSharedGalleryBase() {
-        return getGalleryBase(SHARED_USER_ID);
+        if (dir == null) {
+            dir = context.getFilesDir();
+        }
+        return new File(dir, "SharedGallery");
     }
 
     public static File getImagesRoot(int userId) {
-        return new File(getGalleryBase(userId), "Images");
+        return new File(getSharedGalleryBase(), "Images");
     }
 
     public static File getVideosRoot(int userId) {
-        return new File(getGalleryBase(userId), "Videos");
+        return new File(getSharedGalleryBase(), "Videos");
     }
 
     public static List<BlackBoxMediaEntry> listMediaEntries(int userId) {
+        userId = SHARED_USER_ID;
         ensureFresh(userId, MediaStore.Files.FileColumns.MEDIA_TYPE_NONE);
         synchronized (DB_LOCK) {
             return queryEntriesLocked(getDatabaseLocked(),
@@ -81,6 +83,7 @@ public final class BlackBoxMediaStore {
     }
 
     public static BlackBoxMediaEntry getEntry(int userId, long id) {
+        userId = SHARED_USER_ID;
         ensureFresh(userId, MediaStore.Files.FileColumns.MEDIA_TYPE_NONE);
         synchronized (DB_LOCK) {
             List<BlackBoxMediaEntry> entries = queryEntriesLocked(
@@ -94,6 +97,7 @@ public final class BlackBoxMediaStore {
     }
 
     public static BlackBoxMediaEntry importMedia(Context context, int userId, Uri sourceUri, String mimeHint) throws IOException {
+        userId = SHARED_USER_ID;
         if (sourceUri == null) {
             throw new IOException("Missing source URI");
         }
@@ -136,6 +140,7 @@ public final class BlackBoxMediaStore {
     }
 
     public static void rescanUser(int userId) {
+        userId = SHARED_USER_ID;
         ensureRoots(userId);
         synchronized (DB_LOCK) {
             SQLiteDatabase database = getDatabaseLocked();
@@ -162,6 +167,7 @@ public final class BlackBoxMediaStore {
      */
     public static Cursor query(int userId, Uri uri, String[] projection, String selection, String[] selectionArgs,
                                String sortOrder, int limit, int offset) {
+        userId = SHARED_USER_ID;
         int mediaType = resolveMediaType(uri);
         top.niunaijun.blackbox.app.GuestTrace.log("media", "query " + uri.getPath()
                 + " proj=" + java.util.Arrays.toString(projection) + " sel=" + selection
@@ -368,6 +374,7 @@ public final class BlackBoxMediaStore {
     }
 
     public static Uri insert(int userId, Uri uri, ContentValues values) throws IOException {
+        userId = SHARED_USER_ID;
         int mediaType = resolveMediaType(uri);
         if (mediaType == MediaStore.Files.FileColumns.MEDIA_TYPE_NONE) {
             mediaType = values.getAsInteger(BlackBoxMediaContract.COL_MEDIA_TYPE) != null
@@ -443,6 +450,7 @@ public final class BlackBoxMediaStore {
     }
 
     public static int update(int userId, Uri uri, ContentValues values, String selection, String[] selectionArgs) {
+        userId = SHARED_USER_ID;
         int mediaType = resolveMediaType(uri);
         synchronized (DB_LOCK) {
             SQLiteDatabase database = getDatabaseLocked();
@@ -457,6 +465,7 @@ public final class BlackBoxMediaStore {
     }
 
     public static int delete(int userId, Uri uri, String selection, String[] selectionArgs) {
+        userId = SHARED_USER_ID;
         int mediaType = resolveMediaType(uri);
         synchronized (DB_LOCK) {
             SQLiteDatabase database = getDatabaseLocked();
@@ -475,6 +484,7 @@ public final class BlackBoxMediaStore {
     }
 
     public static ParcelFileDescriptor openFile(int userId, Uri uri, String mode) throws IOException {
+        userId = SHARED_USER_ID;
         BlackBoxMediaEntry entry = getEntry(userId, BlackBoxMediaContract.getIdFromUri(uri));
         if (entry == null) {
             throw new IOException("Media entry not found");
@@ -487,6 +497,7 @@ public final class BlackBoxMediaStore {
     }
 
     public static String getType(int userId, Uri uri) {
+        userId = SHARED_USER_ID;
         BlackBoxMediaEntry entry = getEntry(userId, BlackBoxMediaContract.getIdFromUri(uri));
         if (entry == null) {
             int mediaType = resolveMediaType(uri);

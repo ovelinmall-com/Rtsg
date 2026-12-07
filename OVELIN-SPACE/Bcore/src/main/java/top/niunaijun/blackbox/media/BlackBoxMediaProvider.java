@@ -6,7 +6,6 @@ import android.content.ContentValues;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.Binder;
 import android.os.CancellationSignal;
 import android.os.ParcelFileDescriptor;
 import android.provider.MediaStore;
@@ -14,9 +13,6 @@ import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-
-import top.niunaijun.blackbox.core.system.BProcessManagerService;
-import top.niunaijun.blackbox.core.system.ProcessRecord;
 
 public class BlackBoxMediaProvider extends ContentProvider {
     public static final String METHOD_RESCAN = "rescan";
@@ -34,7 +30,7 @@ public class BlackBoxMediaProvider extends ContentProvider {
                         @Nullable String selection,
                         @Nullable String[] selectionArgs,
                         @Nullable String sortOrder) {
-        return BlackBoxMediaStore.query(requireAuthorizedUserId(uri), uri, projection, selection, selectionArgs, sortOrder);
+        return BlackBoxMediaStore.query(BlackBoxMediaContract.getUserId(uri), uri, projection, selection, selectionArgs, sortOrder);
     }
 
     /** Modern apps query with a Bundle (selection, sort columns, limit, offset). */
@@ -65,14 +61,13 @@ public class BlackBoxMediaProvider extends ContentProvider {
             limit = queryArgs.getInt(ContentResolver.QUERY_ARG_LIMIT, -1);
             offset = queryArgs.getInt(ContentResolver.QUERY_ARG_OFFSET, 0);
         }
-        return BlackBoxMediaStore.query(requireAuthorizedUserId(uri), uri, projection, selection,
+        return BlackBoxMediaStore.query(BlackBoxMediaContract.getUserId(uri), uri, projection, selection,
                 selectionArgs, sortOrder, limit, offset);
     }
 
     @Nullable
     @Override
     public String getType(@NonNull Uri uri) {
-        requireAuthorizedUserId(uri);
         return BlackBoxMediaStore.getType(BlackBoxMediaContract.getUserId(uri), uri);
     }
 
@@ -80,8 +75,7 @@ public class BlackBoxMediaProvider extends ContentProvider {
     @Override
     public Uri insert(@NonNull Uri uri, @Nullable ContentValues values) {
         try {
-            int userId = requireAuthorizedUserId(uri);
-            Uri insertedUri = BlackBoxMediaStore.insert(userId, uri, values != null ? values : new ContentValues());
+            Uri insertedUri = BlackBoxMediaStore.insert(BlackBoxMediaContract.getUserId(uri), uri, values != null ? values : new ContentValues());
             notifyMediaChange(uri);
             return insertedUri;
         } catch (Exception e) {
@@ -91,8 +85,7 @@ public class BlackBoxMediaProvider extends ContentProvider {
 
     @Override
     public int delete(@NonNull Uri uri, @Nullable String selection, @Nullable String[] selectionArgs) {
-        int userId = requireAuthorizedUserId(uri);
-        int deleted = BlackBoxMediaStore.delete(userId, uri, selection, selectionArgs);
+        int deleted = BlackBoxMediaStore.delete(BlackBoxMediaContract.getUserId(uri), uri, selection, selectionArgs);
         if (deleted > 0) {
             notifyMediaChange(uri);
         }
@@ -104,8 +97,7 @@ public class BlackBoxMediaProvider extends ContentProvider {
                       @Nullable ContentValues values,
                       @Nullable String selection,
                       @Nullable String[] selectionArgs) {
-        int userId = requireAuthorizedUserId(uri);
-        int updated = BlackBoxMediaStore.update(userId, uri, values != null ? values : new ContentValues(), selection, selectionArgs);
+        int updated = BlackBoxMediaStore.update(BlackBoxMediaContract.getUserId(uri), uri, values != null ? values : new ContentValues(), selection, selectionArgs);
         if (updated > 0) {
             notifyMediaChange(uri);
         }
@@ -116,8 +108,7 @@ public class BlackBoxMediaProvider extends ContentProvider {
     @Override
     public ParcelFileDescriptor openFile(@NonNull Uri uri, @NonNull String mode) {
         try {
-            int userId = requireAuthorizedUserId(uri);
-            return BlackBoxMediaStore.openFile(userId, uri, mode);
+            return BlackBoxMediaStore.openFile(BlackBoxMediaContract.getUserId(uri), uri, mode);
         } catch (Exception e) {
             return null;
         }
@@ -128,36 +119,12 @@ public class BlackBoxMediaProvider extends ContentProvider {
     public Bundle call(@NonNull String method, @Nullable String arg, @Nullable Bundle extras) {
         if (METHOD_RESCAN.equals(method)) {
             int userId = extras != null ? extras.getInt(EXTRA_USER_ID, 0) : 0;
-            requireAuthorizedUserId(userId);
             BlackBoxMediaStore.rescanUser(userId);
             Bundle result = new Bundle();
             result.putBoolean("success", true);
             return result;
         }
         return super.call(method, arg, extras);
-    }
-
-
-    /**
-     * Enforce the BlackBox virtual-user boundary at the host-side provider. All guest
-     * processes share the host application UID, so the URI query parameter alone is
-     * not an authorization boundary. Resolve the Binder caller PID back to its
-     * ProcessRecord and reject cross-clone or host-gallery requests from a guest. This
-     * provider is hosted in the BlackBox service process so the process registry used
-     * here is the authoritative one, rather than a per-process empty copy.
-     */
-    private int requireAuthorizedUserId(Uri uri) {
-        return requireAuthorizedUserId(BlackBoxMediaContract.getUserId(uri));
-    }
-
-    private int requireAuthorizedUserId(int requestedUserId) {
-        ProcessRecord caller = BProcessManagerService.get().findProcessByPid(Binder.getCallingPid());
-        int allowedUserId = caller != null ? caller.userId : BlackBoxMediaStore.SHARED_USER_ID;
-        if (requestedUserId != allowedUserId) {
-            throw new SecurityException("BlackBox media namespace access denied: caller user="
-                    + allowedUserId + ", requested user=" + requestedUserId);
-        }
-        return allowedUserId;
     }
 
     private void notifyMediaChange(Uri privateUri) {
