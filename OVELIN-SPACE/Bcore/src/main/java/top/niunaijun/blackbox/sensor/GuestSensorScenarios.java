@@ -68,6 +68,14 @@ public final class GuestSensorScenarios {
         CloneStateFiles.write("sensors_" + userId, state);
     }
 
+    /** Called when a clone is deleted, so a NEW clone later given the same (recycled) userId
+     *  never inherits the deleted clone's sensor scenarios. */
+    public static void clear(int userId) {
+        if (userId < 0) return;
+        REGISTRY.remove(userId);
+        CloneStateFiles.delete("sensors_" + userId);
+    }
+
     /** Host process: answer a clone process asking for its scenarios. */
     public static Bundle snapshotBundle(int userId) {
         Bundle result = new Bundle();

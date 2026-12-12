@@ -32,6 +32,12 @@ public final class GuestAdvertisingId {
         return new UUID(hi, lo).toString();
     }
 
+    /** Called when a clone is deleted, so a NEW clone later given the same (recycled) userId
+     *  never inherits the deleted clone's advertising id. */
+    public static void clear(int userId) {
+        CloneStateFiles.delete("adid_" + userId);
+    }
+
     public static String idFor(int userId) {
         try {
             Properties saved = CloneStateFiles.read("adid_" + userId);

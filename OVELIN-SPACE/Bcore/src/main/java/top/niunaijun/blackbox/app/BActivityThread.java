@@ -551,6 +551,20 @@ public class BActivityThread extends IBActivityThread.Stub {
         VirtualRuntime.setupRuntime(processName, applicationInfo);
 
         BRVMRuntime.get(BRVMRuntime.get().getRuntime()).setTargetSdkVersion(applicationInfo.targetSdkVersion);
+        try {
+            // Raise this clone process's own heap ceiling to the device's real large-heap maximum.
+            // On at least one ROM this project runs on, android:largeHeap="true" (already declared in
+            // this app's own manifest) is not honored for named sub-processes (":pN", which is how
+            // every clone here runs), capping them at the small default heap regardless of that flag;
+            // apps that need more (e.g. ones bundling ML Kit) then crash with OutOfMemoryError even
+            // though they run fine installed normally. This is what stock Android's own ActivityThread
+            // calls for every process it DOES grant large heap to, so this only restores that for the
+            // processes that were missing it here -- it is a no-op where largeHeap was already applied.
+            BRVMRuntime.get(BRVMRuntime.get().getRuntime()).clearGrowthLimit();
+            GuestTrace.log("init", "heap growth limit cleared for this clone process");
+        } catch (Throwable error) {
+            GuestTrace.log("init", "could not clear heap growth limit: " + error);
+        }
         if (BuildCompat.isS()) {
             BRCompatibility.get().setTargetSdkVersion(applicationInfo.targetSdkVersion);
         }
