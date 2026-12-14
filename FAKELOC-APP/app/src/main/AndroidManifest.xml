@@ -10,6 +10,8 @@
          بتفلتر قائمة "Select mock location app" على أساسها -->
     <uses-permission android:name="android.permission.ACCESS_MOCK_LOCATION"
         tools:ignore="ProtectedPermissions"/>
+    <!-- عشان الخدمة تفضل شغالة في الخلفية وما يوقفها توفير البطارية -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
 
     <application
         android:label="Location Privacy"

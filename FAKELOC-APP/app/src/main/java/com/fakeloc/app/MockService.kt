@@ -20,20 +20,28 @@ class MockService : Service() {
     private var lat = 0.0
     private var lon = 0.0
     private var lm: LocationManager? = null
-    private val provider = LocationManager.GPS_PROVIDER
+
+    // نزوّر المزودين الاثنين اللي التطبيقات بتعتمد عليهم عادة: GPS والشبكة
+    private val providers = listOf(
+        LocationManager.GPS_PROVIDER,
+        LocationManager.NETWORK_PROVIDER
+    )
 
     private val tick = object : Runnable {
         override fun run() {
             try {
-                val l = Location(provider).apply {
-                    latitude = lat
-                    longitude = lon
-                    accuracy = 5f
-                    altitude = 0.0
-                    time = System.currentTimeMillis()
-                    elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+                val m = lm ?: return
+                for (p in providers) {
+                    val l = Location(p).apply {
+                        latitude = lat
+                        longitude = lon
+                        accuracy = 5f
+                        altitude = 0.0
+                        time = System.currentTimeMillis()
+                        elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+                    }
+                    m.setTestProviderLocation(p, l)
                 }
-                lm?.setTestProviderLocation(provider, l)
                 handler.postDelayed(this, 1000)
             } catch (e: Exception) {
                 fail("خطأ: " + e.message)
@@ -55,12 +63,14 @@ class MockService : Service() {
         try {
             val m = getSystemService(LOCATION_SERVICE) as LocationManager
             lm = m
-            try { m.removeTestProvider(provider) } catch (_: Exception) {}
-            m.addTestProvider(
-                provider, false, false, false, false,
-                true, true, true, Criteria.POWER_LOW, Criteria.ACCURACY_FINE
-            )
-            m.setTestProviderEnabled(provider, true)
+            for (p in providers) {
+                try { m.removeTestProvider(p) } catch (_: Exception) {}
+                m.addTestProvider(
+                    p, false, false, false, false,
+                    true, true, true, Criteria.POWER_LOW, Criteria.ACCURACY_FINE
+                )
+                m.setTestProviderEnabled(p, true)
+            }
         } catch (e: SecurityException) {
             fail("اختار التطبيق في Developer options ← Select mock location app")
             return START_NOT_STICKY
@@ -81,7 +91,9 @@ class MockService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacks(tick)
-        try { lm?.removeTestProvider(provider) } catch (_: Exception) {}
+        for (p in providers) {
+            try { lm?.removeTestProvider(p) } catch (_: Exception) {}
+        }
         super.onDestroy()
     }
 
@@ -93,7 +105,7 @@ class MockService : Service() {
             NotificationChannel(channelId, "Mock location", NotificationManager.IMPORTANCE_LOW)
         )
         return Notification.Builder(this, channelId)
-            .setContentTitle("الموقع المزيف شغال")
+            .setContentTitle("قيد التشغيل")
             .setSmallIcon(android.R.drawable.ic_menu_mylocation)
             .build()
     }
