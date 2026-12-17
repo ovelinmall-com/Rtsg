@@ -132,7 +132,9 @@ private class CssLinear(
 private fun evenly(n: Int): List<Float> = List(n) { if (n == 1) 0f else it / (n - 1f) }
 
 /** bg-gradient-to-X from-… via-… to-… */
-fun cssGrad(dir: GDir, vararg colors: Color): Brush = CssLinear(dir, null, colors.toList(), evenly(colors.size))
+fun cssGrad(dir: GDir, colors: List<Color>): Brush = CssLinear(dir, null, colors, evenly(colors.size))
+fun cssGrad(dir: GDir, c1: Color, c2: Color): Brush = cssGrad(dir, listOf(c1, c2))
+fun cssGrad(dir: GDir, c1: Color, c2: Color, c3: Color): Brush = cssGrad(dir, listOf(c1, c2, c3))
 
 /** linear-gradient(<deg>, color pos, …) */
 fun cssGradDeg(deg: Float, stops: List<Pair<Float, Color>>): Brush =

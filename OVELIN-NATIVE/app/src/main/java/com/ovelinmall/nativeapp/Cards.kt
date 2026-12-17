@@ -217,12 +217,15 @@ fun CardGrid(
                         when (cell.kind) {
                             0 -> ServiceCard(cell.item!!, maintenance[cell.item.slug] ?: false, onNavigate)
                             1 -> {
-                                val vis = remember { MutableTransitionState(false).apply { targetState = true } }
-                                AnimatedVisibility(
-                                    visibleState = vis,
-                                    enter = fadeIn(tween(200, delayMillis = cell.idx * 40)) +
-                                        scaleIn(tween(200, delayMillis = cell.idx * 40), initialScale = 0.88f)
-                                ) { ServiceCard(cell.item!!, maintenance[cell.item.slug] ?: false, onNavigate) }
+                                var shown by remember { mutableStateOf(false) }
+                                LaunchedEffect(Unit) { shown = true }
+                                val enterAlpha by animateFloatAsState(
+                                    if (shown) 1f else 0f, tween(200, delayMillis = cell.idx * 40), label = "cardAlpha")
+                                val enterScale by animateFloatAsState(
+                                    if (shown) 1f else 0.88f, tween(200, delayMillis = cell.idx * 40), label = "cardScale")
+                                Box(Modifier.graphicsLayer { alpha = enterAlpha; scaleX = enterScale; scaleY = enterScale }) {
+                                    ServiceCard(cell.item!!, maintenance[cell.item.slug] ?: false, onNavigate)
+                                }
                             }
                             else -> MoreCard(onToggleMore)
                         }
