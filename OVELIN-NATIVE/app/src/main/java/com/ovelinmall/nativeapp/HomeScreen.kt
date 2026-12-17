@@ -49,84 +49,38 @@ fun Modifier.fancyCard(corner: Float): Modifier {
         .border(2.dp, Color(200, 200, 200).copy(alpha = 0.55f), shape)
 }
 
-private sealed interface SmmState {
-    object Loading : SmmState
-    object Failed : SmmState
-    class Data(val list: List<Smm2Platform>) : SmmState
-}
-
-private fun fmt(n: Long): String = String.format(Locale.US, "%,d", n)
-
 @Composable
 fun HomeScreen(onNavigate: (String) -> Unit) {
-    val stats by produceState<Result<Stats>?>(null) {
-        while (true) { value = runCatching { Api.stats() }; delay(30_000) }
-    }
     val maintenance by produceState(emptyMap<String, Boolean>()) {
         while (true) { runCatching { Api.maintenance() }.onSuccess { value = it }; delay(300_000) }
     }
-    var smm by remember { mutableStateOf<SmmState>(SmmState.Loading) }
-    var retryTick by remember { mutableIntStateOf(0) }
-    var fetching by remember { mutableStateOf(false) }
-    LaunchedEffect(retryTick) {
-        while (true) {
-            fetching = true
-            val r = runCatching { Api.smm2Platforms() }
-            fetching = false
-            r.onSuccess { smm = SmmState.Data(it) }.onFailure { smm = SmmState.Failed }
-            if (r.isFailure || r.getOrThrow().isNotEmpty()) break
-            delay(15_000)
-        }
-    }
-    var expanded by remember { mutableStateOf(false) }
+    var gamesExpanded by remember { mutableStateOf(false) }
+    var subsExpanded by remember { mutableStateOf(false) }
 
-    Box(Modifier.fillMaxSize().background(Color.White)) {
+    Box(Modifier.fillMaxSize()) {
+        PinkGlassBackdrop(Modifier.matchParentSize())
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             HomeHeader(onNavigate)
-            WelcomeCard(stats, onNavigate)
+            WelcomeCard(onNavigate)
             Box(Modifier.padding(horizontal = 16.dp)) { HomeSearchBar() }
             HeroBlock(onNavigate)
             FeaturesStrip()
 
-            // Social media boosting 1
-            SectionTitle("خدمات رشق السوشيل ميديا 1")
-            CardGrid(items = SOCIAL_FEATURED, maintenance = maintenance, onNavigate = onNavigate)
+            // Games (GAME_SERVICES_ENABLED)
+            SectionTitle("خدمات الألعاب")
+            CardGrid(
+                items = CatalogData.gamesFeatured, extraItems = CatalogData.gamesExtra,
+                showMore = true, expanded = gamesExpanded, onToggleMore = { gamesExpanded = !gamesExpanded },
+                tag = "تسليم فوري", tagIcon = "gamepad-2", maintenance = maintenance, onNavigate = onNavigate
+            )
 
-            // Social media boosting 2
-            SectionTitle("خدمات رشق السوشيل ميديا 2")
-            when (val s = smm) {
-                is SmmState.Loading -> SkeletonGrid()
-                is SmmState.Failed -> Column(
-                    Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp).fillMaxWidth()
-                        .background(Tw.pink50, RoundedCornerShape(16.dp))
-                        .border(1.dp, Tw.pink200, RoundedCornerShape(16.dp)).padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    T("تعذّر تحميل خدمات الرشق 2", 14f, 700, Tw.pink700, lh = 1.4286f)
-                    Spacer(Modifier.height(8.dp))
-                    Box(
-                        Modifier.alpha(if (fetching) 0.5f else 1f)
-                            .pressable(0.95f) { if (!fetching) { smm = SmmState.Loading; retryTick++ } }
-                            .background(Tw.pink600, RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 6.dp)
-                    ) { T(if (fetching) "جارٍ المحاولة..." else "إعادة المحاولة", 12f, 700, Color.White, lh = 1.3333f) }
-                }
-                is SmmState.Data -> {
-                    val (featured, extra) = remember(s.list) { computeSmm2(s.list) }
-                    if (featured.isEmpty()) {
-                        Box(
-                            Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp).fillMaxWidth()
-                                .background(Tw.pink50, RoundedCornerShape(16.dp)).padding(16.dp),
-                            contentAlignment = Alignment.Center
-                        ) { T("الخدمات قيد الإضافة قريباً", 12f, 400, Tw.pink600, lh = 1.3333f) }
-                    } else {
-                        CardGrid(
-                            items = featured, extraItems = extra, showMore = extra.isNotEmpty(),
-                            expanded = expanded, onToggleMore = { expanded = !expanded },
-                            maintenance = maintenance, onNavigate = onNavigate
-                        )
-                    }
-                }
-            }
+            // App subscriptions (APP_SUBSCRIPTIONS_ENABLED)
+            SectionTitle("اشتراكات التطبيقات")
+            CardGrid(
+                items = CatalogData.subsFeatured, extraItems = CatalogData.subsExtra,
+                showMore = true, expanded = subsExpanded, onToggleMore = { subsExpanded = !subsExpanded },
+                tag = "أفضل سعر", tagIcon = "crown", maintenance = maintenance, onNavigate = onNavigate
+            )
 
             WhyUs()
             AboutAccordion()
@@ -134,38 +88,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             FooterBlock()
         }
         BottomNav("/", onNavigate, Modifier.align(Alignment.BottomCenter))
-    }
-}
-
-private fun computeSmm2(data: List<Smm2Platform>): Pair<List<ServiceItem>, List<ServiceItem>> {
-    val list = data.filter { it.slug !in SMM1_ONLY_PROVIDER_SLUGS }
-    val bySlug = list.associateBy { it.slug }
-    fun toItem(p: Smm2Platform) = ServiceItem(
-        name = p.name, hint = p.hint, slug = "smm2-${p.slug}", href = "/social2/${p.slug}",
-        logo = "social2/logos/${p.slug}.png", iconName = null, brandColor = null
-    )
-    val priority = SMM2_PRIORITY_SLUGS.mapNotNull { bySlug[it]?.let(::toItem) }
-    val previous = SMM2_ORIGINAL_SLUGS.mapNotNull { o ->
-        val orig = SOCIAL_FEATURED.find { it.slug == o }
-        if (bySlug[o] != null && orig != null) orig.copy(slug = "smm2-$o", href = "/social2/$o") else null
-    }
-    val placed = (SMM2_PRIORITY_SLUGS + SMM2_ORIGINAL_SLUGS).toSet()
-    val extra = list.filter { it.slug !in placed }.map(::toItem)
-    val featured = priority + previous
-    if (featured.isEmpty()) return extra.take(4) to extra.drop(4)
-    return featured to extra
-}
-
-@Composable
-private fun SkeletonGrid() {
-    val inf = rememberInfiniteTransition(label = "pulse")
-    val a by inf.animateFloat(1f, 0.5f, infiniteRepeatable(keyframes { durationMillis = 2000; 1f at 0; 0.5f at 1000; 1f at 2000 }), label = "a")
-    Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        for (r in 0 until 2) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            for (c in 0 until 2) Box(
-                Modifier.weight(1f).aspectRatio(1f).alpha(a).background(Tw.pink100.copy(alpha = 0.6f), RoundedCornerShape(24.dp))
-            )
-        }
+        Chatbot(Modifier.align(Alignment.BottomEnd))
     }
 }
 
@@ -202,9 +125,7 @@ private fun HomeHeader(onNavigate: (String) -> Unit) {
 }
 
 @Composable
-private fun WelcomeCard(stats: Result<Stats>?, onNavigate: (String) -> Unit) {
-    fun n(pick: (Stats) -> Long): String =
-        if (stats == null) "…" else stats.fold({ fmt(pick(it)) }, { "—" })
+private fun WelcomeCard(onNavigate: (String) -> Unit) {
     val shape = RoundedCornerShape(24.dp)
     Box(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 12.dp)) {
         Box(
@@ -244,20 +165,6 @@ private fun WelcomeCard(stats: Result<Stats>?, onNavigate: (String) -> Unit) {
                             append("\u2005")
                         },
                         24f, 900, Tw.pink900, Modifier.fillMaxWidth(), lh = 1.25f, align = TextAlign.Center
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    val num = SpanStyle(fontWeight = FontWeight.Black, color = Tw.rose600)
-                    TA(
-                        buildAnnotatedString {
-                            append("خدمات رشق متنوعة عبر ")
-                            withStyle(num) { append("\u2066" + n { it.platformCount } + "\u2069") }
-                            append(" منصة وتضم ")
-                            withStyle(num) { append("\u2066" + n { it.serviceCount } + "\u2069") }
-                            append(" خدمة لزيادة المتابعين والتفاعل والمشاهدات على منصات التواصل الاجتماعي. أُنجز ")
-                            withStyle(num) { append("\u2066" + n { it.completedOrderCount } + "\u2069") }
-                            append(" طلب مكتمل، بطلب سهل وتسليم سريع.")
-                        },
-                        13f, 400, Tw.pink900.copy(alpha = 0.75f), Modifier.widthIn(max = 448.dp), lh = 1.625f, align = TextAlign.Center
                     )
                     Spacer(Modifier.height(16.dp))
                     Row(

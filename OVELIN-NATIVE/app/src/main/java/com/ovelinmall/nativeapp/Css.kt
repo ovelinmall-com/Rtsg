@@ -135,6 +135,8 @@ private fun evenly(n: Int): List<Float> = List(n) { if (n == 1) 0f else it / (n 
 fun cssGrad(dir: GDir, colors: List<Color>): Brush = CssLinear(dir, null, colors, evenly(colors.size))
 fun cssGrad(dir: GDir, c1: Color, c2: Color): Brush = cssGrad(dir, listOf(c1, c2))
 fun cssGrad(dir: GDir, c1: Color, c2: Color, c3: Color): Brush = cssGrad(dir, listOf(c1, c2, c3))
+fun cssGrad(dir: GDir, c1: Color, c2: Color, c3: Color, c4: Color): Brush = cssGrad(dir, listOf(c1, c2, c3, c4))
+fun cssGrad(dir: GDir, c1: Color, c2: Color, c3: Color, c4: Color, c5: Color): Brush = cssGrad(dir, listOf(c1, c2, c3, c4, c5))
 
 /** linear-gradient(<deg>, color pos, …) */
 fun cssGradDeg(deg: Float, stops: List<Pair<Float, Color>>): Brush =
@@ -154,7 +156,13 @@ fun Modifier.cssShadow(offY: Float, blur: Float, spread: Float, color: Color, co
             val s = spread * d
             val r = RectF(-s, offY * d - s, size.width + s, size.height + offY * d + s)
             val rad = maxOf(0f, corner * d + s)
-            canvas.nativeCanvas.drawRoundRect(r, rad, rad, p)
+            val nc = canvas.nativeCanvas
+            nc.save()
+            val hole = android.graphics.Path()
+            hole.addRoundRect(RectF(0f, 0f, size.width, size.height), corner * d, corner * d, android.graphics.Path.Direction.CW)
+            nc.clipOutPath(hole)
+            nc.drawRoundRect(r, rad, rad, p)
+            nc.restore()
         }
     }
 

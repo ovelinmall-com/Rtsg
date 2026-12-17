@@ -17,6 +17,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -170,5 +173,27 @@ fun FooterBlock() {
         }
         Spacer(Modifier.height(24.dp))
         T("OVELIN MALL © 2026", 11f, 400, Tw.pink400.copy(alpha = 0.6f), Modifier.fillMaxWidth(), align = TextAlign.Center, spacing = 0.025f)
+    }
+}
+
+/** components/Chatbot.tsx: floating WhatsApp button (fixed bottom-20 left-4, 64x64, shown on every page) */
+@Composable
+fun Chatbot(modifier: Modifier = Modifier) {
+    val uri = LocalUriHandler.current
+    // in RTL, "end" is the physical left side
+    Box(modifier.padding(bottom = 80.dp, end = 16.dp)) {
+        Box(
+            Modifier.size(64.dp)
+                .pressable(0.95f) { uri.openUri("https://wa.me/249902288265") }
+                .cssShadow(0f, 20f, 4f, Tw.pink500.copy(alpha = 0.55f), 32f)
+                .drawBehind {
+                    drawCircle(Tw.pink500, radius = size.width / 2f + 1.5.dp.toPx(), style = Stroke(3.dp.toPx()))
+                }
+        ) {
+            Box(
+                Modifier.fillMaxSize().padding(5.dp).background(Color.White.copy(alpha = 0.15f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) { BrandIcon(ChatbotPath, 28.dp, Tw.pink600) }
+        }
     }
 }

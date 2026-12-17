@@ -14,26 +14,9 @@ val HERO_SLIDES = listOf(
     HeroSlide("hero/deal.webp", "عرض اليوم", "خصومات حصرية", "وفّر حتى 60% لفترة محدودة", "هدية خاصة لعملائنا", "flame", "/flash", "احجز الآن")
 )
 
-/** ServiceItem of home.tsx (social cards only: GAME_SERVICES_ENABLED / APP_SUBSCRIPTIONS_ENABLED are false on the site). */
+/** ServiceItem of home.tsx (games / app subscriptions). */
 data class ServiceItem(
     val name: String, val hint: String, val slug: String, val href: String,
-    val logo: String?, val iconName: String?, val brandColor: Color?
+    val bgImage: String?, val gradient: List<Color>,
+    val brandIconPath: String? = null, val brandColor: Color? = null
 )
-
-val SMM2_ORIGINAL_SLUGS = listOf("facebook", "instagram", "tiktok", "youtube", "telegram", "twitter", "snapchat")
-val SMM2_PRIORITY_SLUGS = listOf("ok-ru", "podcast", "rednote", "reverbnation", "rumble")
-
-/** SOCIAL_FEATURED */
-val SOCIAL_FEATURED: List<ServiceItem> = StoreData.socialFollowers.map { p ->
-    val iconOnly = p.platform == "amazon" || p.platform == "yelp"
-    ServiceItem(
-        name = p.name, hint = p.hint, slug = p.slug, href = "/game/${p.slug}",
-        logo = if (iconOnly) null else "social2/logos/${p.platform}.png",
-        iconName = if (p.platform == "amazon") "shopping-bag" else if (p.platform == "yelp") "star" else null,
-        brandColor = p.brandColor
-    )
-}
-
-/** SMM1_ONLY_PROVIDER_SLUGS */
-val SMM1_ONLY_PROVIDER_SLUGS: Set<String> =
-    StoreData.socialFollowers.map { it.platform }.filter { it !in SMM2_ORIGINAL_SLUGS }.toSet()

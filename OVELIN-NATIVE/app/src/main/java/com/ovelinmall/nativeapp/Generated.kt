@@ -286,50 +286,20 @@ object LucideData {
             "m9.17 14.83-4.24 4.24",
             "M8.0 12.0a4.0 4.0 0 1 0 8.0 0a4.0 4.0 0 1 0 -8.0 0"
         ),
+        "gamepad-2" to listOf(
+            "M6 11L10 11",
+            "M8 9L8 13",
+            "M15 12L15.01 12",
+            "M18 10L18.01 10",
+            "M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"
+        ),
     )
 }
 
 
-data class StorePlatform(val slug: String, val platform: String, val name: String, val hint: String, val brandColor: Color)
 data class SocialLink(val name: String, val note: String, val href: String, val color: Color, val border: Color, val stops: List<Pair<Float, Color>>, val iconPath: String)
 
-/** social_followers entries of lib/gamePlatforms.ts, same order. */
-object StoreData {
-    val socialFollowers = listOf(
-        StorePlatform("facebook", "facebook", "فيسبوك", "لايكات • متابعين", Color(0xFF0866FF)),
-        StorePlatform("instagram", "instagram", "انستغرام", "متابعين • لايكات", Color(0xFFE4405F)),
-        StorePlatform("snapchat", "snapchat", "سناب شات", "متابعين • مشاهدات", Color(0xFFFFFC00)),
-        StorePlatform("twitter", "twitter", "تويتر / X", "متابعين • ريتويت", Color(0xFF111111)),
-        StorePlatform("tiktok", "tiktok", "تيك توك", "متابعين • قلوب", Color(0xFF111111)),
-        StorePlatform("youtube", "youtube", "يوتيوب", "مشاهدات • لايكات", Color(0xFFFF0033)),
-        StorePlatform("telegram", "telegram", "تيليغرام", "متابعين • تعليقات", Color(0xFF229ED9)),
-        StorePlatform("spotify-social", "spotify", "سبوتيفاي", "تشغيل • متابعون • قوائم", Color(0xFF1DB954)),
-        StorePlatform("whatsapp", "whatsapp", "واتساب", "قنوات • أعضاء • تفاعلات", Color(0xFF25D366)),
-        StorePlatform("audiomack", "audiomack", "أوديومك", "تشغيل • إعجابات • متابعون", Color(0xFFFFA200)),
-        StorePlatform("kick", "kick", "كيك", "متابعون • مشاهدات البث", Color(0xFF53FC18)),
-        StorePlatform("vk", "vk", "فكونتاكتي", "متابعون • تشغيل • تفاعلات", Color(0xFF0077FF)),
-        StorePlatform("linkedin", "linkedin", "لينكدإن", "متابعون • إعجابات • زيارات", Color(0xFF0A66C2)),
-        StorePlatform("pinterest", "pinterest", "بنترست", "متابعون • حفظ • زيارات", Color(0xFFE60023)),
-        StorePlatform("twitch", "twitch", "تويتش", "متابعون • مشاهدات • بث", Color(0xFF9146FF)),
-        StorePlatform("discord", "discord", "ديسكورد", "أعضاء • تفاعلات • دعوات", Color(0xFF5865F2)),
-        StorePlatform("quora", "quora", "كورا", "متابعون • تصويت • تفاعل", Color(0xFFB92B27)),
-        StorePlatform("soundcloud", "soundcloud", "ساوند كلاود", "تشغيل • إعجابات • متابعون", Color(0xFFFF5500)),
-        StorePlatform("reddit", "reddit", "ريديت", "أعضاء • متابعون • تصويت", Color(0xFFFF4500)),
-        StorePlatform("threads", "threads", "ثريدز", "متابعون • إعجابات • تفاعل", Color(0xFF101010)),
-        StorePlatform("tumblr", "tumblr", "تمبلر", "متابعون • إعجابات • إعادة نشر", Color(0xFF001935)),
-        StorePlatform("vimeo", "vimeo", "فيميو", "مشاهدات • إعجابات • متابعون", Color(0xFF1AB7EA)),
-        StorePlatform("kwai", "kwai", "كواي", "متابعون • مشاهدات • إعجابات", Color(0xFFFF4906)),
-        StorePlatform("rutube", "rutube", "روتيوب", "مشاهدات • إعجابات • متابعون", Color(0xFF0075FF)),
-        StorePlatform("likee", "likee", "لايكي", "متابعون • مشاهدات • إعجابات", Color(0xFFFF1644)),
-        StorePlatform("deezer", "deezer", "ديزر", "تشغيل • متابعون • قوائم", Color(0xFFFEAA2D)),
-        StorePlatform("amazon", "amazon", "أمازون", "متابعون • مراجعات • تفاعل", Color(0xFFFF9900)),
-        StorePlatform("google", "google", "جوجل", "خرائط • مراجعات • نشاط تجاري", Color(0xFF4285F4)),
-        StorePlatform("yelp", "yelp", "يلب", "مراجعات • تقييمات", Color(0xFFD32323)),
-        StorePlatform("dribbble", "dribbble", "دريبل", "متابعون • إعجابات", Color(0xFFEA4C89))
-    )
-}
-
-/** SOCIAL_PLATFORMS of pages/home.tsx (follow-us section). */
+/** SOCIAL_PLATFORMS of pages/home.tsx (the store's own follow-us accounts). */
 object FollowData {
     val links = listOf(
         SocialLink("فيسبوك", "صفحتنا الرسمية", "https://www.facebook.com/profile.php?id=100047037130315", Color(0xFF1877F2), Color(0xFFD6E7FF), listOf(0.0f to Color(0xFF1877F2), 1.0f to Color(0xFF0A5DC2)), "M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"),
@@ -338,4 +308,53 @@ object FollowData {
         SocialLink("تيليجرام", "قناة OVELIN الرسمية", "https://t.me/ovelinmall", Color(0xFF229ED9), Color(0xFFD8F0FB), listOf(0.0f to Color(0xFF2AABEE), 1.0f to Color(0xFF168AC4)), "M23.954 4.57 20.93 19.057c-.23 1.104-.835 1.38-1.69.86l-4.68-3.45-2.257 2.17c-.25.25-.46.46-.94.46l.336-4.76 8.67-7.83c.378-.335-.082-.52-.588-.186l-10.72 6.75-4.62-1.447c-1.005-.314-1.025-1.005.21-1.49L22.71 3.16c.835-.308 1.565.204 1.244 1.41z"),
         SocialLink("واتساب", "قناة الأخبار والعروض", "https://whatsapp.com/channel/0029Vb99L8Z1noz2VYWyMR3j", Color(0xFF20B96B), Color(0xFFD7F3E4), listOf(0.0f to Color(0xFF25D366), 1.0f to Color(0xFF128C7E)), "M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z")
     )
+}
+
+/** simple-icons Apple Music glyph (taken from the project's own public/social2/logos/apple-music.svg). */
+const val AppleMusicPath = "M23.994 6.124a9.23 9.23 0 00-.24-2.19c-.317-1.31-1.062-2.31-2.18-3.043a5.022 5.022 0 00-1.877-.726 10.496 10.496 0 00-1.564-.15c-.04-.003-.083-.01-.124-.013H5.986c-.152.01-.303.017-.455.026-.747.043-1.49.123-2.193.4-1.336.53-2.3 1.452-2.865 2.78-.192.448-.292.925-.363 1.408-.056.392-.088.785-.1 1.18 0 .032-.007.062-.01.093v12.223c.01.14.017.283.027.424.05.815.154 1.624.497 2.373.65 1.42 1.738 2.353 3.234 2.801.42.127.856.187 1.293.228.555.053 1.11.06 1.667.06h11.03a12.5 12.5 0 001.57-.1c.822-.106 1.596-.35 2.295-.81a5.046 5.046 0 001.88-2.207c.186-.42.293-.87.37-1.324.113-.675.138-1.358.137-2.04-.002-3.8 0-7.595-.003-11.393zm-6.423 3.99v5.712c0 .417-.058.827-.244 1.206-.29.59-.76.962-1.388 1.14-.35.1-.706.157-1.07.173-.95.045-1.773-.6-1.943-1.536a1.88 1.88 0 011.038-2.022c.323-.16.67-.25 1.018-.324.378-.082.758-.153 1.134-.24.274-.063.457-.23.51-.516a.904.904 0 00.02-.193c0-1.815 0-3.63-.002-5.443a.725.725 0 00-.026-.185c-.04-.15-.15-.243-.304-.234-.16.01-.318.035-.475.066-.76.15-1.52.303-2.28.456l-2.325.47-1.374.278c-.016.003-.032.01-.048.013-.277.077-.377.203-.39.49-.002.042 0 .086 0 .13-.002 2.602 0 5.204-.003 7.805 0 .42-.047.836-.215 1.227-.278.64-.77 1.04-1.434 1.233-.35.1-.71.16-1.075.172-.96.036-1.755-.6-1.92-1.544-.14-.812.23-1.685 1.154-2.075.357-.15.73-.232 1.108-.31.287-.06.575-.116.86-.177.383-.083.583-.323.6-.714v-.15c0-2.96 0-5.922.002-8.882 0-.123.013-.25.042-.37.07-.285.273-.448.546-.518.255-.066.515-.112.774-.165.733-.15 1.466-.296 2.2-.444l2.27-.46c.67-.134 1.34-.27 2.01-.403.22-.043.442-.088.663-.106.31-.025.523.17.554.482.008.073.012.148.012.223.002 1.91.002 3.822 0 5.732z"
+
+/** WhatsApp glyph of components/Chatbot.tsx */
+const val ChatbotPath = "M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 00-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"
+
+/** GAMES_FEATURED / GAMES_EXTRA / SUBS_FEATURED / SUBS_EXTRA of pages/home.tsx, same order. */
+object CatalogData {
+    val gamesFeatured = listOf(
+        ServiceItem(name = "PUBG Mobile", hint = "شدات UC", slug = "pubg", href = "/pubg", bgImage = "games/pubg.jpg", gradient = listOf(Tw.pink500, Tw.pink500, Tw.pink600)),
+        ServiceItem(name = "Free Fire", hint = "جواهر", slug = "free-fire", href = "/freefire", bgImage = "games/free-fire.webp", gradient = listOf(Tw.pink500, Tw.pink500, Tw.pink600)),
+        ServiceItem(name = "Call of Duty", hint = "CP Points", slug = "cod", href = "/cod", bgImage = "games/cod.webp", gradient = listOf(Tw.pink500, Tw.pink500, Tw.pink600)),
+        ServiceItem(name = "Clash of Clans", hint = "جواهر", slug = "clash-of-clans", href = "/coc", bgImage = "games/clash-of-clans.jpg", gradient = listOf(Tw.pink500, Tw.pink500, Tw.pink600)),
+        ServiceItem(name = "Clash Royale", hint = "جواهر", slug = "clash-royale", href = "/cr", bgImage = "games/clash-royale.jpg", gradient = listOf(Tw.pink500, Tw.pink500, Tw.pink600)),
+        ServiceItem(name = "Mobile Legends", hint = "Diamond", slug = "mobile-legends", href = "/ml", bgImage = "games/mobile-legends.webp", gradient = listOf(Tw.pink500, Tw.pink500, Tw.pink600)),
+        ServiceItem(name = "Genshin Impact", hint = "Genesis Crystals", slug = "genshin-impact", href = "/gi", bgImage = "games/genshin-impact.jpg", gradient = listOf(Tw.pink500, Tw.pink500, Tw.pink600))
+    )
+
+    val gamesExtra = listOf(
+        ServiceItem(name = "EA FC Mobile", hint = "FC Points • كرة القدم", slug = "fc-mobile", href = "/fc", bgImage = "games/fc-mobile.jpg", gradient = listOf(Tw.emerald600, Tw.green700, Tw.teal800)),
+        ServiceItem(name = "Roblox", hint = "Robux", slug = "roblox", href = "/rb", bgImage = "games/roblox.jpg", gradient = listOf(Tw.rose600, Tw.red700, Tw.rose900)),
+        ServiceItem(name = "Fortnite", hint = "V-Bucks", slug = "fortnite", href = "/fn", bgImage = "games/fortnite.webp", gradient = listOf(Tw.blue600, Tw.indigo700, Tw.violet800)),
+        ServiceItem(name = "Valorant", hint = "VP Points", slug = "valorant", href = "/vl", bgImage = "games/valorant.webp", gradient = listOf(Tw.rose700, Tw.red800, Tw.zinc900)),
+        ServiceItem(name = "Brawl Stars", hint = "Gems • Brawlers", slug = "brawl-stars", href = "/bs", bgImage = "games/brawl-stars.jpg", gradient = listOf(Tw.amber500, Tw.orange600, Tw.rose700)),
+        ServiceItem(name = "Honor of Kings", hint = "Tokens", slug = "honor-of-kings", href = "/hok", bgImage = "games/honor-of-kings.jpg", gradient = listOf(Tw.violet700, Tw.purple800, Tw.indigo900)),
+        ServiceItem(name = "Stumble Guys", hint = "Gems • Skins", slug = "stumble-guys", href = "/sg", bgImage = "games/stumble-guys.jpg", gradient = listOf(Tw.cyan500, Tw.sky600, Tw.blue800))
+    )
+
+    val subsFeatured = listOf(
+        ServiceItem(name = "Netflix", hint = "اشتراك شهري", slug = "netflix", href = "/game/netflix", bgImage = "subs/netflix.jpg", gradient = listOf(Tw.pink400, Tw.pink500, Tw.rose600)),
+        ServiceItem(name = "Shahid VIP", hint = "اشتراك سنوي", slug = "shahid-vip", href = "/game/shahid-vip", bgImage = "subs/shahid.jpg", gradient = listOf(Tw.pink400, Tw.pink500, Tw.rose600)),
+        ServiceItem(name = "Spotify", hint = "Premium", slug = "spotify", href = "/game/spotify", bgImage = "subs/spotify.jpg", gradient = listOf(Tw.pink400, Tw.pink500, Tw.rose600)),
+        ServiceItem(name = "YouTube Premium", hint = "بدون إعلانات", slug = "youtube-premium", href = "/game/youtube-premium", bgImage = "subs/youtube.jpg", gradient = listOf(Tw.pink400, Tw.pink500, Tw.rose600)),
+        ServiceItem(name = "ChatGPT Plus", hint = "GPT-4 + إضافات", slug = "chatgpt-plus", href = "/game/chatgpt-plus", bgImage = "subs/chatgpt.jpg", gradient = listOf(Tw.pink400, Tw.pink500, Tw.rose600)),
+        ServiceItem(name = "Disney+", hint = "اشتراك عائلي", slug = "disney-plus", href = "/game/disney-plus", bgImage = "subs/disney.jpg", gradient = listOf(Tw.pink400, Tw.pink500, Tw.rose600)),
+        ServiceItem(name = "Apple Music", hint = "اشتراك شهري", slug = "apple-music", href = "/game/apple-music", bgImage = null, gradient = listOf(Tw.pink400, Tw.pink500, Tw.rose600), brandIconPath = AppleMusicPath, brandColor = Color(0xFFFA243C))
+    )
+
+    val subsExtra = listOf(
+        ServiceItem(name = "Telegram Premium", hint = "اشتراك مميز", slug = "telegram-premium", href = "/game/telegram-premium", bgImage = "subs/telegram.jpg", gradient = listOf(Tw.sky500, Tw.blue600, Tw.blue800)),
+        ServiceItem(name = "Canva Pro", hint = "تصميم احترافي", slug = "canva-pro", href = "/game/canva-pro", bgImage = "subs/canva.jpg", gradient = listOf(Tw.violet600, Tw.purple700, Tw.fuchsia800)),
+        ServiceItem(name = "Amazon Prime", hint = "فيديو • توصيل", slug = "amazon-prime", href = "/game/amazon-prime", bgImage = "subs/amazon.jpg", gradient = listOf(Tw.sky600, Tw.blue700, Tw.indigo800)),
+        ServiceItem(name = "Microsoft 365", hint = "Office + Cloud", slug = "microsoft-365", href = "/game/microsoft-365", bgImage = "subs/microsoft.jpg", gradient = listOf(Tw.orange500, Tw.amber600, Tw.yellow700)),
+        ServiceItem(name = "Anghami", hint = "موسيقى عربية", slug = "anghami", href = "/game/anghami", bgImage = "subs/anghami.jpg", gradient = listOf(Tw.fuchsia600, Tw.pink700, Tw.rose800)),
+        ServiceItem(name = "OSN+", hint = "رياضة • ترفيه", slug = "osn-plus", href = "/game/osn-plus", bgImage = "subs/osn.jpg", gradient = listOf(Tw.zinc700, Tw.slate800, Tw.zinc900))
+    )
+
 }

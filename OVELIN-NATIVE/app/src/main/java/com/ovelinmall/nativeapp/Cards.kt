@@ -21,7 +21,9 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -40,10 +42,11 @@ val PrimaryPink = Color.hsl(336f, 1f, 0.5f) // --primary
 private fun assetUrl(path: String) = "file:///android_asset/$path"
 
 private val DropShadowLg = Shadow(Color.Black.copy(alpha = 0.15f), Offset(0f, 4f), 4f)
+private val DropShadowSm = Shadow(Color.Black.copy(alpha = 0.1f), Offset(0f, 1f), 2f)
 
-/** ServiceCard of home.tsx (social cards: showSocialEmojis = true, GRAD_SOCIAL) */
+/** ServiceCard of home.tsx — game / subscription variant (full-bleed photo, pink vignette, tag pill) */
 @Composable
-fun ServiceCard(item: ServiceItem, inMaintenance: Boolean, onNavigate: (String) -> Unit) {
+fun ServiceCard(item: ServiceItem, tag: String, tagIcon: String, inMaintenance: Boolean, onNavigate: (String) -> Unit) {
     var showModal by remember { mutableStateOf(false) }
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
@@ -61,49 +64,62 @@ fun ServiceCard(item: ServiceItem, inMaintenance: Boolean, onNavigate: (String) 
                 .graphicsLayer { scaleX = sc; scaleY = sc; translationY = ty * density }
                 .cssShadow(4f, 16f, -4f, Color(0xFFBE185D).copy(alpha = 0.30f), 24f)
                 .clip(boxShape)
-                .background(cssGrad(GDir.BR, Color.White, Tw.pink100, Tw.fuchsia50))
+                .background(cssGrad(GDir.BR, item.gradient))
                 .border(1.dp, Tw.pink200.copy(alpha = 0.6f), boxShape)
         ) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val w = maxWidth
-                val h = maxHeight
-                val contentH = h - w * 0.30f
-                val innerW = w * 0.62f
-                val innerH = contentH * 0.62f
-                val innerShape = RoundedCornerShape(w * 0.62f * 0.22f)
-                // logo / icon block (paddingBottom 30%)
-                Box(Modifier.fillMaxSize().padding(bottom = w * 0.30f), contentAlignment = Alignment.Center) {
-                    val blockMod = Modifier.width(innerW).height(innerH)
-                        .cssShadow(10f, 28f, 0f, Color.Black.copy(alpha = 0.22f), (w * 0.62f * 0.22f).value)
-                        .clip(innerShape)
-                        .background(Color.White)
-                        .border(1.dp, Color.Black.copy(alpha = 0.05f), innerShape)
-                    if (item.logo != null) {
-                        Box(blockMod.padding(w * 0.13f)) {
-                            AsyncImage(
-                                model = assetUrl(item.logo),
-                                contentDescription = item.name,
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier.fillMaxSize()
-                            )
+                if (item.bgImage != null) {
+                    AsyncImage(
+                        model = assetUrl(item.bgImage),
+                        contentDescription = item.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    // pink vignette: radial-gradient(ellipse at 50% 50%, transparent 38%, ... 100%)
+                    Box(
+                        Modifier.fillMaxSize().drawBehind {
+                            val cw = size.width
+                            val ch = size.height
+                            val pink = Color(0xFFEC4899)
+                            val rose = Color(0xFFBE185D)
+                            val deep = Color(0xFF9D174D)
+                            withTransform({ scale(1f, ch / cw, Offset(cw / 2f, ch / 2f)) }) {
+                                drawRect(
+                                    brush = Brush.radialGradient(
+                                        0.38f to pink.copy(alpha = 0f),
+                                        0.65f to pink.copy(alpha = 0.13f),
+                                        0.88f to rose.copy(alpha = 0.32f),
+                                        1f to deep.copy(alpha = 0.48f),
+                                        center = Offset(cw / 2f, ch / 2f),
+                                        radius = cw * 0.70710678f
+                                    ),
+                                    topLeft = Offset(0f, ch / 2f - cw / 2f),
+                                    size = Size(cw, cw)
+                                )
+                            }
                         }
-                    } else if (item.iconName != null) {
-                        Box(blockMod, contentAlignment = Alignment.Center) {
-                            Lucide(item.iconName, innerW * 0.64f, item.brandColor ?: Color(0xFFBE185D))
-                        }
+                    )
+                } else if (item.brandIconPath != null && item.brandColor != null) {
+                    Box(Modifier.fillMaxSize().absoluteOffset(y = (-12).dp), contentAlignment = Alignment.Center) {
+                        BrandIcon(item.brandIconPath, w * 0.75f, item.brandColor.copy(alpha = 0.38f))
                     }
                 }
                 // bottom gradient for legibility
                 Box(Modifier.fillMaxSize().background(cssGrad(GDir.T, Color.Black.copy(alpha = 0.75f), Color.Black.copy(alpha = 0.10f), Color.Transparent)))
-                // pink stars (static, opacity .4)
-                val star = Color(0xFFF9A8D4).copy(alpha = 0.4f)
-                T("★", 9f, 400, star, Modifier.align(Alignment.TopStart).padding(top = h * 0.11f, start = w * 0.18f))
-                T("✦", 9f, 400, star, Modifier.align(Alignment.TopEnd).padding(top = h * 0.28f, end = w * 0.14f))
-                T("★", 9f, 400, star, Modifier.align(Alignment.TopStart).padding(top = h * 0.52f, start = w * 0.12f))
-                T("✦", 9f, 400, star, Modifier.align(Alignment.TopEnd).padding(top = h * 0.70f, end = w * 0.20f))
-                T("★", 9f, 400, star, Modifier.align(Alignment.TopStart).padding(top = h * 0.38f, start = w * 0.28f))
-                // OVELIN label (top-2.5 right-2.5)
-                T("OVELIN", 8.5f, 900, Tw.rose700.copy(alpha = 0.7f), Modifier.align(Alignment.TopStart).padding(top = 10.dp, start = 10.dp), spacing = 0.22f)
+                // OVELIN MALL (top-2 left-2)
+                T("OVELIN MALL", 8.5f, 900, Color.White.copy(alpha = 0.6f), Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp), spacing = 0.2f, shadow = DropShadowSm)
+                // tag pill (top-2 right-2)
+                Row(
+                    Modifier.align(Alignment.TopStart).padding(top = 8.dp, start = 8.dp)
+                        .background(Color.White.copy(alpha = 0.25f), CircleShape)
+                        .border(1.dp, Color.White.copy(alpha = 0.30f), CircleShape)
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Lucide(tagIcon, 12.dp, Color.White)
+                    T(tag, 10f, 700, Color.White)
+                }
                 // name + hint + arrow
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(10.dp)) {
                     T(item.name, 14f, 800, Color.White, lh = 1.25f, maxLines = 1, shadow = DropShadowLg)
@@ -200,6 +216,7 @@ fun MoreCard(onClick: () -> Unit) {
 fun CardGrid(
     items: List<ServiceItem>, extraItems: List<ServiceItem> = emptyList(),
     showMore: Boolean = false, expanded: Boolean = false, onToggleMore: () -> Unit = {},
+    tag: String, tagIcon: String,
     maintenance: Map<String, Boolean>, onNavigate: (String) -> Unit
 ) {
     // cells: 0 = main card, 1 = extra card (animated), 2 = more card
@@ -215,7 +232,7 @@ fun CardGrid(
                 for (cell in row) {
                     Box(Modifier.weight(1f)) {
                         when (cell.kind) {
-                            0 -> ServiceCard(cell.item!!, maintenance[cell.item.slug] ?: false, onNavigate)
+                            0 -> ServiceCard(cell.item!!, tag, tagIcon, maintenance[cell.item.slug] ?: false, onNavigate)
                             1 -> {
                                 var shown by remember { mutableStateOf(false) }
                                 LaunchedEffect(Unit) { shown = true }
@@ -224,7 +241,7 @@ fun CardGrid(
                                 val enterScale by animateFloatAsState(
                                     if (shown) 1f else 0.88f, tween(200, delayMillis = cell.idx * 40), label = "cardScale")
                                 Box(Modifier.graphicsLayer { alpha = enterAlpha; scaleX = enterScale; scaleY = enterScale }) {
-                                    ServiceCard(cell.item!!, maintenance[cell.item.slug] ?: false, onNavigate)
+                                    ServiceCard(cell.item!!, tag, tagIcon, maintenance[cell.item.slug] ?: false, onNavigate)
                                 }
                             }
                             else -> MoreCard(onToggleMore)
