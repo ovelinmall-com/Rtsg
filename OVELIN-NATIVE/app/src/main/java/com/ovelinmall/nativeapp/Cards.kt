@@ -37,7 +37,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 
-val PrimaryPink = Color.hsl(336f, 1f, 0.5f) // --primary
+val PrimaryPink = Color.hsl(347f, 0.77f, 0.50f) // brand red (#e11d48), was --primary hot pink
 
 private fun assetUrl(path: String) = "file:///android_asset/$path"
 
@@ -55,14 +55,29 @@ fun ServiceCard(item: ServiceItem, tag: String, tagIcon: String, inMaintenance: 
     val boxShape = RoundedCornerShape(24.dp)
 
     Column(
-        Modifier.fillMaxWidth().clickable(interactionSource = src, indication = null) {
-            if (inMaintenance) showModal = true else onNavigate(item.href)
-        }
+        Modifier.fillMaxWidth()
+            .drawBehind {
+                // white strip continues up behind the photo's rounded bottom corners
+                val r = 24.dp.toPx()
+                val top = size.width * 4f / 3f - r
+                val p = androidx.compose.ui.graphics.Path()
+                p.addRoundRect(
+                    androidx.compose.ui.geometry.RoundRect(
+                        androidx.compose.ui.geometry.Rect(0f, top, size.width, size.height),
+                        topLeft = CornerRadius.Zero, topRight = CornerRadius.Zero,
+                        bottomRight = CornerRadius(r), bottomLeft = CornerRadius(r)
+                    )
+                )
+                drawPath(p, Color.White)
+            }
+            .clickable(interactionSource = src, indication = null) {
+                if (inMaintenance) showModal = true else onNavigate(item.href)
+            }
     ) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(3f / 4f)
                 .graphicsLayer { scaleX = sc; scaleY = sc; translationY = ty * density }
-                .cssShadow(4f, 16f, -4f, Color(0xFFBE185D).copy(alpha = 0.30f), 24f)
+                .cssShadow(4f, 16f, -4f, Color(0xFFBE123C).copy(alpha = 0.30f), 24f)
                 .clip(boxShape)
                 .background(cssGrad(GDir.BR, item.gradient))
                 .border(1.dp, Tw.pink200.copy(alpha = 0.6f), boxShape)
@@ -81,9 +96,9 @@ fun ServiceCard(item: ServiceItem, tag: String, tagIcon: String, inMaintenance: 
                         Modifier.fillMaxSize().drawBehind {
                             val cw = size.width
                             val ch = size.height
-                            val pink = Color(0xFFEC4899)
-                            val rose = Color(0xFFBE185D)
-                            val deep = Color(0xFF9D174D)
+                            val pink = Color(0xFFF43F5E)
+                            val rose = Color(0xFFBE123C)
+                            val deep = Color(0xFF9F1239)
                             withTransform({ scale(1f, ch / cw, Offset(cw / 2f, ch / 2f)) }) {
                                 drawRect(
                                     brush = Brush.radialGradient(
@@ -154,7 +169,7 @@ fun ServiceCard(item: ServiceItem, tag: String, tagIcon: String, inMaintenance: 
         val stripShape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
         Row(
             Modifier.fillMaxWidth()
-                .cssShadow(4f, 12f, -2f, Color(0xFFBE185D).copy(alpha = 0.18f), 24f)
+                .cssShadow(4f, 12f, -2f, Color(0xFFBE123C).copy(alpha = 0.18f), 24f)
                 .background(Color.White, stripShape)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -267,9 +282,9 @@ fun MaintenanceModal(name: String, onClose: () -> Unit) {
             val shape = RoundedCornerShape(32.dp)
             Column(
                 Modifier.widthIn(max = 384.dp).fillMaxWidth()
-                    .cssShadow(32f, 80f, -12f, Color(0xFFBE185D).copy(alpha = 0.5f), 32f)
+                    .cssShadow(32f, 80f, -12f, Color(0xFFBE123C).copy(alpha = 0.5f), 32f)
                     .clip(shape)
-                    .border(1.dp, Color(0xFFF472B6).copy(alpha = 0.25f), shape)
+                    .border(1.dp, Color(0xFFFB7185).copy(alpha = 0.25f), shape)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
             ) {
                 // header

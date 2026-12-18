@@ -33,6 +33,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import androidx.compose.ui.platform.LocalContext
 import java.util.Locale
 
 private val MutedFg = Color.hsl(330f, 0.20f, 0.45f) // --muted-foreground
@@ -51,15 +54,31 @@ fun Modifier.fancyCard(corner: Float): Modifier {
 
 @Composable
 fun HomeScreen(onNavigate: (String) -> Unit) {
+    var maintLoaded by remember { mutableStateOf(false) }
     val maintenance by produceState(emptyMap<String, Boolean>()) {
-        while (true) { runCatching { Api.maintenance() }.onSuccess { value = it }; delay(300_000) }
+        while (true) { runCatching { Api.maintenance() }.onSuccess { value = it }; maintLoaded = true; delay(300_000) }
+    }
+    // loading skeleton: only on a fresh app start; waits for the images (max 3s) and maintenance state (max 2s), min 1.2s
+    val ctx = LocalContext.current
+    var ready by remember { mutableStateOf(AppLaunch.homeRevealed) }
+    LaunchedEffect(Unit) {
+        if (!ready) {
+            val start = System.currentTimeMillis()
+            withTimeoutOrNull(3000) { preloadHomeImages(ctx) }
+            withTimeoutOrNull(2000) { snapshotFlow { maintLoaded }.first { it } }
+            val left = 1200 - (System.currentTimeMillis() - start)
+            if (left > 0) delay(left)
+            ready = true
+            AppLaunch.homeRevealed = true
+        }
     }
     var gamesExpanded by remember { mutableStateOf(false) }
     var subsExpanded by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize()) {
-        PinkGlassBackdrop(Modifier.matchParentSize())
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Box(Modifier.matchParentSize().background(Color(0xFF03153D)))
+        Crossfade(targetState = ready, animationSpec = tween(450), label = "reveal") { isReady ->
+            if (!isReady) HomeSkeleton() else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             HomeHeader(onNavigate)
             WelcomeCard(onNavigate)
             Box(Modifier.padding(horizontal = 16.dp)) { HomeSearchBar() }
@@ -86,6 +105,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             AboutAccordion()
             FollowSection()
             FooterBlock()
+            }
         }
         BottomNav("/", onNavigate, Modifier.align(Alignment.BottomCenter))
         Chatbot(Modifier.align(Alignment.BottomEnd))
@@ -135,7 +155,7 @@ private fun WelcomeCard(onNavigate: (String) -> Unit) {
         ) {
             Box(
                 Modifier.fillMaxWidth()
-                    .cssShadow(20f, 45f, -15f, Color(0xFFBE185D).copy(alpha = 0.45f), 24f)
+                    .cssShadow(20f, 45f, -15f, Color(0xFFBE123C).copy(alpha = 0.45f), 24f)
                     .background(Color.White, shape).border(2.5.dp, Tw.pink200, shape)
             ) {
                 Box(
@@ -169,7 +189,7 @@ private fun WelcomeCard(onNavigate: (String) -> Unit) {
                     Spacer(Modifier.height(16.dp))
                     Row(
                         Modifier.pressable(0.95f) { onNavigate("/posts") }
-                            .cssShadow(10f, 25f, -8f, Color(0xFFBE185D).copy(alpha = 0.6f), 100f)
+                            .cssShadow(10f, 25f, -8f, Color(0xFFBE123C).copy(alpha = 0.6f), 100f)
                             .background(cssGrad(GDir.L, Tw.pink600, Tw.rose600), CircleShape)
                             .padding(horizontal = 24.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -226,7 +246,7 @@ private fun HeroBlock(onNavigate: (String) -> Unit) {
         val shape = RoundedCornerShape(24.dp)
         Box(
             Modifier.fillMaxWidth()
-                .cssShadow(20f, 45f, -12f, Color(0xFFBE185D).copy(alpha = 0.55f), 24f)
+                .cssShadow(20f, 45f, -12f, Color(0xFFBE123C).copy(alpha = 0.55f), 24f)
                 .clip(shape).background(cssGrad(GDir.BR, Tw.pink600, Tw.rose600, Tw.pink700))
         ) {
             Box(Modifier.align(Alignment.TopEnd).absoluteOffset(x = (-40).dp, y = (-40).dp).size(160.dp).orb(Color(0xFFFDA4AF).copy(alpha = 0.35f)))
@@ -381,7 +401,7 @@ private fun SectionTitle(title: String) {
     Box(Modifier.fillMaxWidth().padding(vertical = 20.dp), contentAlignment = Alignment.Center) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(cssGrad(GDir.R, Color.Transparent, Tw.pink400.copy(alpha = 0.7f), Color.Transparent)))
         Row(
-            Modifier.cssShadow(10f, 25f, -8f, Color(0xFFBE185D).copy(alpha = 0.55f), 100f)
+            Modifier.cssShadow(10f, 25f, -8f, Color(0xFFBE123C).copy(alpha = 0.55f), 100f)
                 .background(cssGrad(GDir.R, Tw.pink600, Tw.rose600, Tw.pink700), CircleShape)
                 .border(1.dp, Color.White, CircleShape)
                 .padding(horizontal = 20.dp, vertical = 8.dp),
@@ -397,7 +417,7 @@ private fun SectionTitle(title: String) {
 @Composable
 private fun WhyUs() {
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 28.dp)) {
-        T("لماذا OVELIN MALL؟", 18f, 800, Tw.pink900, Modifier.padding(bottom = 12.dp), lh = 1.5556f)
+        T("لماذا OVELIN MALL؟", 18f, 800, Color.White, Modifier.padding(bottom = 12.dp), lh = 1.5556f)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val rows = listOf(
                 Triple("zap", "تنفيذ خلال دقائق", "معظم الطلبات تُنفّذ خلال أقل من ساعة"),
@@ -407,7 +427,7 @@ private fun WhyUs() {
             for ((icon, title, desc) in rows) {
                 val shape = RoundedCornerShape(16.dp)
                 Column(
-                    Modifier.fillMaxWidth().cssShadow(12f, 28f, -16f, Color(0xFFBE185D).copy(alpha = 0.50f), 16f)
+                    Modifier.fillMaxWidth().cssShadow(12f, 28f, -16f, Color(0xFFBE123C).copy(alpha = 0.50f), 16f)
                         .clip(shape).background(Color.White.copy(alpha = 0.95f)).border(1.dp, Tw.pink100, shape).padding(12.dp)
                 ) {
                     Box(
@@ -429,7 +449,7 @@ private fun AboutAccordion() {
         val bShape = RoundedCornerShape(16.dp)
         Row(
             Modifier.fillMaxWidth()
-                .cssShadow(12f, 28f, -16f, Color(0xFFBE185D).copy(alpha = 0.48f), 16f)
+                .cssShadow(12f, 28f, -16f, Color(0xFFBE123C).copy(alpha = 0.48f), 16f)
                 .clip(bShape)
                 .background(cssGrad(GDir.L, Color.White, Color.White, Tw.rose50.copy(alpha = 0.7f)))
                 .border(1.dp, Tw.pink100, bShape)
@@ -535,7 +555,7 @@ private fun FollowSection() {
             Box(
                 Modifier.align(Alignment.TopEnd).absoluteOffset(x = (-64).dp, y = (-64).dp).size(192.dp)
                     .graphicsLayer { val s = 0.92f + 0.20f * k; scaleX = s; scaleY = s; alpha = 0.48f + 0.30f * k }
-                    .orb(Color(0xFFE11D66).copy(alpha = 0.20f))
+                    .orb(Color(0xFFE11D48).copy(alpha = 0.20f))
             )
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
                 Row(
@@ -557,7 +577,7 @@ private fun FollowSection() {
                         T("العروض والخدمات الجديدة تصلك أولاً", 11f, 600, Tw.slate500, Modifier.padding(top = 4.dp))
                     }
                     Box(
-                        Modifier.size(48.dp).cssShadow(8f, 22f, 0f, Color(0xFFBE185D).copy(alpha = 0.12f), 16f)
+                        Modifier.size(48.dp).cssShadow(8f, 22f, 0f, Color(0xFFBE123C).copy(alpha = 0.12f), 16f)
                             .background(Color.White, RoundedCornerShape(16.dp)).border(1.dp, Tw.pink100, RoundedCornerShape(16.dp)),
                         contentAlignment = Alignment.Center
                     ) { Lucide("heart", 20.dp, Tw.pink600) }

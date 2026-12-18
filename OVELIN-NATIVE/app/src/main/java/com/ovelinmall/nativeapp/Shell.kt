@@ -94,7 +94,7 @@ private fun HomeCell(active: Boolean, modifier: Modifier, onNavigate: (String) -
             Box(
                 Modifier.fillMaxSize()
                     .cssShadow(10f, 25f, -8f, Tw.pink500.copy(alpha = 0.6f), 32f)
-                    .background(cssGrad(GDir.TR, Tw.pink400, Tw.pink500, Tw.fuchsia500), CircleShape)
+                    .background(cssGrad(GDir.TR, Tw.pink400, Tw.pink500, Tw.rose600), CircleShape)
                     .padding(2.5.dp)
             ) {
                 Box(
@@ -119,7 +119,7 @@ private fun SupportPill(active: Boolean, onNavigate: (String) -> Unit, modifier:
             .background(cssGrad(GDir.BR, Tw.pink600, Tw.rose700), shape)
             .border(1.dp, Color.White.copy(alpha = 0.4f), shape)
     else
-        Modifier.cssShadow(6f, 16f, -6f, Color(0xFFBE185D).copy(alpha = 0.3f), 100f)
+        Modifier.cssShadow(6f, 16f, -6f, Color(0xFFBE123C).copy(alpha = 0.3f), 100f)
             .background(Color.White, shape)
             .border(1.dp, Tw.pink200, shape)
     Row(
@@ -139,7 +139,7 @@ fun FooterBlock() {
         val shape = RoundedCornerShape(24.dp)
         Column(
             Modifier.fillMaxWidth()
-                .cssShadow(20f, 60f, -20f, Color(0xFFBE185D).copy(alpha = 0.6f), 24f)
+                .cssShadow(20f, 60f, -20f, Color(0xFFBE123C).copy(alpha = 0.6f), 24f)
                 .background(cssGrad(GDir.BR, Tw.pink600, Tw.rose600, Tw.pink700), shape)
                 .padding(24.dp)
         ) {
@@ -172,7 +172,7 @@ fun FooterBlock() {
             }
         }
         Spacer(Modifier.height(24.dp))
-        T("OVELIN MALL © 2026", 11f, 400, Tw.pink400.copy(alpha = 0.6f), Modifier.fillMaxWidth(), align = TextAlign.Center, spacing = 0.025f)
+        T("OVELIN MALL © 2026", 11f, 400, Color.White.copy(alpha = 0.5f), Modifier.fillMaxWidth(), align = TextAlign.Center, spacing = 0.025f)
     }
 }
 
