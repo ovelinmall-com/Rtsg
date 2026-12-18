@@ -37,9 +37,9 @@ fun BottomNav(current: String, onNavigate: (String) -> Unit, modifier: Modifier 
             val barShape = RoundedCornerShape(28.dp)
             Box(
                 Modifier.fillMaxWidth().height(70.dp)
-                    .cssShadow(8f, 24f, -8f, Color.Black.copy(alpha = 0.18f), 28f)
-                    .background(Color.White, barShape)
-                    .border(1.dp, Tw.gray200.copy(alpha = 0.8f), barShape)
+                    .cssShadow(8f, 24f, -4f, Th.Ruby.copy(alpha = 0.40f), 28f)
+                    .background(PanelBrush, barShape)
+                    .border(1.5.dp, Th.Border, barShape)
             ) {
                 Row(Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
                     for (n in NAV_LEFT) NavCell(n, current == n.href, Modifier.weight(1f).fillMaxHeight(), onNavigate)
@@ -62,16 +62,16 @@ private fun NavCell(item: NavDef, active: Boolean, modifier: Modifier, onNavigat
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             val shape = RoundedCornerShape(16.dp)
             val boxMod = if (active)
-                Modifier.cssShadow(6f, 14f, -4f, Tw.pink500.copy(alpha = 0.5f), 16f)
-                    .background(cssGrad(GDir.BR, Tw.pink500, Tw.rose600), shape)
+                Modifier.cssShadow(6f, 14f, -4f, Th.Ruby.copy(alpha = 0.6f), 16f)
+                    .background(rubyBrush(GDir.BR), shape)
             else Modifier
             Box(boxMod.padding(8.dp)) {
-                Lucide(item.icon, 20.dp, if (active) Color.White else Tw.pink500.copy(alpha = 0.8f))
+                Lucide(item.icon, 20.dp, if (active) Color.White else Th.RubyIcon.copy(alpha = 0.85f))
             }
-            T(item.label, 9.5f, 700, if (active) Tw.pink700 else Tw.pink500.copy(alpha = 0.7f), Modifier.alpha(if (active) 1f else 0.9f))
+            T(item.label, 9.5f, 700, if (active) Th.Text else Th.TextMuted, Modifier.alpha(if (active) 1f else 0.9f))
         }
         if (active) {
-            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).size(4.dp).background(Tw.pink600, CircleShape))
+            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).size(4.dp).background(Th.RubyIcon, CircleShape))
         }
     }
 }
@@ -89,23 +89,23 @@ private fun HomeCell(active: Boolean, modifier: Modifier, onNavigate: (String) -
             Box(
                 Modifier.fillMaxSize().alpha(if (active) 1f else 0.7f)
                     .cssShadow(0f, if (active) 22f else 14f, if (active) 8f else 4f,
-                        Tw.pink500.copy(alpha = if (active) 0.55f else 0.3f), 32f)
+                        Th.Ruby.copy(alpha = if (active) 0.7f else 0.4f), 32f)
             )
             Box(
                 Modifier.fillMaxSize()
-                    .cssShadow(10f, 25f, -8f, Tw.pink500.copy(alpha = 0.6f), 32f)
-                    .background(cssGrad(GDir.TR, Tw.pink400, Tw.pink500, Tw.rose600), CircleShape)
+                    .cssShadow(10f, 25f, -8f, Th.Ruby.copy(alpha = 0.7f), 32f)
+                    .background(cssGrad(GDir.TR, Th.Rim.copy(alpha = 0.9f), Th.RubyLight, Th.Ruby), CircleShape)
                     .padding(2.5.dp)
             ) {
                 Box(
-                    Modifier.fillMaxSize().background(cssGrad(GDir.BR, Tw.pink600, Tw.rose600, Tw.pink700), CircleShape),
+                    Modifier.fillMaxSize().clip(CircleShape).background(rubyBrush(GDir.BR)).gloss(),
                     contentAlignment = Alignment.Center
                 ) { Lucide("house", 28.dp, Color.White) }
             }
         }
         T(
             "الرئيسية", 9.5f, 700,
-            if (active) Tw.pink700 else Tw.pink500,
+            if (active) Th.Text else Th.TextMuted,
             Modifier.align(Alignment.BottomCenter).absoluteOffset(y = 2.dp).alpha(if (active) 1f else 0.8f)
         )
     }
@@ -115,20 +115,16 @@ private fun HomeCell(active: Boolean, modifier: Modifier, onNavigate: (String) -
 private fun SupportPill(active: Boolean, onNavigate: (String) -> Unit, modifier: Modifier) {
     val shape = CircleShape
     val m = if (active)
-        Modifier.cssShadow(8f, 20f, -6f, Tw.pink700.copy(alpha = 0.55f), 100f)
-            .background(cssGrad(GDir.BR, Tw.pink600, Tw.rose700), shape)
-            .border(1.dp, Color.White.copy(alpha = 0.4f), shape)
+        Modifier.ruby(100f, GDir.BR)
     else
-        Modifier.cssShadow(6f, 16f, -6f, Color(0xFFBE123C).copy(alpha = 0.3f), 100f)
-            .background(Color.White, shape)
-            .border(1.dp, Tw.pink200, shape)
+        Modifier.glass(100f, 1f)
     Row(
         modifier.pressable(0.95f) { onNavigate("/support") }.then(m).padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Lucide("life-buoy", 14.dp, if (active) Color.White else Tw.pink700)
-        T("الدعم", 10.5f, 800, if (active) Color.White else Tw.pink700)
+        Lucide("life-buoy", 14.dp, if (active) Color.White else Th.RubyIcon)
+        T("الدعم", 10.5f, 800, if (active) Color.White else Th.RubyIcon)
     }
 }
 
@@ -139,8 +135,7 @@ fun FooterBlock() {
         val shape = RoundedCornerShape(24.dp)
         Column(
             Modifier.fillMaxWidth()
-                .cssShadow(20f, 60f, -20f, Color(0xFFBE123C).copy(alpha = 0.6f), 24f)
-                .background(cssGrad(GDir.BR, Tw.pink600, Tw.rose600, Tw.pink700), shape)
+                .ruby(24f, GDir.BR)
                 .padding(24.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -185,15 +180,15 @@ fun Chatbot(modifier: Modifier = Modifier) {
         Box(
             Modifier.size(64.dp)
                 .pressable(0.95f) { uri.openUri("https://wa.me/249902288265") }
-                .cssShadow(0f, 20f, 4f, Tw.pink500.copy(alpha = 0.55f), 32f)
+                .cssShadow(0f, 20f, 4f, Th.Ruby.copy(alpha = 0.7f), 32f)
                 .drawBehind {
-                    drawCircle(Tw.pink500, radius = size.width / 2f + 1.5.dp.toPx(), style = Stroke(3.dp.toPx()))
+                    drawCircle(Th.RubyLight, radius = size.width / 2f + 1.5.dp.toPx(), style = Stroke(3.dp.toPx()))
                 }
         ) {
             Box(
                 Modifier.fillMaxSize().padding(5.dp).background(Color.White.copy(alpha = 0.15f), CircleShape),
                 contentAlignment = Alignment.Center
-            ) { BrandIcon(ChatbotPath, 28.dp, Tw.pink600) }
+            ) { BrandIcon(ChatbotPath, 28.dp, Th.RubyIcon) }
         }
     }
 }
