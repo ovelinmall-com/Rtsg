@@ -37,9 +37,9 @@ fun BottomNav(current: String, onNavigate: (String) -> Unit, modifier: Modifier 
             val barShape = RoundedCornerShape(28.dp)
             Box(
                 Modifier.fillMaxWidth().height(70.dp)
-                    .cssShadow(8f, 24f, -4f, Th.Ruby.copy(alpha = 0.40f), 28f)
-                    .background(PanelBrush, barShape)
-                    .border(1.5.dp, Th.Border, barShape)
+                    .cssShadow(8f, 24f, -8f, Color.Black.copy(alpha = 0.18f), 28f)
+                    .background(Color.White, barShape)
+                    .border(1.dp, Tw.gray200.copy(alpha = 0.8f), barShape)
             ) {
                 Row(Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
                     for (n in NAV_LEFT) NavCell(n, current == n.href, Modifier.weight(1f).fillMaxHeight(), onNavigate)
@@ -66,12 +66,12 @@ private fun NavCell(item: NavDef, active: Boolean, modifier: Modifier, onNavigat
                     .background(rubyBrush(GDir.BR), shape)
             else Modifier
             Box(boxMod.padding(8.dp)) {
-                Lucide(item.icon, 20.dp, if (active) Color.White else Th.RubyIcon.copy(alpha = 0.85f))
+                Lucide(item.icon, 20.dp, if (active) Color.White else Tw.pink500.copy(alpha = 0.8f))
             }
-            T(item.label, 9.5f, 700, if (active) Th.Text else Th.TextMuted, Modifier.alpha(if (active) 1f else 0.9f))
+            T(item.label, 9.5f, 700, if (active) Tw.pink700 else Tw.pink500.copy(alpha = 0.7f), Modifier.alpha(if (active) 1f else 0.9f))
         }
         if (active) {
-            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).size(4.dp).background(Th.RubyIcon, CircleShape))
+            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).size(4.dp).background(Tw.pink600, CircleShape))
         }
     }
 }
@@ -105,7 +105,7 @@ private fun HomeCell(active: Boolean, modifier: Modifier, onNavigate: (String) -
         }
         T(
             "الرئيسية", 9.5f, 700,
-            if (active) Th.Text else Th.TextMuted,
+            if (active) Tw.pink700 else Tw.pink500,
             Modifier.align(Alignment.BottomCenter).absoluteOffset(y = 2.dp).alpha(if (active) 1f else 0.8f)
         )
     }
@@ -117,14 +117,16 @@ private fun SupportPill(active: Boolean, onNavigate: (String) -> Unit, modifier:
     val m = if (active)
         Modifier.ruby(100f, GDir.BR)
     else
-        Modifier.glass(100f, 1f)
+        Modifier.cssShadow(6f, 16f, -6f, Color(0xFFBE123C).copy(alpha = 0.3f), 100f)
+            .background(Color.White, shape)
+            .border(1.dp, Tw.pink200, shape)
     Row(
         modifier.pressable(0.95f) { onNavigate("/support") }.then(m).padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Lucide("life-buoy", 14.dp, if (active) Color.White else Th.RubyIcon)
-        T("الدعم", 10.5f, 800, if (active) Color.White else Th.RubyIcon)
+        Lucide("life-buoy", 14.dp, if (active) Color.White else Tw.pink700)
+        T("الدعم", 10.5f, 800, if (active) Color.White else Tw.pink700)
     }
 }
 

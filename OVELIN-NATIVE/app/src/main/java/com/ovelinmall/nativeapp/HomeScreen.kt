@@ -42,7 +42,7 @@ private val MutedFg = Color.hsl(330f, 0.20f, 0.45f) // --muted-foreground
 private val DropShadowSm = Shadow(Color.Black.copy(alpha = 0.1f), Offset(0f, 1f), 2f)
 
 /** .fancy-card of index.css */
-fun Modifier.fancyCard(corner: Float): Modifier = this.glass(corner, 1.5f)
+fun Modifier.fancyCard(corner: Float): Modifier = this.glass(corner, 2f, false, Color(200, 200, 200).copy(alpha = 0.55f))
 
 @Composable
 fun HomeScreen(onNavigate: (String) -> Unit) {
@@ -126,8 +126,8 @@ private fun HomeHeader(onNavigate: (String) -> Unit) {
             Box(
                 Modifier.pressable(0.95f) { onNavigate("/login") }
                     .cssShadow(1f, 3f, 0f, Color.Black.copy(alpha = 0.1f), 100f)
-                    .background(Th.PanelTop.copy(alpha = 0.92f), CircleShape).border(1.dp, Th.Rim.copy(alpha = 0.35f), CircleShape).padding(horizontal = 10.dp, vertical = 4.dp)
-            ) { T("تسجيل دخول", 11f, 800, Color.White) }
+                    .background(Color.White, CircleShape).padding(horizontal = 10.dp, vertical = 4.dp)
+            ) { T("تسجيل دخول", 11f, 800, Tw.pink700) }
         }
         Box(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(1.dp)
@@ -148,32 +148,32 @@ private fun WelcomeCard(onNavigate: (String) -> Unit) {
             Box(
                 Modifier.fillMaxWidth()
                     .cssShadow(20f, 45f, -15f, Th.Ruby.copy(alpha = 0.55f), 24f)
-                    .background(PanelBrush, shape).border(2.dp, Th.Border, shape)
+                    .background(Color.White, shape).border(2.5.dp, Tw.pink200, shape)
             ) {
                 Box(
                     Modifier.align(Alignment.TopStart).padding(12.dp).size(32.dp)
-                        .background(Th.RubyDeep.copy(alpha = 0.55f), CircleShape).border(1.dp, Th.Border, CircleShape),
+                        .background(cssGrad(GDir.BR, Tw.pink100, Tw.rose100), CircleShape),
                     contentAlignment = Alignment.Center
-                ) { Lucide("sparkles", 16.dp, Th.RubyIcon) }
+                ) { Lucide("sparkles", 16.dp, Tw.pink600) }
                 Box(
                     Modifier.align(Alignment.TopEnd).padding(12.dp).size(32.dp)
-                        .background(Th.RubyDeep.copy(alpha = 0.55f), CircleShape).border(1.dp, Th.Border, CircleShape),
+                        .background(cssGrad(GDir.BR, Tw.rose100, Tw.pink100), CircleShape),
                     contentAlignment = Alignment.Center
-                ) { Lucide("crown", 16.dp, Th.RubyIcon) }
+                ) { Lucide("crown", 16.dp, Tw.rose600) }
                 Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Row(
-                        Modifier.background(Th.RubyDeep.copy(alpha = 0.5f), CircleShape)
-                            .border(1.dp, Th.Border, CircleShape).padding(horizontal = 12.dp, vertical = 4.dp),
+                        Modifier.background(cssGrad(GDir.L, Tw.pink100, Tw.rose100), CircleShape)
+                            .border(1.dp, Tw.pink300, CircleShape).padding(horizontal = 12.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Lucide("star", 12.dp, Th.RubyIcon, fill = Th.RubyIcon)
-                        T("متجر فاخر للخدمات الرقمية", 10.5f, 800, Th.Text)
+                        Lucide("star", 12.dp, Tw.pink600, fill = Tw.pink600)
+                        T("متجر فاخر للخدمات الرقمية", 10.5f, 800, Tw.pink800)
                     }
                     Spacer(Modifier.height(12.dp))
                     TA(
                         buildAnnotatedString {
                             append("مرحباً بك في\u2005")
-                            withStyle(SpanStyle(brush = cssGrad(GDir.L, Color(0xFFFF6B86), Th.RubyIcon, Th.RubyLight))) { append("OVELIN MALL") }
+                            withStyle(SpanStyle(brush = cssGrad(GDir.L, Tw.pink600, Tw.rose600, Tw.pink700))) { append("OVELIN MALL") }
                             append("\u2005")
                         },
                         24f, 900, Th.Text, Modifier.fillMaxWidth(), lh = 1.25f, align = TextAlign.Center
@@ -208,11 +208,11 @@ private fun HomeSearchBar() {
             }
             BasicTextField(
                 value = query, onValueChange = { query = it }, singleLine = true,
-                textStyle = tstyle(13f, 600, Th.Text, 1.5f, TextAlign.Start, 0f, false, null, null),
-                cursorBrush = SolidColor(Th.RubyIcon), modifier = Modifier.weight(1f),
+                textStyle = tstyle(13f, 600, Tw.pink800, 1.5f, TextAlign.Start, 0f, false, null, null),
+                cursorBrush = SolidColor(Tw.pink800), modifier = Modifier.weight(1f),
                 decorationBox = { inner ->
                     Box(contentAlignment = Alignment.CenterStart) {
-                        if (query.isEmpty()) T("ابحث عن أي خدمة...", 13f, 600, Th.TextMuted)
+                        if (query.isEmpty()) T("ابحث عن أي خدمة...", 13f, 600, Tw.pink400)
                         inner()
                     }
                 }
@@ -220,11 +220,11 @@ private fun HomeSearchBar() {
             if (query.isNotEmpty()) {
                 Box(
                     Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { query = "" }
-                        .background(Th.RubyDeep.copy(alpha = 0.55f), CircleShape).padding(4.dp)
-                ) { Lucide("x", 14.dp, Th.RubyIcon) }
+                        .background(Tw.pink100, CircleShape).padding(4.dp)
+                ) { Lucide("x", 14.dp, Tw.pink500) }
             } else {
-                Box(Modifier.background(Th.RubyDeep.copy(alpha = 0.55f), CircleShape).padding(horizontal = 8.dp, vertical = 2.dp)) {
-                    T("+500", 10f, 700, Th.RubyIcon)
+                Box(Modifier.background(Tw.pink100, CircleShape).padding(horizontal = 8.dp, vertical = 2.dp)) {
+                    T("+500", 10f, 700, Tw.pink700)
                 }
             }
         }
@@ -320,7 +320,7 @@ private fun InlineCarousel(onNavigate: (String) -> Unit) {
                                 .padding(horizontal = 8.dp, vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Lucide("heart", 10.dp, Th.RubyIcon, fill = Th.RubyIcon)
+                            Lucide("heart", 10.dp, Tw.rose200, fill = Tw.rose200)
                             T(s.thanks, 9.5f, 700, Color.White)
                         }
                     }
@@ -330,11 +330,11 @@ private fun InlineCarousel(onNavigate: (String) -> Unit) {
                         Row(
                             Modifier.padding(top = 6.dp).pressable(0.95f) { onNavigate(s.href) }
                                 .cssShadow(1f, 3f, 0f, Color.Black.copy(alpha = 0.1f), 100f)
-                                .background(Th.PanelTop.copy(alpha = 0.88f), CircleShape).border(1.dp, Th.Rim.copy(alpha = 0.35f), CircleShape).padding(horizontal = 12.dp, vertical = 4.dp),
+                                .background(Color.White, CircleShape).padding(horizontal = 12.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            T(s.cta, 10.5f, 800, Color.White)
-                            Lucide("arrow-left", 12.dp, Color.White)
+                            T(s.cta, 10.5f, 800, Tw.pink700)
+                            Lucide("arrow-left", 12.dp, Tw.pink700)
                         }
                     }
                 }
@@ -364,15 +364,15 @@ private fun FeaturesStrip() {
     Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp)) {
         Row(Modifier.fillMaxWidth().fancyCard(16f).padding(12.dp)) {
             val items = listOf(
-                Triple("zap", "تسليم فوري", Th.RubyIcon),
-                Triple("shield-check", "ضمان كامل", Th.RubyIcon),
-                Triple("award", "أرخص الأسعار", Th.RubyIcon)
+                Triple("zap", "تسليم فوري", Tw.pink500),
+                Triple("shield-check", "ضمان كامل", Tw.rose500),
+                Triple("award", "أرخص الأسعار", Tw.pink500)
             )
             items.forEachIndexed { i, (icon, label, col) ->
                 Box(
                     Modifier.weight(1f)
                         .then(if (i > 0) Modifier.drawBehind {
-                            drawLine(Th.Border.copy(alpha = 0.6f), Offset(size.width, 0f), Offset(size.width, size.height), 1.dp.toPx())
+                            drawLine(Tw.pink100, Offset(size.width, 0f), Offset(size.width, size.height), 1.dp.toPx())
                         } else Modifier)
                         .padding(horizontal = 8.dp)
                 ) {
@@ -390,7 +390,7 @@ private fun FeaturesStrip() {
 @Composable
 private fun SectionTitle(title: String) {
     Box(Modifier.fillMaxWidth().padding(vertical = 20.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(cssGrad(GDir.R, Color.Transparent, Th.Ruby.copy(alpha = 0.9f), Color.Transparent)))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(cssGrad(GDir.R, Color.Transparent, Tw.pink400.copy(alpha = 0.7f), Color.Transparent)))
         Row(
             Modifier.ruby(100f, GDir.R)
                 .padding(horizontal = 20.dp, vertical = 8.dp),
@@ -449,7 +449,7 @@ private fun AboutAccordion() {
                 ) { Lucide("sparkles", 14.dp, Color.White) }
                 T("من نحن؟", 14f, 800, Th.Text, lh = 1.4286f)
             }
-            Box(Modifier.rotate(rot)) { Lucide("chevron-down", 16.dp, Th.RubyIcon) }
+            Box(Modifier.rotate(rot)) { Lucide("chevron-down", 16.dp, Tw.pink500) }
         }
         AnimatedVisibility(
             visible = open,
@@ -457,7 +457,7 @@ private fun AboutAccordion() {
             exit = shrinkVertically(tween(350, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f))) + fadeOut(tween(350))
         ) {
             val cShape = RoundedCornerShape(24.dp)
-            Column(Modifier.padding(top = 8.dp).fillMaxWidth().clip(cShape).border(1.dp, Th.Border, cShape)) {
+            Column(Modifier.padding(top = 8.dp).fillMaxWidth().clip(cShape).border(1.dp, Tw.pink100, cShape)) {
                 Box(
                     Modifier.fillMaxWidth()
                         .background(cssGradDeg(145f, listOf(0f to Th.RubyLight, 0.55f to Th.Ruby, 1f to Th.RubyDeep)))
@@ -480,8 +480,8 @@ private fun AboutAccordion() {
                         13f, 500, Color.White.copy(alpha = 0.95f), Modifier.padding(20.dp), lh = 1.625f
                     )
                 }
-                Box(Modifier.fillMaxWidth().height(1.dp).background(Th.Border.copy(alpha = 0.5f)))
-                Column(Modifier.fillMaxWidth().background(Th.PanelTop.copy(alpha = 0.9f)).padding(horizontal = 20.dp, vertical = 16.dp)) {
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Tw.pink100))
+                Column(Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.6f)).padding(horizontal = 20.dp, vertical = 16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
                         Box(Modifier.size(24.dp).background(rubyBrush(GDir.BR), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
                             Lucide("sparkles", 12.dp, Color.White)
@@ -493,9 +493,9 @@ private fun AboutAccordion() {
                         12f, 500, Th.TextSoft, lh = 1.625f
                     )
                 }
-                Box(Modifier.fillMaxWidth().height(1.dp).background(Th.Border.copy(alpha = 0.5f)))
-                Box(Modifier.fillMaxWidth().background(Th.PanelBottom)) {
-                    T("\"", 48f, 900, Th.Border.copy(alpha = 0.6f), Modifier.align(Alignment.TopStart).padding(top = 8.dp, start = 16.dp), lh = 1f)
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Tw.pink100))
+                Box(Modifier.fillMaxWidth().background(Color.White)) {
+                    T("\"", 48f, 900, Tw.pink100, Modifier.align(Alignment.TopStart).padding(top = 8.dp, start = 16.dp), lh = 1f)
                     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
                             Box(Modifier.size(24.dp).background(cssGrad(GDir.BR, Tw.amber400, Tw.orange500), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
@@ -513,7 +513,7 @@ private fun AboutAccordion() {
                             }
                             Column {
                                 T("فريق Ovelin Mall", 11f, 800, Th.Text)
-                                T("المؤسسون • ٢٠٢٤", 9f, 400, Th.TextMuted)
+                                T("المؤسسون • ٢٠٢٤", 9f, 400, Tw.pink400)
                             }
                         }
                     }
@@ -534,13 +534,13 @@ private fun FollowSection() {
             Modifier.fillMaxWidth()
                 .cssShadow(22f, 55f, -25f, Th.Ruby.copy(alpha = 0.35f), 28f)
                 .clip(sShape)
-                .background(PanelBrush)
-                .border(1.dp, Th.Border, sShape)
+                .background(cssGrad(GDir.BR, Color.White, Tw.rose50.copy(alpha = 0.7f), Color.White))
+                .border(1.dp, Tw.rose100, sShape)
         ) {
             Box(
                 Modifier.align(Alignment.TopEnd).absoluteOffset(x = (-64).dp, y = (-64).dp).size(192.dp)
                     .graphicsLayer { val s = 0.92f + 0.20f * k; scaleX = s; scaleY = s; alpha = 0.48f + 0.30f * k }
-                    .orb(Th.RubyLight.copy(alpha = 0.25f))
+                    .orb(Color(0xFFE11D48).copy(alpha = 0.20f))
             )
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
                 Row(
@@ -551,20 +551,20 @@ private fun FollowSection() {
                         Row(
                             Modifier.padding(bottom = 8.dp)
                                 .cssShadow(1f, 2f, 0f, Color.Black.copy(alpha = 0.05f), 100f)
-                                .background(Th.RubyDeep.copy(alpha = 0.55f), CircleShape).border(1.dp, Th.Border, CircleShape)
+                                .background(Color.White.copy(alpha = 0.9f), CircleShape).border(1.dp, Tw.pink100, CircleShape)
                                 .padding(horizontal = 12.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Lucide("sparkles", 14.dp, Th.RubyIcon)
-                            T("قنواتنا الرسمية", 10f, 900, Th.RubyIcon)
+                            Lucide("sparkles", 14.dp, Tw.pink700)
+                            T("قنواتنا الرسمية", 10f, 900, Tw.pink700)
                         }
-                        T("تابع OVELIN MALL", 20f, 900, Th.Text, lh = 1.4f, spacing = -0.025f)
-                        T("العروض والخدمات الجديدة تصلك أولاً", 11f, 600, Th.TextMuted, Modifier.padding(top = 4.dp))
+                        T("تابع OVELIN MALL", 20f, 900, Tw.pink950, lh = 1.4f, spacing = -0.025f)
+                        T("العروض والخدمات الجديدة تصلك أولاً", 11f, 600, Tw.slate500, Modifier.padding(top = 4.dp))
                     }
                     Box(
                         Modifier.size(48.dp).glass(16f, 1f),
                         contentAlignment = Alignment.Center
-                    ) { Lucide("heart", 20.dp, Th.RubyIcon) }
+                    ) { Lucide("heart", 20.dp, Tw.pink600) }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     val links = FollowData.links
@@ -575,7 +575,7 @@ private fun FollowSection() {
                         FollowCard(links[4], Modifier.fillMaxWidth(0.5f)) { uri.openUri(links[4].href) }
                     }
                 }
-                T("حسابات OVELIN MALL الرسمية", 10f, 500, Th.TextMuted, Modifier.fillMaxWidth().padding(top = 16.dp), align = TextAlign.Center)
+                T("حسابات OVELIN MALL الرسمية", 10f, 500, Tw.slate400, Modifier.fillMaxWidth().padding(top = 16.dp), align = TextAlign.Center)
             }
         }
     }
@@ -587,7 +587,8 @@ private fun FollowCard(l: SocialLink, modifier: Modifier, onClick: () -> Unit) {
     val grad = cssGradDeg(135f, l.stops)
     Box(
         modifier.heightIn(min = 132.dp).pressable(0.98f, onClick)
-            .glass(26f, 1f)
+            .cssShadow(12f, 28f, 0f, Color(0xFF690F2E).copy(alpha = 0.09f), 26f)
+            .clip(shape).background(Color.White.copy(alpha = 0.95f)).border(1.dp, l.border, shape)
     ) {
         Box(
             Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = 16.dp).height(3.dp)
@@ -595,23 +596,23 @@ private fun FollowCard(l: SocialLink, modifier: Modifier, onClick: () -> Unit) {
         )
         Box(Modifier.align(Alignment.BottomEnd).absoluteOffset(x = (-24).dp, y = 32.dp).size(80.dp).orb(l.color.copy(alpha = 0.10f)))
         Box(
-            Modifier.align(Alignment.TopEnd).padding(8.dp).size(24.dp).background(Th.RubyDeep.copy(alpha = 0.6f), CircleShape),
+            Modifier.align(Alignment.TopEnd).padding(8.dp).size(24.dp).background(Tw.rose50, CircleShape),
             contentAlignment = Alignment.Center
-        ) { T("↗", 12f, 900, Th.RubyIcon, lh = 1f) }
+        ) { T("↗", 12f, 900, Tw.pink700, lh = 1f) }
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
         ) {
             Box(Modifier.size(68.dp).background(grad, HexShape).padding(3.dp)) {
-                Box(Modifier.fillMaxSize().background(Th.PanelBottom, HexShape), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.95f), HexShape), contentAlignment = Alignment.Center) {
                     Box(Modifier.size(48.dp).background(grad, HexShape), contentAlignment = Alignment.Center) {
                         BrandIcon(l.iconPath, 24.dp, Color.White)
                     }
                 }
             }
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                T(l.name, 11f, 900, Th.Text, maxLines = 1, align = TextAlign.Center)
-                T(l.note, 9f, 600, Th.TextMuted, Modifier.padding(top = 4.dp), maxLines = 1, align = TextAlign.Center)
+                T(l.name, 11f, 900, Tw.slate900, maxLines = 1, align = TextAlign.Center)
+                T(l.note, 9f, 600, Tw.slate500, Modifier.padding(top = 4.dp), maxLines = 1, align = TextAlign.Center)
             }
         }
     }

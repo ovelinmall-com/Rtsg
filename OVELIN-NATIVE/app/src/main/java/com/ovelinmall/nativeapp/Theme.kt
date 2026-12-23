@@ -13,9 +13,9 @@ import androidx.compose.ui.unit.dp
 
 /** Navy + deep ruby theme (dark, glossy, no white surfaces). */
 object Th {
-    val Page = Color(0xFF03153D)
-    val PanelTop = Color(0xFF0D2262)
-    val PanelBottom = Color(0xFF071945)
+    val Page = Color(0xFF800020)   // burgundy
+    val PanelTop = Color.White
+    val PanelBottom = Color.White
 
     // ruby: deep, rich red (not light)
     val RubyLight = Color(0xFFC2173F)
@@ -26,9 +26,9 @@ object Th {
     val Border = Color(0xFF9E1236)
     val Rim = Color(0xFFFF9DB0)        // thin light edge that gives the glossy look
 
-    val Text = Color(0xFFF4F6FF)
-    val TextSoft = Color(0xFFC3CCEB)
-    val TextMuted = Color(0xFF8D99C6)
+    val Text = Tw.pink900
+    val TextSoft = Tw.pink900.copy(alpha = 0.8f)
+    val TextMuted = Color.hsl(330f, 0.20f, 0.45f)
 }
 
 val PanelBrush: Brush = cssGradDeg(180f, listOf(0f to Th.PanelTop, 1f to Th.PanelBottom))
@@ -46,14 +46,14 @@ fun Modifier.gloss(): Modifier = this.drawBehind {
     )
 }
 
-/** dark navy "glass" panel with a ruby edge and a soft ruby glow */
-fun Modifier.glass(corner: Float, borderWidth: Float = 1.5f, glow: Boolean = true): Modifier {
+/** white card with a soft pink edge (and a faint ruby glow) */
+fun Modifier.glass(corner: Float, borderWidth: Float = 1.5f, glow: Boolean = true, borderColor: Color = Tw.pink100): Modifier {
     val shape = if (corner >= 100f) CircleShape else RoundedCornerShape(corner.dp)
     return this
-        .then(if (glow) Modifier.cssShadow(6f, 18f, -2f, Th.Ruby.copy(alpha = 0.40f), corner) else Modifier)
+        .then(if (glow) Modifier.cssShadow(6f, 18f, -2f, Th.Ruby.copy(alpha = 0.30f), corner) else Modifier)
         .clip(shape)
-        .background(PanelBrush)
-        .border(borderWidth.dp, Th.Border, shape)
+        .background(Color.White)
+        .border(borderWidth.dp, borderColor, shape)
 }
 
 /** glossy ruby surface: glow + deep ruby gradient + light reflection + thin light rim */

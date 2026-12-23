@@ -51,29 +51,21 @@ private val DropShadowSm = Shadow(Color.Black.copy(alpha = 0.1f), Offset(0f, 1f)
 
 /** ServiceCard of home.tsx — game / subscription variant (full-bleed photo, pink vignette, tag pill) */
 @Composable
-fun ServiceCard(item: ServiceItem, tag: String, tagIcon: String, inMaintenance: Boolean, onNavigate: (String) -> Unit, appearDelay: Int = 0) {
+fun ServiceCard(item: ServiceItem, tag: String, tagIcon: String, inMaintenance: Boolean, onNavigate: (String) -> Unit) {
     var showModal by remember { mutableStateOf(false) }
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
     val sc by animateFloatAsState(if (pressed) 0.96f else 1f, tween(150), label = "sc")
     val ty by animateFloatAsState(if (pressed) -4f else 0f, tween(150), label = "ty")
     val boxShape = RoundedCornerShape(24.dp)
-    val zoom by animateFloatAsState(if (pressed) 1.07f else 1f, tween(250), label = "zoom")
-    // light glint: plays once when the card first scrolls into view, and again on press
-    val screenH = LocalConfiguration.current.screenHeightDp * LocalDensity.current.density
-    var seen by remember { mutableStateOf(false) }
-    val glint = remember { Animatable(0f) }
-    LaunchedEffect(seen) { if (seen) { delay(appearDelay.toLong()); glint.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) } }
-    LaunchedEffect(pressed) { if (pressed) { glint.snapTo(0f); glint.animateTo(1f, tween(700, easing = FastOutSlowInEasing)) } }
 
     Column(
         Modifier.fillMaxWidth()
-            .onGloballyPositioned { c -> if (!seen && c.isAttached && c.positionInWindow().y < screenH * 0.9f) seen = true }
             .graphicsLayer { scaleX = sc; scaleY = sc; translationY = ty * density }
             .cssShadow(6f, 18f, -2f, Th.Ruby.copy(alpha = 0.40f), 24f)
             .clip(boxShape)
             .background(PanelBrush)
-            .border(1.5.dp, cssGradDeg(135f, listOf(0f to Th.RubyIcon, 0.30f to Th.Ruby, 0.65f to Th.RubyDeep, 1f to Th.RubyIcon)), boxShape)
+            .border(1.5.dp, Th.Border, boxShape)
             .clickable(interactionSource = src, indication = null) {
                 if (inMaintenance) showModal = true else onNavigate(item.href)
             }
@@ -89,7 +81,7 @@ fun ServiceCard(item: ServiceItem, tag: String, tagIcon: String, inMaintenance: 
                         model = assetUrl(item.bgImage),
                         contentDescription = item.name,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom }
+                        modifier = Modifier.fillMaxSize()
                     )
                     // pink vignette: radial-gradient(ellipse at 50% 50%, transparent 38%, ... 100%)
                     Box(
@@ -122,26 +114,6 @@ fun ServiceCard(item: ServiceItem, tag: String, tagIcon: String, inMaintenance: 
                 }
                 // bottom gradient for legibility
                 Box(Modifier.fillMaxSize().background(cssGrad(GDir.T, Color.Black.copy(alpha = 0.75f), Color.Black.copy(alpha = 0.10f), Color.Transparent)))
-                // light glint sweeping across the photo (right -> left)
-                Box(
-                    Modifier.fillMaxSize().drawBehind {
-                        val p = glint.value
-                        if (p > 0f && p < 1f) {
-                            val gw = size.width
-                            val gh = size.height
-                            val band = gw * 0.55f
-                            val x = (1f - p) * (gw + band) - band
-                            drawRect(
-                                Brush.linearGradient(
-                                    0f to Color.White.copy(alpha = 0f),
-                                    0.5f to Color.White.copy(alpha = 0.26f),
-                                    1f to Color.White.copy(alpha = 0f),
-                                    start = Offset(x, 0f), end = Offset(x + band, gh * 0.6f)
-                                )
-                            )
-                        }
-                    }
-                )
                 // OVELIN MALL (top-2 left-2)
                 T("OVELIN MALL", 8.5f, 900, Color.White.copy(alpha = 0.6f), Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp), spacing = 0.2f, shadow = DropShadowSm)
                 // tag pill (top-2 right-2)
@@ -155,22 +127,16 @@ fun ServiceCard(item: ServiceItem, tag: String, tagIcon: String, inMaintenance: 
                     Lucide(tagIcon, 12.dp, Color.White)
                     T(tag, 10f, 700, Color.White)
                 }
-                // frosted-glass info bar (name + hint + arrow)
-                val barShape = RoundedCornerShape(16.dp)
-                Row(
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(8.dp)
-                        .clip(barShape)
-                        .background(cssGradDeg(180f, listOf(0f to Th.PanelTop.copy(alpha = 0.62f), 1f to Th.PanelBottom.copy(alpha = 0.82f))))
-                        .border(1.dp, Color.White.copy(alpha = 0.16f), barShape)
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        T(item.name, 14f, 800, Color.White, lh = 1.25f, maxLines = 1)
-                        T(item.hint, 10.5f, 600, Th.TextSoft, Modifier.padding(top = 2.dp), maxLines = 1)
-                    }
-                    Box(Modifier.clip(CircleShape).background(rubyBrush(GDir.BR)).gloss().padding(5.dp)) {
-                        Lucide("arrow-left", 12.dp, Color.White)
+                // name + hint + arrow
+                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(10.dp)) {
+                    T(item.name, 14f, 800, Color.White, lh = 1.25f, maxLines = 1, shadow = DropShadowLg)
+                    Spacer(Modifier.height(4.dp))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        T(item.hint, 10.5f, 600, Color.White.copy(alpha = 0.9f), Modifier.weight(1f), maxLines = 1)
+                        Box(
+                            Modifier.cssShadow(4f, 6f, -1f, Color.Black.copy(alpha = 0.1f), 100f)
+                                .background(Color.White.copy(alpha = 0.95f), CircleShape).padding(4.dp)
+                        ) { Lucide("arrow-left", 12.dp, Tw.pink700) }
                     }
                 }
                 if (inMaintenance) {
@@ -192,7 +158,6 @@ fun ServiceCard(item: ServiceItem, tag: String, tagIcon: String, inMaintenance: 
             }
         }
         // white rating strip
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Th.Border.copy(alpha = 0.55f)))
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -200,11 +165,11 @@ fun ServiceCard(item: ServiceItem, tag: String, tagIcon: String, inMaintenance: 
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 StarRating(4.5f)
-                T("4.5 من 5", 9f, 500, Th.TextMuted)
+                T("4.5 من 5", 9f, 500, Tw.gray400)
             }
             Box(
                 Modifier.cssShadow(4f, 6f, -1f, Color.Black.copy(alpha = 0.1f), 100f)
-                    .clip(CircleShape).background(rubyBrush(GDir.BR)).gloss().padding(6.dp)
+                    .background(cssGrad(GDir.R, PrimaryPink, Tw.pink500), CircleShape).padding(6.dp)
             ) { Lucide("arrow-left", 12.dp, Color.White) }
         }
     }
@@ -223,11 +188,11 @@ fun MoreCard(onClick: () -> Unit) {
             .graphicsLayer { scaleX = sc; scaleY = sc }
             .cssShadow(4f, 6f, -1f, Color.Black.copy(alpha = 0.1f), 24f)
             .clip(shape)
-            .background(PanelBrush)
+            .background(cssGrad(GDir.BR, Color.White, Tw.rose100))
             .drawBehind {
                 val sw = 2.dp.toPx()
                 drawRoundRect(
-                    color = Th.Ruby, topLeft = Offset(sw / 2, sw / 2),
+                    color = Tw.pink400, topLeft = Offset(sw / 2, sw / 2),
                     size = Size(size.width - sw, size.height - sw), cornerRadius = CornerRadius(24.dp.toPx() - sw / 2),
                     style = Stroke(width = sw, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 6.dp.toPx())))
                 )
@@ -238,13 +203,13 @@ fun MoreCard(onClick: () -> Unit) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
                 Modifier.size(48.dp).cssShadow(4f, 6f, -1f, Color.Black.copy(alpha = 0.1f), 16f)
-                    .clip(RoundedCornerShape(16.dp)).background(rubyBrush(GDir.BR)).gloss(),
+                    .background(Color.White, RoundedCornerShape(16.dp)),
                 contentAlignment = Alignment.Center
-            ) { Lucide("chevron-down", 24.dp, Color.White) }
+            ) { Lucide("chevron-down", 24.dp, Tw.pink600) }
             Spacer(Modifier.height(6.dp))
-            T("عرض المزيد", 13f, 800, Th.Text)
+            T("عرض المزيد", 13f, 800, Tw.pink700)
             Spacer(Modifier.height(2.dp))
-            T("اكتشف الكل", 10.5f, 400, Th.RubyIcon)
+            T("اكتشف الكل", 10.5f, 400, Tw.pink500)
         }
     }
 }
@@ -270,7 +235,7 @@ fun CardGrid(
                 for (cell in row) {
                     Box(Modifier.weight(1f)) {
                         when (cell.kind) {
-                            0 -> ServiceCard(cell.item!!, tag, tagIcon, maintenance[cell.item.slug] ?: false, onNavigate, (cell.idx % 6) * 70)
+                            0 -> ServiceCard(cell.item!!, tag, tagIcon, maintenance[cell.item.slug] ?: false, onNavigate)
                             1 -> {
                                 var shown by remember { mutableStateOf(false) }
                                 LaunchedEffect(Unit) { shown = true }
@@ -279,7 +244,7 @@ fun CardGrid(
                                 val enterScale by animateFloatAsState(
                                     if (shown) 1f else 0.88f, tween(200, delayMillis = cell.idx * 40), label = "cardScale")
                                 Box(Modifier.graphicsLayer { alpha = enterAlpha; scaleX = enterScale; scaleY = enterScale }) {
-                                    ServiceCard(cell.item!!, tag, tagIcon, maintenance[cell.item.slug] ?: false, onNavigate, (cell.idx % 6) * 70)
+                                    ServiceCard(cell.item!!, tag, tagIcon, maintenance[cell.item.slug] ?: false, onNavigate)
                                 }
                             }
                             else -> MoreCard(onToggleMore)
@@ -365,7 +330,7 @@ fun MaintenanceModal(name: String, onClose: () -> Unit) {
                     )
                     val rowShape = RoundedCornerShape(16.dp)
                     Row(
-                        Modifier.fillMaxWidth().background(Th.RubyDeep.copy(alpha = 0.35f), rowShape).border(1.dp, Th.Border, rowShape).padding(14.dp),
+                        Modifier.fillMaxWidth().background(Color.White, rowShape).border(1.dp, Tw.pink100, rowShape).padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -381,20 +346,20 @@ fun MaintenanceModal(name: String, onClose: () -> Unit) {
                                 Box(
                                     Modifier.size(8.dp)
                                         .graphicsLayer { val s = 0.7f + 0.45f * v; scaleX = s; scaleY = s; alpha = 0.3f + 0.7f * v }
-                                        .background(Th.RubyIcon, CircleShape)
+                                        .background(Tw.pink500, CircleShape)
                                 )
                             }
                         }
-                        T("جارٍ العمل على إعادة الخدمة...", 12f, 700, Th.TextSoft, lh = 1.3333f)
+                        T("جارٍ العمل على إعادة الخدمة...", 12f, 700, Tw.pink800, lh = 1.3333f)
                     }
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Row(
-                            Modifier.background(Th.RubyDeep.copy(alpha = 0.5f), CircleShape).border(1.dp, Th.Border, CircleShape)
+                            Modifier.background(Color.White, CircleShape).border(1.dp, Tw.pink200, CircleShape)
                                 .padding(horizontal = 16.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Lucide("sparkles", 12.dp, Th.RubyIcon)
-                            T("ستعود الخدمة قريباً بإذن الله", 12f, 800, Th.RubyIcon, lh = 1.3333f)
+                            Lucide("sparkles", 12.dp, Tw.pink700)
+                            T("ستعود الخدمة قريباً بإذن الله", 12f, 800, Tw.pink700, lh = 1.3333f)
                         }
                     }
                     val btnShape = RoundedCornerShape(16.dp)

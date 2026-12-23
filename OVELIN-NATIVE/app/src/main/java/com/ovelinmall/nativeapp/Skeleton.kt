@@ -39,10 +39,10 @@ object AppLaunch {
 }
 
 // Skeleton palette (tuned for the #03153D page background)
-private val SkelBase = Color(0xFF0C1D52)
-private val SkelHi = Color(0xFF1B3079)
-private val SkelPanel = Color(0xFF061746)
-private val SkelPanelBorder = Color(0xFF10246A)
+private val SkelBase = Color(0xFF93203F)
+private val SkelHi = Color(0xFFB8415F)
+private val SkelPanel = Color(0xFF6B001B)
+private val SkelPanelBorder = Color(0xFF9C2B49)
 
 val LocalShimmerPhase = staticCompositionLocalOf<State<Float>> { mutableStateOf(0f) }
 
@@ -157,18 +157,25 @@ fun HomeSkeleton() {
     }
 }
 
-/** Decode the images Home needs into Coil's memory cache so they are ready when the skeleton fades out. */
+/**
+ * Decode the images Home needs into Coil's memory cache at (about) the size they are displayed,
+ * so they are ready when the skeleton fades out. (Full-size decoding would waste memory and cause hangs.)
+ */
 suspend fun preloadHomeImages(ctx: Context) = coroutineScope {
     val loader = ctx.imageLoader
-    val paths = HERO_SLIDES.map { it.image } +
-        (CatalogData.gamesFeatured + CatalogData.subsFeatured).mapNotNull { it.bgImage } +
-        "icon-192.png"
-    paths.map { p ->
+    val dm = ctx.resources.displayMetrics
+    val d = dm.density
+    val cardW = ((dm.widthPixels - 56f * d) / 2f * 1.1f).toInt()
+    val cardH = cardW * 4 / 3
+    val heroW = ((dm.widthPixels - 56f * d) * 1.1f).toInt()
+    val heroH = (150f * d * 1.1f).toInt()
+    val jobs = HERO_SLIDES.map { it.image to coil.size.Size(heroW, heroH) } +
+        (CatalogData.gamesFeatured + CatalogData.subsFeatured).mapNotNull { it.bgImage }.map { it to coil.size.Size(cardW, cardH) } +
+        listOf("icon-192.png" to coil.size.Size((36f * d).toInt(), (36f * d).toInt()))
+    jobs.map { (path, size) ->
         async {
             runCatching {
-                loader.execute(
-                    ImageRequest.Builder(ctx).data("file:///android_asset/$p").size(coil.size.Size.ORIGINAL).build()
-                )
+                loader.execute(ImageRequest.Builder(ctx).data("file:///android_asset/$path").size(size).build())
             }
         }
     }.awaitAll()
