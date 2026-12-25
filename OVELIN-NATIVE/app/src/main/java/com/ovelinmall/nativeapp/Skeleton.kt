@@ -39,10 +39,10 @@ object AppLaunch {
 }
 
 // Skeleton palette (tuned for the #03153D page background)
-private val SkelBase = Color(0xFF93203F)
-private val SkelHi = Color(0xFFB8415F)
-private val SkelPanel = Color(0xFF6B001B)
-private val SkelPanelBorder = Color(0xFF9C2B49)
+private val SkelBase = Color(0xFF0B2B4D)
+private val SkelHi = Color(0xFF1D4A7A)
+private val SkelPanel = Color(0xFF002242)
+private val SkelPanelBorder = Color(0xFF0F3358)
 
 val LocalShimmerPhase = staticCompositionLocalOf<State<Float>> { mutableStateOf(0f) }
 

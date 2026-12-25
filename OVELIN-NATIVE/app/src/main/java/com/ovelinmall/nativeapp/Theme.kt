@@ -6,63 +6,67 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
 
-/** Navy + deep ruby theme (dark, glossy, no white surfaces). */
+/**
+ * Colors sampled pixel-by-pixel from the reference screenshot:
+ *  - page background  #00162A (navy)
+ *  - pink: button gradient #E31476 (left) -> #F01F80 (center) -> #F92888 (right)
+ * Former white surfaces and former red accents are now this pink.
+ */
 object Th {
-    val Page = Color(0xFF800020)   // burgundy
-    val PanelTop = Color.White
-    val PanelBottom = Color.White
+    val Page = Color(0xFF00162A)
+    val Pink = Color(0xFFF01F80)
+    val PinkDark = Color(0xFFE31476)
+    val PinkLight = Color(0xFFF92888)
 
-    // ruby: deep, rich red (not light)
-    val RubyLight = Color(0xFFC2173F)
-    val Ruby = Color(0xFF9E1236)
-    val RubyDark = Color(0xFF7A0D2B)
-    val RubyDeep = Color(0xFF5A081F)
-    val RubyIcon = Color(0xFFD42A50)   // icons / small accents on navy (kept readable)
-    val Border = Color(0xFF9E1236)
-    val Rim = Color(0xFFFF9DB0)        // thin light edge that gives the glossy look
+    // surfaces that used to be white
+    val PanelTop = Pink
+    val PanelBottom = Pink
 
-    val Text = Tw.pink900
-    val TextSoft = Tw.pink900.copy(alpha = 0.8f)
-    val TextMuted = Color.hsl(330f, 0.20f, 0.45f)
+    // accents that used to be red
+    val RubyLight = PinkLight
+    val Ruby = Pink
+    val RubyDark = PinkDark
+    val RubyDeep = PinkDark
+    val RubyIcon = Color.White          // icons / small accents drawn on pink surfaces
+    val Border = Pink
+    val Rim = Color.White
+
+    // content on pink surfaces
+    val Text = Color.White
+    val TextSoft = Color.White.copy(alpha = 0.85f)
+    val TextMuted = Color.White.copy(alpha = 0.65f)
+    val OnPinkChip = Color.White.copy(alpha = 0.20f)
+    val Line = Color.White.copy(alpha = 0.28f)
 }
 
-val PanelBrush: Brush = cssGradDeg(180f, listOf(0f to Th.PanelTop, 1f to Th.PanelBottom))
+val PanelBrush: Brush = SolidColor(Th.Pink)
 
-fun rubyBrush(dir: GDir = GDir.BR): Brush = cssGrad(dir, Th.RubyLight, Th.Ruby, Th.RubyDeep)
+/** the pink gradient of the reference button (left -> right) */
+fun rubyBrush(dir: GDir = GDir.BR): Brush = cssGradDeg(90f, listOf(0f to Th.PinkDark, 0.5f to Th.Pink, 1f to Th.PinkLight))
 
-/** soft light reflection on the upper half of a surface */
-fun Modifier.gloss(): Modifier = this.drawBehind {
-    drawRect(
-        Brush.verticalGradient(
-            0f to Color.White.copy(alpha = 0.20f),
-            0.5f to Color.White.copy(alpha = 0.04f),
-            1f to Color.White.copy(alpha = 0f)
-        )
-    )
-}
+/** no reflection overlay: the pink is flat, exactly as in the reference */
+fun Modifier.gloss(): Modifier = this
 
-/** white card with a soft pink edge (and a faint ruby glow) */
-fun Modifier.glass(corner: Float, borderWidth: Float = 1.5f, glow: Boolean = true, borderColor: Color = Tw.pink100): Modifier {
+/** pink surface (formerly a white card) with a soft pink glow and a light edge */
+fun Modifier.glass(corner: Float, borderWidth: Float = 1.5f, glow: Boolean = true, borderColor: Color = Th.Line): Modifier {
     val shape = if (corner >= 100f) CircleShape else RoundedCornerShape(corner.dp)
     return this
-        .then(if (glow) Modifier.cssShadow(6f, 18f, -2f, Th.Ruby.copy(alpha = 0.30f), corner) else Modifier)
+        .then(if (glow) Modifier.cssShadow(6f, 18f, -2f, Th.Pink.copy(alpha = 0.35f), corner) else Modifier)
         .clip(shape)
-        .background(Color.White)
+        .background(Th.Pink)
         .border(borderWidth.dp, borderColor, shape)
 }
 
-/** glossy ruby surface: glow + deep ruby gradient + light reflection + thin light rim */
+/** pink accent surface (buttons, header, hero...) with the reference gradient and glow */
 fun Modifier.ruby(corner: Float, dir: GDir = GDir.BR, glow: Boolean = true): Modifier {
     val shape = if (corner >= 100f) CircleShape else RoundedCornerShape(corner.dp)
     return this
-        .then(if (glow) Modifier.cssShadow(8f, 20f, -4f, Th.Ruby.copy(alpha = 0.55f), corner) else Modifier)
+        .then(if (glow) Modifier.cssShadow(8f, 20f, -4f, Th.Pink.copy(alpha = 0.50f), corner) else Modifier)
         .clip(shape)
         .background(rubyBrush(dir))
-        .gloss()
-        .border(1.dp, Th.Rim.copy(alpha = 0.30f), shape)
 }
