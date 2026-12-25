@@ -9,6 +9,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.MimeTypeMap
 import android.webkit.WebChromeClient.FileChooserParams
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -66,7 +67,6 @@ fun WebFallbackScreen(route: String, onNavigate: (String) -> Unit) {
         onDispose {
             webView?.stopLoading()
             webView?.webChromeClient = null
-            webView?.webViewClient = null
             webView?.destroy()
             webView = null
         }
@@ -78,7 +78,28 @@ fun WebFallbackScreen(route: String, onNavigate: (String) -> Unit) {
             factory = { ctx ->
                 val assetLoader = WebViewAssetLoader.Builder()
                     .setDomain(OVELIN_HOST)
-                    .addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(ctx, "ovelin-site"))
+                    .addPathHandler("/", object : WebViewAssetLoader.PathHandler {
+                        override fun handle(path: String): WebResourceResponse? {
+                            if (path.split('/').any { it == ".." }) return null
+                            val relative = path.trimStart('/').ifBlank { "index.html" }
+                            val assetPath = "ovelin-site/$relative"
+                            val stream = try { ctx.assets.open(assetPath) } catch (_: IOException) { return null }
+                            val extension = relative.substringAfterLast('.', "").lowercase()
+                            val mime = when (extension) {
+                                "js", "mjs" -> "application/javascript"
+                                "css" -> "text/css"
+                                "json", "map" -> "application/json"
+                                "svg" -> "image/svg+xml"
+                                "html" -> "text/html"
+                                "woff" -> "font/woff"
+                                "woff2" -> "font/woff2"
+                                "ttf" -> "font/ttf"
+                                else -> MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)
+                                    ?: "application/octet-stream"
+                            }
+                            return WebResourceResponse(mime, "UTF-8", stream)
+                        }
+                    })
                     .build()
 
                 WebView(ctx).apply {

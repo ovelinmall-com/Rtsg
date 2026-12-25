@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -855,6 +856,7 @@ fun NativeSupportDetailScreen(route: String, onNavigate: (String) -> Unit) {
     var ticket by remember { mutableStateOf(JSONObject()) }; var messages by remember { mutableStateOf<List<JSONObject>>(emptyList()) }; var body by remember { mutableStateOf("") }; var error by remember { mutableStateOf("") }; var score by remember { mutableStateOf(0) }; var rating by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    suspend fun load() { try { val r = Api.getJson("/api/support/tickets/$id"); ticket = r.optJSONObject("ticket") ?: JSONObject(); messages = r.optJSONArray("messages")?.cxObjects() ?: emptyList(); error = "" } catch (e: Throwable) { error = e.message ?: "التذكرة غير موجودة"; if ((e as? Api.ApiException)?.status == 401) onNavigate("/login") } }
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { picked ->
         if (picked != null) scope.launch {
             runCatching {
@@ -867,7 +869,6 @@ fun NativeSupportDetailScreen(route: String, onNavigate: (String) -> Unit) {
             }.onFailure { error = it.message ?: "تعذر إرفاق الصورة" }
         }
     }
-    suspend fun load() { try { val r = Api.getJson("/api/support/tickets/$id"); ticket = r.optJSONObject("ticket") ?: JSONObject(); messages = r.optJSONArray("messages")?.cxObjects() ?: emptyList(); error = "" } catch (e: Throwable) { error = e.message ?: "التذكرة غير موجودة"; if ((e as? Api.ApiException)?.status == 401) onNavigate("/login") } }
     LaunchedEffect(id) { if (id > 0) load(); while (id > 0) { delay(5_000); load() } }
     CxFrame("/support/$id", "تذكرة #$id", ticket.cxString("subject"), onNavigate, "/support") {
         CxCard { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { CxText(ticket.cxString("subject"), 13f, 900); CxText(ticket.cxString("status"), 10f, 800, CX_PINK_DARK) }; CxText("${ticket.cxString("category")} • ${ticket.cxString("createdAt")}", 9f, 500, CX_MUTED) }

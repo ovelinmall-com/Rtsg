@@ -71,7 +71,7 @@ fun CartSuccessScreen(orderId: String, onNavigate: (String) -> Unit) {
                 Spacer(Modifier.height(12.dp)); T("★  ربحت نقاط ولاء بهذا الطلب — تحقق من حسابك!", 11f, 600, Color(0xFF9D174D), align = TextAlign.Center)
             }
             RSButton("تتبع طلبك") { onNavigate("/orders") }
-            Text("طلب جديد", color = Color(0xFF9D174D), modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White).clickable { onNavigate("/") }.padding(15.dp), align = TextAlign.Center)
+            Text("طلب جديد", color = Color(0xFF9D174D), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White).clickable { onNavigate("/") }.padding(15.dp))
         }
     }
 }
@@ -116,4 +116,4 @@ fun AdminAnalyticsScreen(onNavigate: (String) -> Unit) {
 }
 
 @Composable private fun AnalyticsPanel(title: String, content: @Composable ColumnScope.() -> Unit) { Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF171725)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { T(title, 14f, 800, Color(0xFFF4C842)); content() } }
-@Composable private fun RSButton(label: String, onClick: () -> Unit) { Text(label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, align = TextAlign.Center, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Brush.horizontalGradient(listOf(Color(0xFFEC4899), Color(0xFFE11D48)))).clickable(onClick = onClick).padding(15.dp)) }
+@Composable private fun RSButton(label: String, onClick: () -> Unit) { Text(label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Brush.horizontalGradient(listOf(Color(0xFFEC4899), Color(0xFFE11D48)))).clickable(onClick = onClick).padding(15.dp)) }

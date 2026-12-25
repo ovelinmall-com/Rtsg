@@ -85,7 +85,7 @@ private val BrushAdmin get() = androidx.compose.ui.graphics.Brush.linearGradient
                 codes.take(100).forEach{c->Row(Modifier.fillMaxWidth().padding(vertical=4.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).padding(10.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){T(c.code,11f,800,Color(0xFF55152F));T(c.status,9f,600,Color.Gray)};if(c.status!="sold")TextButton(onClick={scope.launch{runCatching{Api.delete("/api/admin/codes/${c.id}")}.onSuccess{message="تم حذف الكود";refresh()}.onFailure{message=it.message?:"فشل الحذف"}}}){Text("حذف",color=Color(0xFFB42348))}}}
             }
             if(message.isNotBlank()&&selected==null)T(message,11f,700,adminPink,Modifier.padding(top=8.dp))
-            TextButton(onClick={refresh}){Text(if(busy)"جارٍ التحديث…" else "تحديث البيانات",color=adminPink)}
+            TextButton(onClick={refresh()}){Text(if(busy)"جارٍ التحديث…" else "تحديث البيانات",color=adminPink)}
         }
     }
 }
@@ -106,7 +106,7 @@ private val BrushAdmin get() = androidx.compose.ui.graphics.Brush.linearGradient
                 T(o.productName,13f,800,Color(0xFF55152F),Modifier.padding(top=5.dp));T("العميل: ${o.username} · المبلغ: ${o.finalPrice}",10f,600,Color.Gray);if(o.targetInfo.isNotBlank())T("بيانات الشحن: ${o.targetInfo}",10f,600,Color.DarkGray,Modifier.padding(top=4.dp));if(o.proofUrl.isNotBlank())T("إيصال الدفع مرفق",10f,700,Color(0xFF13865B),Modifier.padding(top=4.dp))
                 Spacer(Modifier.height(8.dp));Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){listOf("processing" to "بدء التنفيذ","completed" to "مكتمل","rejected" to "رفض").forEach{(status,label)->Button(onClick={scope.launch{runCatching{Api.patch("/api/admin/orders/${o.id}",JSONObject().put("status",status))}.onSuccess{message="تم تحديث الطلب #${o.id}";load()}.onFailure{message=it.message?:"فشل تحديث الطلب"}}},contentPadding=PaddingValues(horizontal=9.dp,vertical=4.dp),colors=ButtonDefaults.buttonColors(containerColor=if(status=="rejected")Color(0xFFB42348) else adminPink)){Text(label,fontSize=9.sp)}}}
             }}
-            if(message.isNotBlank())T(message,11f,700,adminPink,Modifier.padding(top=8.dp));TextButton(onClick={load}){Text("تحديث الطلبات",color=adminPink)}
+            if(message.isNotBlank())T(message,11f,700,adminPink,Modifier.padding(top=8.dp));TextButton(onClick={load()}){Text("تحديث الطلبات",color=adminPink)}
         }
     }
 }
