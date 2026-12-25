@@ -1,0 +1,11 @@
+html[dir="rtl"] {
+  direction: ltr;
+}
+
+html[dir="rtl"] body {
+  direction: ltr;
+}
+
+html[dir="rtl"] body > :not(script) {
+  direction: rtl;
+}

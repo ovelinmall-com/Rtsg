@@ -1,0 +1,335 @@
+{
+  "source": "artifacts/ovelin/src/App.tsx",
+  "sourcePathCount": 66,
+  "customerRouteCount": 52,
+  "customerComposeDispatchCount": 52,
+  "customerReactFallbackCount": 0,
+  "customerRoutes": [
+    {
+      "route": "/",
+      "composeScreen": "HomeScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/posts",
+      "composeScreen": "NativePostsScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/categories",
+      "composeScreen": "CategoriesScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/category/:slug",
+      "composeScreen": "CategoryScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/product/:id",
+      "composeScreen": "ProductDetailScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/cart",
+      "composeScreen": "NativeCartScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/cart-success/:orderId",
+      "composeScreen": "CartSuccessScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/login",
+      "composeScreen": "LoginScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/register",
+      "composeScreen": "RegisterScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/auth/google/callback",
+      "composeScreen": "NativeGoogleCallbackScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/forgot-password",
+      "composeScreen": "ForgotPasswordScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/reset-password",
+      "composeScreen": "ResetPasswordScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/verify-email",
+      "composeScreen": "VerifyEmailScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/account",
+      "composeScreen": "NativeAccountScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/developer-api",
+      "composeScreen": "NativeDeveloperApiScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/my-codes",
+      "composeScreen": "MyCodesScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/freefire",
+      "composeScreen": "NativeGameHubScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/freefire-accounts",
+      "composeScreen": "NativeFreefireAccountsScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/pubg",
+      "composeScreen": "NativeGameHubScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/cod",
+      "composeScreen": "NativeGameHubScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/coc",
+      "composeScreen": "NativeGameHubScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/cr",
+      "composeScreen": "NativeGameHubScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/ml",
+      "composeScreen": "NativeGameHubScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/fc",
+      "composeScreen": "NativeGameHubScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/fn",
+      "composeScreen": "NativeGameHubScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/vl",
+      "composeScreen": "NativeGameHubScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/bs",
+      "composeScreen": "NativeGameHubScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/hok",
+      "composeScreen": "NativeGameHubScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/sg",
+      "composeScreen": "NativeGameHubScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/rb",
+      "composeScreen": "NativeGameHubScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/gi",
+      "composeScreen": "NativeGameHubScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/game/:slug",
+      "composeScreen": "GameCatalogScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/social2/:slug",
+      "composeScreen": "GameCatalogScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/wallet",
+      "composeScreen": "WalletScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/orders",
+      "composeScreen": "NativeOrdersScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/referrals",
+      "composeScreen": "NativeReferralsScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/support",
+      "composeScreen": "NativeSupportListScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/support/new",
+      "composeScreen": "NativeSupportNewScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/support/:id",
+      "composeScreen": "NativeSupportDetailScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/lounge",
+      "composeScreen": "NativeLoungeScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/transfers",
+      "composeScreen": "NativeTransfersScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/security",
+      "composeScreen": "NativeSecurityScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/help",
+      "composeScreen": "NativeHelpScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/notifications",
+      "composeScreen": "NativeNotificationsScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/wishlist",
+      "composeScreen": "NativeWishlistScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/gift-cards",
+      "composeScreen": "NativeGiftCardsScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/status",
+      "composeScreen": "NativeStatusScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/prizes",
+      "composeScreen": "NativePrizesScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/spin",
+      "composeScreen": "NativeSpinScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/flash",
+      "composeScreen": "NativeFlashScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/subscriptions",
+      "composeScreen": "NativeSubscriptionsScreen",
+      "implementationExists": true,
+      "native": true
+    },
+    {
+      "route": "/crypto",
+      "composeScreen": "NativeCryptoScreen",
+      "implementationExists": true,
+      "native": true
+    }
+  ],
+  "missingComposeFunctions": [],
+  "adminRouteCount": 13,
+  "pushDebugRouteCount": 1,
+  "adminDashboardTabCount": 52,
+  "adminFullComposeConversion": "not completed",
+  "versionName": "0.23.0",
+  "notes": [
+    "كل مسارات العميل الـ52 تذهب إلى شاشة Compose فعلية ولا تستخدم React/WebView fallback.",
+    "وجود تنفيذ Compose لكل مسار لا يعني اكتمال المطابقة البصرية pixel-by-pixel أو اختبار كل سلوك end-to-end.",
+    "صفحة Developer API أعيد بناؤها في DeveloperApiNativeScreen.kt وربطها بمسارات Backend الموجودة.",
+    "السلة والسحوبات والعجلة والعروض العامة والولاء وCrypto تعتمد على API paths غير معرفة في Backend المرفق؛ لا توجد بيانات تجريبية بديلة.",
+    "لم يتم بناء APK أو إجراء اختبار جهاز بسبب غياب Gradle وAndroid SDK.",
+    "صفحات الإدارة وتبويباتها ليست ضمن اكتمال واجهات العميل وتظل غير مكتملة."
+  ]
+}
