@@ -236,8 +236,14 @@ private fun HomeSearchBar() {
 private fun HeroBlock(onNavigate: (String) -> Unit) {
     Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
         val shape = RoundedCornerShape(24.dp)
-        Box(Modifier.fillMaxWidth()) {
-            Column {
+        Box(
+            Modifier.fillMaxWidth()
+                .cssShadow(20f, 45f, -12f, Th.Ruby.copy(alpha = 0.6f), 24f)
+                .clip(shape).background(rubyBrush(GDir.BR)).gloss()
+        ) {
+            Box(Modifier.align(Alignment.TopEnd).absoluteOffset(x = (-40).dp, y = (-40).dp).size(160.dp).orb(Color(0xFFFF4D6D).copy(alpha = 0.22f)))
+            Box(Modifier.align(Alignment.BottomStart).absoluteOffset(x = 40.dp, y = 40.dp).size(160.dp).orb(Color(0xFFFF4D6D).copy(alpha = 0.16f)))
+            Column(Modifier.padding(12.dp)) {
                 InlineCarousel(onNavigate)
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -252,11 +258,11 @@ private fun HeroBlock(onNavigate: (String) -> Unit) {
 
 @Composable
 private fun StatCard(icon: String, value: String, label: String, modifier: Modifier) {
-    Column(modifier.background(Th.Surface, RoundedCornerShape(16.dp)).padding(12.dp)) {
-        Lucide(icon, 20.dp, Th.Pink)
+    Column(modifier.background(Color.White.copy(alpha = 0.15f), RoundedCornerShape(16.dp)).padding(12.dp)) {
+        Lucide(icon, 20.dp, Color.White.copy(alpha = 0.9f))
         Spacer(Modifier.height(6.dp))
-        T(value, 20f, 800, Th.OnSurface, lh = 1.4f)
-        T(label, 11f, 400, Th.OnSurfaceMuted)
+        T(value, 20f, 800, Color.White, lh = 1.4f)
+        T(label, 11f, 400, Color.White.copy(alpha = 0.85f))
     }
 }
 
@@ -583,7 +589,7 @@ private fun FollowCard(l: SocialLink, modifier: Modifier, onClick: () -> Unit) {
     Box(
         modifier.heightIn(min = 132.dp).pressable(0.98f, onClick)
             .cssShadow(12f, 28f, 0f, Color(0xFF690F2E).copy(alpha = 0.09f), 26f)
-            .clip(shape).background(Color.White).border(1.dp, Th.SurfaceLine, shape)
+            .clip(shape).background(Th.SurfaceHigh).border(1.dp, Th.SurfaceLine, shape)
     ) {
         Box(
             Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = 16.dp).height(3.dp)
@@ -599,7 +605,7 @@ private fun FollowCard(l: SocialLink, modifier: Modifier, onClick: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
         ) {
             Box(Modifier.size(68.dp).background(grad, HexShape).padding(3.dp)) {
-                Box(Modifier.fillMaxSize().background(Color.White, HexShape), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxSize().background(Th.SurfaceHigh, HexShape), contentAlignment = Alignment.Center) {
                     Box(Modifier.size(48.dp).background(grad, HexShape), contentAlignment = Alignment.Center) {
                         BrandIcon(l.iconPath, 24.dp, Color.White)
                     }

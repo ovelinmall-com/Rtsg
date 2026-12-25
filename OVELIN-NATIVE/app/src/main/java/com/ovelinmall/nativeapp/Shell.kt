@@ -94,7 +94,7 @@ private fun HomeCell(active: Boolean, modifier: Modifier, onNavigate: (String) -
             Box(
                 Modifier.fillMaxSize()
                     .cssShadow(10f, 25f, -8f, Th.Ruby.copy(alpha = 0.7f), 32f)
-                    .background(Color.White, CircleShape)
+                    .background(Th.Surface, CircleShape)
                     .padding(2.5.dp)
             ) {
                 Box(

@@ -43,13 +43,14 @@ object Th {
     val OnPinkChip = Color.White.copy(alpha = 0.20f)
     val Line = Color.White.copy(alpha = 0.28f)
 
-    // light surfaces (white cards) and the colors used on them
-    val Surface = Color(0xFFF8FAFF)
-    val OnSurface = Color(0xFF00162A)
-    val OnSurfaceSoft = Color(0xFF334155)
-    val OnSurfaceMuted = Color(0xFF64748B)
-    val SurfaceLine = Color(0xFFE3E8F4)
-    val PinkTint = Color(0xFFFDE7F1)
+    // surfaces: same navy hue as the page, a bit lighter so they stay visible
+    val Surface = Color(0xFF0B2745)
+    val SurfaceHigh = Color(0xFF12365C)   // cards nested inside a surface
+    val OnSurface = Color(0xFFF1F6FC)
+    val OnSurfaceSoft = Color(0xFFC5D3E3)
+    val OnSurfaceMuted = Color(0xFF93A8C0)
+    val SurfaceLine = Color(0xFF1F4470)
+    val PinkTint = Color(0x2EF01F80)      // pink at ~18% on the surface
 }
 
 val PanelBrush: Brush = SolidColor(Th.Surface)
@@ -60,7 +61,7 @@ fun rubyBrush(dir: GDir = GDir.BR): Brush = cssGradDeg(90f, listOf(0f to Th.Pink
 /** no reflection overlay: the pink is flat, exactly as in the reference */
 fun Modifier.gloss(): Modifier = this
 
-/** white card with a soft pink glow and a light edge */
+/** lighter-navy card with a soft pink glow and a subtle edge */
 fun Modifier.glass(corner: Float, borderWidth: Float = 1.5f, glow: Boolean = true, borderColor: Color = Th.SurfaceLine): Modifier {
     val shape = if (corner >= 100f) CircleShape else RoundedCornerShape(corner.dp)
     return this
