@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun Lucide(name: String, size: Dp, tint: Color, modifier: Modifier = Modifier, fill: Color? = null, stroke: Float = 2f) {
     val paths = remember(name) {
-        LucideData.icons.getValue(name).map { PathParser().parsePathString(it).toPath() }
+        (LucideData.icons[name] ?: EXTRA_ICONS.getValue(name)).map { PathParser().parsePathString(it).toPath() }
     }
     Canvas(modifier.size(size)) {
         val s = this.size.width / 24f

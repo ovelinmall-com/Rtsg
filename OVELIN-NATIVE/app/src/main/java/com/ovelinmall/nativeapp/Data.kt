@@ -14,6 +14,8 @@ val HERO_SLIDES = listOf(
     HeroSlide("hero/deal.webp", "عرض اليوم", "خصومات حصرية", "وفّر حتى 60% لفترة محدودة", "هدية خاصة لعملائنا", "flame", "/flash", "احجز الآن")
 )
 
+data class Category(val slug: String, val name: String, val description: String, val productCount: Int)
+
 /** ServiceItem of home.tsx (games / app subscriptions). */
 data class ServiceItem(
     val name: String, val hint: String, val slug: String, val href: String,
