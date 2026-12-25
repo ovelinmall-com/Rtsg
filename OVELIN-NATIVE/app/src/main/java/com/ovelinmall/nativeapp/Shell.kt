@@ -37,9 +37,9 @@ fun BottomNav(current: String, onNavigate: (String) -> Unit, modifier: Modifier 
             val barShape = RoundedCornerShape(28.dp)
             Box(
                 Modifier.fillMaxWidth().height(70.dp)
-                    .cssShadow(8f, 24f, -4f, Th.Pink.copy(alpha = 0.45f), 28f)
-                    .background(Th.Pink, barShape)
-                    .border(1.dp, Th.Line, barShape)
+                    .cssShadow(8f, 24f, -4f, Th.Pink.copy(alpha = 0.25f), 28f)
+                    .background(Th.Surface, barShape)
+                    .border(1.dp, Th.SurfaceLine, barShape)
             ) {
                 Row(Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
                     for (n in NAV_LEFT) NavCell(n, current == n.href, Modifier.weight(1f).fillMaxHeight(), onNavigate)
@@ -63,15 +63,15 @@ private fun NavCell(item: NavDef, active: Boolean, modifier: Modifier, onNavigat
             val shape = RoundedCornerShape(16.dp)
             val boxMod = if (active)
                 Modifier.cssShadow(6f, 14f, -4f, Th.Ruby.copy(alpha = 0.6f), 16f)
-                    .background(Color.White, shape)
+                    .background(Th.Pink, shape)
             else Modifier
             Box(boxMod.padding(8.dp)) {
-                Lucide(item.icon, 20.dp, if (active) Th.Pink else Color.White.copy(alpha = 0.8f))
+                Lucide(item.icon, 20.dp, if (active) Color.White else Th.OnSurfaceMuted)
             }
-            T(item.label, 9.5f, 700, if (active) Color.White else Color.White.copy(alpha = 0.7f), Modifier.alpha(if (active) 1f else 0.9f))
+            T(item.label, 9.5f, 700, if (active) Th.Pink else Th.OnSurfaceMuted, Modifier.alpha(if (active) 1f else 0.9f))
         }
         if (active) {
-            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).size(4.dp).background(Color.White, CircleShape))
+            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).size(4.dp).background(Th.Pink, CircleShape))
         }
     }
 }
@@ -105,7 +105,7 @@ private fun HomeCell(active: Boolean, modifier: Modifier, onNavigate: (String) -
         }
         T(
             "الرئيسية", 9.5f, 700,
-            if (active) Color.White else Color.White.copy(alpha = 0.8f),
+            if (active) Th.Pink else Th.OnSurfaceMuted,
             Modifier.align(Alignment.BottomCenter).absoluteOffset(y = 2.dp).alpha(if (active) 1f else 0.8f)
         )
     }
@@ -116,18 +116,18 @@ private fun SupportPill(active: Boolean, onNavigate: (String) -> Unit, modifier:
     val shape = CircleShape
     val m = if (active)
         Modifier.cssShadow(8f, 20f, -4f, Th.Pink.copy(alpha = 0.5f), 100f)
-            .background(Color.White, shape)
-    else
-        Modifier.cssShadow(6f, 16f, -6f, Color(0xFFBE123C).copy(alpha = 0.3f), 100f)
             .background(Th.Pink, shape)
-            .border(1.dp, Color.White, shape)
+    else
+        Modifier.cssShadow(6f, 16f, -6f, Color.Black.copy(alpha = 0.25f), 100f)
+            .background(Th.Surface, shape)
+            .border(1.dp, Th.Pink, shape)
     Row(
         modifier.pressable(0.95f) { onNavigate("/support") }.then(m).padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Lucide("life-buoy", 14.dp, if (active) Th.Pink else Color.White)
-        T("الدعم", 10.5f, 800, if (active) Th.Pink else Color.White)
+        Lucide("life-buoy", 14.dp, if (active) Color.White else Th.Pink)
+        T("الدعم", 10.5f, 800, if (active) Color.White else Th.Pink)
     }
 }
 
@@ -138,19 +138,19 @@ fun FooterBlock() {
         val shape = RoundedCornerShape(24.dp)
         Column(
             Modifier.fillMaxWidth()
-                .ruby(24f, GDir.BR)
+                .glass(24f)
                 .padding(24.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Lucide("sparkles", 20.dp, Color.White)
-                T("متجرك الموثوق رقم 1", 14f, 600, Color.White.copy(alpha = 0.9f), lh = 1.4286f)
+                Lucide("sparkles", 20.dp, Th.Pink)
+                T("متجرك الموثوق رقم 1", 14f, 600, Th.OnSurfaceSoft, lh = 1.4286f)
             }
             Spacer(Modifier.height(12.dp))
-            T("OVELIN MALL", 24f, 800, Color.White, lh = 1.3333f, spacing = -0.025f)
+            T("OVELIN MALL", 24f, 800, Th.OnSurface, lh = 1.3333f, spacing = -0.025f)
             Spacer(Modifier.height(4.dp))
             T(
                 "يثق بنا آلاف العملاء يومياً — ولسبب وجيه. آلاف الطلبات المكتملة بنجاح، ثقتك هي أهم ما نملك. خدمة موثوقة، تسليم مضمون، ورضاك خطنا الأحمر. لا نُقدّم وعوداً فارغة — أرقامنا تتكلم عن نفسها. كل طلب نُنفّذه أمانة — وكل عميل راضٍ شهادة نفخر بها.",
-                14f, 400, Color.White.copy(alpha = 0.9f), lh = 1.625f
+                14f, 400, Th.OnSurfaceSoft, lh = 1.625f
             )
             Spacer(Modifier.height(20.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -159,12 +159,12 @@ fun FooterBlock() {
                     Triple("headphones", "دعم 24/7", "رد خلال دقائق")
                 )) {
                     Column(
-                        Modifier.weight(1f).background(Color.White.copy(alpha = 0.15f), RoundedCornerShape(16.dp)).padding(12.dp)
+                        Modifier.weight(1f).background(Th.PinkTint, RoundedCornerShape(16.dp)).padding(12.dp)
                     ) {
-                        Lucide(icon, 20.dp, Color.White)
+                        Lucide(icon, 20.dp, Th.Pink)
                         Spacer(Modifier.height(4.dp))
-                        T(t1, 12f, 700, Color.White, lh = 1.3333f)
-                        T(t2, 11f, 400, Color.White.copy(alpha = 0.8f))
+                        T(t1, 12f, 700, Th.OnSurface, lh = 1.3333f)
+                        T(t2, 11f, 400, Th.OnSurfaceMuted)
                     }
                 }
             }
@@ -189,9 +189,9 @@ fun Chatbot(modifier: Modifier = Modifier) {
                 }
         ) {
             Box(
-                Modifier.fillMaxSize().padding(5.dp).background(Color.White.copy(alpha = 0.15f), CircleShape),
+                Modifier.fillMaxSize().padding(2.dp).background(Th.Pink, CircleShape),
                 contentAlignment = Alignment.Center
-            ) { BrandIcon(ChatbotPath, 28.dp, Th.RubyIcon) }
+            ) { BrandIcon(ChatbotPath, 28.dp, Color.White) }
         }
     }
 }

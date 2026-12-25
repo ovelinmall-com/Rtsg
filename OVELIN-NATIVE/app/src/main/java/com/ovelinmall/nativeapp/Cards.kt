@@ -65,7 +65,7 @@ fun ServiceCard(item: ServiceItem, tag: String, tagIcon: String, inMaintenance: 
             .cssShadow(6f, 18f, -2f, Th.Ruby.copy(alpha = 0.40f), 24f)
             .clip(boxShape)
             .background(PanelBrush)
-            .border(1.5.dp, Th.Border, boxShape)
+            .border(1.5.dp, Th.SurfaceLine, boxShape)
             .clickable(interactionSource = src, indication = null) {
                 if (inMaintenance) showModal = true else onNavigate(item.href)
             }
@@ -165,12 +165,12 @@ fun ServiceCard(item: ServiceItem, tag: String, tagIcon: String, inMaintenance: 
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 StarRating(4.5f)
-                T("4.5 من 5", 9f, 500, Th.TextMuted)
+                T("4.5 من 5", 9f, 500, Th.OnSurfaceMuted)
             }
             Box(
-                Modifier.cssShadow(4f, 6f, -1f, Color.Black.copy(alpha = 0.1f), 100f)
-                    .background(Color.White, CircleShape).padding(6.dp)
-            ) { Lucide("arrow-left", 12.dp, Th.Pink) }
+                Modifier.cssShadow(4f, 8f, -1f, Th.Pink.copy(alpha = 0.35f), 100f)
+                    .background(Th.Pink, CircleShape).padding(6.dp)
+            ) { Lucide("arrow-left", 12.dp, Color.White) }
         }
     }
     if (showModal) MaintenanceModal(item.name) { showModal = false }
@@ -188,11 +188,11 @@ fun MoreCard(onClick: () -> Unit) {
             .graphicsLayer { scaleX = sc; scaleY = sc }
             .cssShadow(4f, 6f, -1f, Color.Black.copy(alpha = 0.1f), 24f)
             .clip(shape)
-            .background(Th.Pink)
+            .background(Th.Surface)
             .drawBehind {
                 val sw = 2.dp.toPx()
                 drawRoundRect(
-                    color = Color.White.copy(alpha = 0.7f), topLeft = Offset(sw / 2, sw / 2),
+                    color = Th.Pink.copy(alpha = 0.65f), topLeft = Offset(sw / 2, sw / 2),
                     size = Size(size.width - sw, size.height - sw), cornerRadius = CornerRadius(24.dp.toPx() - sw / 2),
                     style = Stroke(width = sw, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 6.dp.toPx())))
                 )
@@ -203,13 +203,13 @@ fun MoreCard(onClick: () -> Unit) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
                 Modifier.size(48.dp).cssShadow(4f, 6f, -1f, Color.Black.copy(alpha = 0.1f), 16f)
-                    .background(Color.White, RoundedCornerShape(16.dp)),
+                    .background(Th.Pink, RoundedCornerShape(16.dp)),
                 contentAlignment = Alignment.Center
-            ) { Lucide("chevron-down", 24.dp, Th.Pink) }
+            ) { Lucide("chevron-down", 24.dp, Color.White) }
             Spacer(Modifier.height(6.dp))
-            T("عرض المزيد", 13f, 800, Color.White)
+            T("عرض المزيد", 13f, 800, Th.OnSurface)
             Spacer(Modifier.height(2.dp))
-            T("اكتشف الكل", 10.5f, 400, Th.TextSoft)
+            T("اكتشف الكل", 10.5f, 400, Th.OnSurfaceMuted)
         }
     }
 }
@@ -326,11 +326,11 @@ fun MaintenanceModal(name: String, onClose: () -> Unit) {
                 Column(Modifier.fillMaxWidth().background(PanelBrush).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     T(
                         "نعمل حالياً على تطوير وتحسين هذه الخدمة\nلنقدّم لك تجربة أفضل وأسرع",
-                        14f, 700, Th.Text, Modifier.fillMaxWidth(), lh = 1.625f, align = TextAlign.Center
+                        14f, 700, Th.OnSurface, Modifier.fillMaxWidth(), lh = 1.625f, align = TextAlign.Center
                     )
                     val rowShape = RoundedCornerShape(16.dp)
                     Row(
-                        Modifier.fillMaxWidth().background(Th.OnPinkChip, rowShape).border(1.dp, Th.Line, rowShape).padding(14.dp),
+                        Modifier.fillMaxWidth().background(Th.PinkTint, rowShape).border(1.dp, Th.SurfaceLine, rowShape).padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -346,29 +346,29 @@ fun MaintenanceModal(name: String, onClose: () -> Unit) {
                                 Box(
                                     Modifier.size(8.dp)
                                         .graphicsLayer { val s = 0.7f + 0.45f * v; scaleX = s; scaleY = s; alpha = 0.3f + 0.7f * v }
-                                        .background(Color.White, CircleShape)
+                                        .background(Th.Pink, CircleShape)
                                 )
                             }
                         }
-                        T("جارٍ العمل على إعادة الخدمة...", 12f, 700, Th.TextSoft, lh = 1.3333f)
+                        T("جارٍ العمل على إعادة الخدمة...", 12f, 700, Th.OnSurfaceSoft, lh = 1.3333f)
                     }
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Row(
-                            Modifier.background(Th.OnPinkChip, CircleShape).border(1.dp, Th.Line, CircleShape)
+                            Modifier.background(Th.PinkTint, CircleShape).border(1.dp, Th.Pink.copy(alpha = 0.35f), CircleShape)
                                 .padding(horizontal = 16.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Lucide("sparkles", 12.dp, Color.White)
-                            T("ستعود الخدمة قريباً بإذن الله", 12f, 800, Color.White, lh = 1.3333f)
+                            Lucide("sparkles", 12.dp, Th.Pink)
+                            T("ستعود الخدمة قريباً بإذن الله", 12f, 800, Th.Pink, lh = 1.3333f)
                         }
                     }
                     val btnShape = RoundedCornerShape(16.dp)
                     Box(
                         Modifier.fillMaxWidth().pressable(0.97f, onClose)
-                            .clip(btnShape).background(Color.White)
+                            .clip(btnShape).background(rubyBrush(GDir.R))
                             .padding(vertical = 14.dp),
                         contentAlignment = Alignment.Center
-                    ) { T("حسناً، سأعود لاحقاً", 14f, 800, Th.Pink, lh = 1.4286f) }
+                    ) { T("حسناً، سأعود لاحقاً", 14f, 800, Color.White, lh = 1.4286f) }
                 }
             }
         }

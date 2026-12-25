@@ -42,9 +42,17 @@ object Th {
     val TextMuted = Color.White.copy(alpha = 0.65f)
     val OnPinkChip = Color.White.copy(alpha = 0.20f)
     val Line = Color.White.copy(alpha = 0.28f)
+
+    // light surfaces (white cards) and the colors used on them
+    val Surface = Color(0xFFF8FAFF)
+    val OnSurface = Color(0xFF00162A)
+    val OnSurfaceSoft = Color(0xFF334155)
+    val OnSurfaceMuted = Color(0xFF64748B)
+    val SurfaceLine = Color(0xFFE3E8F4)
+    val PinkTint = Color(0xFFFDE7F1)
 }
 
-val PanelBrush: Brush = SolidColor(Th.Pink)
+val PanelBrush: Brush = SolidColor(Th.Surface)
 
 /** the pink gradient of the reference button (left -> right) */
 fun rubyBrush(dir: GDir = GDir.BR): Brush = cssGradDeg(90f, listOf(0f to Th.PinkDark, 0.5f to Th.Pink, 1f to Th.PinkLight))
@@ -52,13 +60,13 @@ fun rubyBrush(dir: GDir = GDir.BR): Brush = cssGradDeg(90f, listOf(0f to Th.Pink
 /** no reflection overlay: the pink is flat, exactly as in the reference */
 fun Modifier.gloss(): Modifier = this
 
-/** pink surface (formerly a white card) with a soft pink glow and a light edge */
-fun Modifier.glass(corner: Float, borderWidth: Float = 1.5f, glow: Boolean = true, borderColor: Color = Th.Line): Modifier {
+/** white card with a soft pink glow and a light edge */
+fun Modifier.glass(corner: Float, borderWidth: Float = 1.5f, glow: Boolean = true, borderColor: Color = Th.SurfaceLine): Modifier {
     val shape = if (corner >= 100f) CircleShape else RoundedCornerShape(corner.dp)
     return this
-        .then(if (glow) Modifier.cssShadow(6f, 18f, -2f, Th.Pink.copy(alpha = 0.35f), corner) else Modifier)
+        .then(if (glow) Modifier.cssShadow(6f, 18f, -2f, Th.Pink.copy(alpha = 0.22f), corner) else Modifier)
         .clip(shape)
-        .background(Th.Pink)
+        .background(Th.Surface)
         .border(borderWidth.dp, borderColor, shape)
 }
 
