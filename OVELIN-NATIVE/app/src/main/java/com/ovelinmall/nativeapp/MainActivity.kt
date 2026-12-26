@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity() {
                         "/support" -> stack = stack.takeWhile { it != "/support" } + "/support"
                         "/categories", "/wallet", "/account", "/login", "/register", "/orders", "/support/new", "/freefire", "/freefire-accounts", "/subscriptions", in HUBS.keys -> stack = stack - route + route
                         "/security", "/referrals", "/transfers", "/gift-cards", "/cart", "/wishlist", "/notifications", "/crypto", "/prizes", "/posts", "/status", "/help", "/forgot-password", "/flash" -> stack = stack - route + route
-                        "/admin", "/admin/spin", "/admin/analytics", "/admin/fraud", "/admin/flash-sales", "/admin/abtests", "/admin/subscriptions", "/admin/freefire-accounts", "/admin/codes", "/admin/codes?platform=PUBG+Codes", "/404", "/spin", "/my-codes", "/lounge" -> stack = stack - route + route
+                        "/admin", "/admin/profits", "/admin/spin", "/admin/analytics", "/admin/fraud", "/admin/flash-sales", "/admin/abtests", "/admin/subscriptions", "/admin/freefire-accounts", "/admin/codes", "/admin/codes?platform=PUBG+Codes", "/404", "/spin", "/my-codes", "/lounge" -> stack = stack - route + route
                         else -> if (route.substringBefore('?') in setOf("/reset-password", "/verify-email") || route.startsWith("/cart-success/") || route.startsWith("/category/") || route.startsWith("/support/") || route.removePrefix("/game/") in GAMES || route.removePrefix("/game/") in SUB_PLATFORMS || route.startsWith("/product/")) stack = stack - route + route
                             else if (listOf("/game/", "/admin", "/push-debug").none { route.startsWith(it) }) stack = stack - "/404" + "/404"
                             else Toast.makeText(this@MainActivity, "الصفحة دي لسه ما اتحوّلت: $route", Toast.LENGTH_SHORT).show()
@@ -82,6 +82,7 @@ class MainActivity : ComponentActivity() {
                         "/404" -> NotFoundScreen(go)
                         "/spin" -> SpinScreen(go)
                         "/admin" -> AdminScreen(go)
+                        "/admin/profits" -> AdminProfitsScreen(go)
                         "/admin/spin" -> AdminSpinScreen(go)
                         "/admin/analytics" -> AdminAnalyticsScreen(go)
                         "/admin/fraud" -> AdminFraudScreen(go)

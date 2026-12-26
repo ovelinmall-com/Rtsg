@@ -30,7 +30,7 @@ fun AdminBatchTab2(id: String) {
             "orders" -> if (ADMIN_PREVIEW) Record("—", "الهدف: —", "$— USD", listOf("pending", "processing", "completed", "cancelled"))
             "transactions" -> if (ADMIN_PREVIEW) Record("— • @—", "مرجع: —", "+$— USD", listOf("pending", "completed", "rejected"))
             "service-maintenance" -> Maintenance()
-            else -> Achievements()
+            else -> { Achievements(); if (ADMIN_PREVIEW) AdminSavedRow("achievements") }
         }
     }
 }

@@ -37,7 +37,7 @@ fun BottomNav(current: String, onNavigate: (String) -> Unit, modifier: Modifier 
             val barShape = RoundedCornerShape(28.dp)
             Box(
                 Modifier.fillMaxWidth().height(70.dp)
-                    .cssShadow(8f, 24f, -4f, Th.Pink.copy(alpha = 0.0f), 28f)
+                    .cssShadow(8f, 24f, -4f, Th.Pink.copy(alpha = 0.25f), 28f)
                     .background(Th.Surface, barShape)
                     .border(1.dp, Th.SurfaceLine, barShape)
             ) {
@@ -62,7 +62,7 @@ private fun NavCell(item: NavDef, active: Boolean, modifier: Modifier, onNavigat
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             val shape = RoundedCornerShape(16.dp)
             val boxMod = if (active)
-                Modifier.cssShadow(6f, 14f, -4f, Th.Ruby.copy(alpha = 0.0f), 16f)
+                Modifier.cssShadow(6f, 14f, -4f, Th.Ruby.copy(alpha = 0.6f), 16f)
                     .background(Th.Pink, shape)
             else Modifier
             Box(boxMod.padding(8.dp)) {
@@ -93,7 +93,7 @@ private fun HomeCell(active: Boolean, modifier: Modifier, onNavigate: (String) -
             )
             Box(
                 Modifier.fillMaxSize()
-                    .cssShadow(10f, 25f, -8f, Th.Ruby.copy(alpha = 0.0f), 32f)
+                    .cssShadow(10f, 25f, -8f, Th.Ruby.copy(alpha = 0.7f), 32f)
                     .background(Th.Surface, CircleShape)
                     .padding(2.5.dp)
             ) {
@@ -115,7 +115,7 @@ private fun HomeCell(active: Boolean, modifier: Modifier, onNavigate: (String) -
 private fun SupportPill(active: Boolean, onNavigate: (String) -> Unit, modifier: Modifier) {
     val shape = CircleShape
     val m = if (active)
-        Modifier.cssShadow(8f, 20f, -4f, Th.Pink.copy(alpha = 0.0f), 100f)
+        Modifier.cssShadow(8f, 20f, -4f, Th.Pink.copy(alpha = 0.5f), 100f)
             .background(Th.Pink, shape)
     else
         Modifier.cssShadow(6f, 16f, -6f, Color.Black.copy(alpha = 0.25f), 100f)
@@ -138,19 +138,20 @@ fun FooterBlock() {
         val shape = RoundedCornerShape(24.dp)
         Column(
             Modifier.fillMaxWidth()
-                .glass(24f)
+                .cssShadow(20f, 60f, -20f, Color(0x99BE185D), 24f)
+                .background(cssGradDeg(135f, listOf(0f to Color(0xFFDB2777), 0.5f to Color(0xFFE11D48), 1f to Color(0xFFBE185D))), shape)
                 .padding(24.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Lucide("sparkles", 20.dp, Th.Pink)
-                T("متجرك الموثوق رقم 1", 14f, 600, Th.OnSurfaceSoft, lh = 1.4286f)
+                Lucide("sparkles", 20.dp, Color.White)
+                T("متجرك الموثوق رقم 1", 14f, 600, Color.White.copy(alpha = 0.9f), lh = 1.4286f)
             }
             Spacer(Modifier.height(12.dp))
-            T("OVELIN MALL", 24f, 800, Th.OnSurface, lh = 1.3333f, spacing = -0.025f)
+            T("OVELIN MALL", 24f, 800, Color.White, lh = 1.3333f, spacing = -0.025f)
             Spacer(Modifier.height(4.dp))
             T(
                 "يثق بنا آلاف العملاء يومياً — ولسبب وجيه. آلاف الطلبات المكتملة بنجاح، ثقتك هي أهم ما نملك. خدمة موثوقة، تسليم مضمون، ورضاك خطنا الأحمر. لا نُقدّم وعوداً فارغة — أرقامنا تتكلم عن نفسها. كل طلب نُنفّذه أمانة — وكل عميل راضٍ شهادة نفخر بها.",
-                14f, 400, Th.OnSurfaceSoft, lh = 1.625f
+                14f, 400, Color.White.copy(alpha = 0.9f), lh = 1.625f
             )
             Spacer(Modifier.height(20.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -159,18 +160,18 @@ fun FooterBlock() {
                     Triple("headphones", "دعم 24/7", "رد خلال دقائق")
                 )) {
                     Column(
-                        Modifier.weight(1f).background(Th.PinkTint, RoundedCornerShape(16.dp)).padding(12.dp)
+                        Modifier.weight(1f).background(Color.White.copy(alpha = 0.15f), RoundedCornerShape(16.dp)).padding(12.dp)
                     ) {
-                        Lucide(icon, 20.dp, Th.Pink)
+                        Lucide(icon, 20.dp, Color.White)
                         Spacer(Modifier.height(4.dp))
-                        T(t1, 12f, 700, Th.OnSurface, lh = 1.3333f)
-                        T(t2, 11f, 400, Th.OnSurfaceMuted)
+                        T(t1, 12f, 700, Color.White, lh = 1.3333f)
+                        T(t2, 11f, 400, Color.White.copy(alpha = 0.8f))
                     }
                 }
             }
         }
         Spacer(Modifier.height(24.dp))
-        T("OVELIN MALL © 2026", 11f, 400, Color.White.copy(alpha = 0.5f), Modifier.fillMaxWidth(), align = TextAlign.Center, spacing = 0.025f)
+        T("OVELIN MALL © 2026", 11f, 400, Color(0x80831843), Modifier.fillMaxWidth(), align = TextAlign.Center, spacing = 0.025f)
     }
 }
 
@@ -183,7 +184,7 @@ fun Chatbot(modifier: Modifier = Modifier) {
         Box(
             Modifier.size(64.dp)
                 .pressable(0.95f) { uri.openUri("https://wa.me/249902288265") }
-                .cssShadow(0f, 20f, 4f, Th.Ruby.copy(alpha = 0.0f), 32f)
+                .cssShadow(0f, 20f, 4f, Th.Ruby.copy(alpha = 0.7f), 32f)
                 .drawBehind {
                     drawCircle(Th.RubyLight, radius = size.width / 2f + 1.5.dp.toPx(), style = Stroke(3.dp.toPx()))
                 }

@@ -113,5 +113,6 @@ private fun ActiveUsers() {
 @Composable
 private fun Withdrawals() {
     Head("banknote", "سحب من المحفظة", "0 طلب إجمالاً — 0 قيد الانتظار")
+    if (ADMIN_PREVIEW) AdminWithdrawCard() else
     T("لا توجد طلبات سحب بعد", 14f, 600, c(0xF472B6), Modifier.fillMaxWidth().padding(vertical = 40.dp), align = TextAlign.Center)
 }

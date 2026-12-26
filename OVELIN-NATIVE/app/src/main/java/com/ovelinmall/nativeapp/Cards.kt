@@ -49,80 +49,85 @@ internal fun assetUrl(path: String) = "file:///android_asset/$path"
 private val DropShadowLg = Shadow(Color.Black.copy(alpha = 0.15f), Offset(0f, 4f), 4f)
 private val DropShadowSm = Shadow(Color.Black.copy(alpha = 0.1f), Offset(0f, 1f), 2f)
 
-/** ServiceCard — same look as the "recently added" product card: square art, heart, badge, title, chip, footer */
+/**
+ * StoreCard — white product card: square art, red heart (top-left), title, tinted chip, "starts from" price.
+ * Used by the home grids, related products and the hub pages.
+ */
 @Composable
-fun ServiceCard(item: ServiceItem, tag: String, tagIcon: String, inMaintenance: Boolean, onNavigate: (String) -> Unit) {
-    var showModal by remember { mutableStateOf(false) }
+fun StoreCard(
+    title: String, hint: String, modifier: Modifier = Modifier,
+    inMaintenance: Boolean = false, compact: Boolean = false, onClick: () -> Unit,
+    art: @Composable BoxScope.() -> Unit
+) {
     var liked by remember { mutableStateOf(false) }
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
     val sc by animateFloatAsState(if (pressed) 0.97f else 1f, tween(150), label = "sc")
-    val boxShape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(if (compact) 22.dp else 28.dp)
+    val heart = Color(0xFFE11D48)
+    val pad = if (compact) 10.dp else 12.dp
 
     Column(
-        Modifier.fillMaxWidth()
-            .graphicsLayer { scaleX = sc; scaleY = sc }
-            .cssShadow(8f, 24f, -4f, Color.Black.copy(alpha = 0.40f), 28f)
-            .clip(boxShape)
-            .background(Th.Surface)
-            .border(1.dp, Th.SurfaceLine, boxShape)
-            .clickable(interactionSource = src, indication = null) {
-                if (inMaintenance) showModal = true else onNavigate(item.href)
-            }
+        modifier.graphicsLayer { scaleX = sc; scaleY = sc }
+            .cssShadow(6f, 20f, -6f, Color.Black.copy(alpha = 0.14f), if (compact) 22f else 28f)
+            .clip(shape)
+            .background(Color.White)
+            .border(1.dp, Th.SurfaceLine, shape)
+            .clickable(interactionSource = src, indication = null) { onClick() }
     ) {
-        Box(
-            Modifier.fillMaxWidth().aspectRatio(1f)
-                .background(cssGrad(GDir.BR, item.gradient))
-        ) {
-            BoxWithConstraints(Modifier.fillMaxSize()) {
-                val w = maxWidth
-                if (item.bgImage != null) {
-                    AsyncImage(
-                        model = assetUrl(item.bgImage),
-                        contentDescription = item.name,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else if (item.brandIconPath != null && item.brandColor != null) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        BrandIcon(item.brandIconPath, w * 0.6f, item.brandColor.copy(alpha = 0.38f))
-                    }
-                }
-                // heart (top-left in RTL) — dark translucent circle, pink heart
-                Box(
-                    Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp)
-                        .size(34.dp)
-                        .background(Color.Black.copy(alpha = 0.45f), CircleShape)
-                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { liked = !liked },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Lucide("heart", 17.dp, Th.Pink, fill = if (liked) Th.Pink else null)
-                }
-                if (inMaintenance) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.48f)))
-                        Box(
-                            Modifier.background(Color.Black.copy(alpha = 0.55f), CircleShape)
-                                .border(1.dp, Color.White.copy(alpha = 0.30f), CircleShape)
-                                .padding(horizontal = 14.dp, vertical = 4.dp)
-                        ) { T("تحت الصيانة", 11f, 900, Color.White) }
-                    }
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).background(Th.SurfaceHigh)) {
+            art()
+            // red heart (physical left in RTL = End)
+            Box(
+                Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp).size(if (compact) 28.dp else 34.dp)
+                    .background(Color.White.copy(alpha = 0.92f), CircleShape)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { liked = !liked },
+                contentAlignment = Alignment.Center
+            ) { Lucide("heart", if (compact) 14.dp else 17.dp, heart, fill = if (liked) heart else null) }
+            if (inMaintenance) {
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.48f)), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier.background(Color.Black.copy(alpha = 0.55f), CircleShape)
+                            .border(1.dp, Color.White.copy(alpha = 0.30f), CircleShape)
+                            .padding(horizontal = 14.dp, vertical = 4.dp)
+                    ) { T("تحت الصيانة", 11f, 900, Color.White) }
                 }
             }
         }
-        // body
-        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp)) {
-            T(item.name, 14f, 700, Th.OnSurfaceSoft, Modifier.fillMaxWidth(), lh = 1.45f, maxLines = 2)
-            Spacer(Modifier.height(8.dp))
-            Box(
-                Modifier.background(Color(0xFF302F55), RoundedCornerShape(10.dp))
-                    .padding(horizontal = 10.dp, vertical = 4.dp)
-            ) { T(item.hint, 11f, 600, Color(0xFFE08CF0), maxLines = 1) }
-            Spacer(Modifier.height(14.dp))
-            T("يبدأ من", 10.5f, 500, Th.OnSurfaceMuted)
+        Column(Modifier.fillMaxWidth().padding(horizontal = pad, vertical = pad)) {
+            T(title, if (compact) 12.5f else 14f, 800, Th.OnSurface, Modifier.fillMaxWidth(), lh = 1.4f, maxLines = 2)
+            Spacer(Modifier.height(6.dp))
+            Box(Modifier.background(Th.PinkTint, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 3.dp)) {
+                T(hint, if (compact) 10f else 11f, 700, Th.Pink, maxLines = 1)
+            }
+            Spacer(Modifier.height(if (compact) 8.dp else 12.dp))
+            T("يبدأ من", 10f, 500, Th.OnSurfaceMuted)
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                T("0,000", 20f, 800, Th.Pink)   // TODO: ربط السعر بالسيرفر
-                T("ج.س.", 11f, 500, Th.OnSurfaceMuted, Modifier.padding(bottom = 3.dp))
+                T("0,000", if (compact) 17f else 20f, 800, Th.Pink)   // TODO: ربط السعر بالسيرفر
+                T("ج.س.", 10.5f, 500, Th.OnSurfaceMuted, Modifier.padding(bottom = 3.dp))
+            }
+        }
+    }
+}
+
+/** ServiceCard of home.tsx — game / subscription variant (now the white StoreCard) */
+@Composable
+fun ServiceCard(item: ServiceItem, tag: String, tagIcon: String, inMaintenance: Boolean, onNavigate: (String) -> Unit) {
+    var showModal by remember { mutableStateOf(false) }
+    StoreCard(item.name, item.hint, Modifier.fillMaxWidth(), inMaintenance, false, {
+        if (inMaintenance) showModal = true else onNavigate(item.href)
+    }) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val w = maxWidth
+            if (item.bgImage != null) {
+                AsyncImage(
+                    model = assetUrl(item.bgImage), contentDescription = item.name,
+                    contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()
+                )
+            } else if (item.brandIconPath != null && item.brandColor != null) {
+                Box(Modifier.fillMaxSize().background(cssGrad(GDir.BR, item.gradient)), contentAlignment = Alignment.Center) {
+                    BrandIcon(item.brandIconPath, w * 0.6f, item.brandColor.copy(alpha = 0.38f))
+                }
             }
         }
     }

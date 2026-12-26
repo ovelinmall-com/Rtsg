@@ -164,37 +164,8 @@ fun HubScreen(h: Hub, onNavigate: (String) -> Unit) {
 
 @Composable
 private fun HubCard(h: Hub, modifier: Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(24.dp)
-    Column(modifier.pressable(0.96f, onClick).cssShadow(4f, 20f, -4f, h.cardShadow, 24f).border(1.dp, h.ring, shape).clip(shape)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(3f / 4f).background(cssGrad(GDir.BR, h.accent))) {
-            AsyncImage(assetUrl(h.image), h.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
-            if (h.vignette) Box(Modifier.fillMaxSize().vignette())
-            Box(Modifier.fillMaxSize().background(cssGrad(GDir.T, listOf(Color.Black.copy(alpha = 0.85f), h.mid, Color.Transparent))))
-            // physical left / right: in RTL "End" is left
-            T("OVELIN MALL", 8.5f, 900, Color.White.copy(alpha = 0.6f), Modifier.align(Alignment.TopEnd).padding(8.dp), spacing = 0.2f)
-            Row(
-                Modifier.align(Alignment.TopStart).padding(8.dp).background(Color.White.copy(alpha = 0.25f), CircleShape)
-                    .border(1.dp, Color.White.copy(alpha = 0.3f), CircleShape).padding(horizontal = 8.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Lucide(h.icon, 12.dp, h.iconTint)
-                T(h.badge, 10f, 700, Color.White)
-            }
-            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(10.dp)) {
-                T(h.title, 15f, 800, Color.White, lh = 1.25f, maxLines = if (h.vignette) 1 else Int.MAX_VALUE)
-                Row(Modifier.fillMaxWidth().padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    T(h.subtitle, 10.5f, 600, Color.White.copy(alpha = 0.85f), maxLines = if (h.vignette) 1 else Int.MAX_VALUE)
-                    Box(Modifier.background(Color.White.copy(alpha = 0.95f), CircleShape).padding(4.dp)) { Lucide("chevron-left", 12.dp, h.chevron) }
-                }
-            }
-        }
-        Row(Modifier.fillMaxWidth().background(Th.Surface).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                StarRating(5f)
-                T("4.9 من 5", 10f, 500, Th.OnSurfaceMuted)
-            }
-            Box(Modifier.background(cssGrad(GDir.R, h.button), CircleShape).padding(6.dp)) { Lucide("chevron-left", 14.dp, Th.Surface) }
-        }
+    StoreCard(h.title, h.subtitle, modifier, false, false, onClick) {
+        AsyncImage(assetUrl(h.image), h.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
     }
 }
 

@@ -1,0 +1,4 @@
+-dontwarn **
+-keep class com.ovelinmall.nativeapp.** { *; }
+-keepclassmembers class * { @androidx.compose.runtime.Composable <methods>; }
+-keep class org.json.** { *; }

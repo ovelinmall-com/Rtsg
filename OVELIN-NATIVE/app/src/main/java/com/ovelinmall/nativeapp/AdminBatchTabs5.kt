@@ -28,6 +28,7 @@ fun AdminBatchTab5(id: String) {
             "limited-admins" -> LimitedAdmins()
             "deposit-requests" -> {
                 Title("wallet", "طلبات الشحن", "0 بانتظار المراجعة")
+                if (ADMIN_PREVIEW) AdminDepositCard() else
                 Box(Modifier.fillMaxWidth().background(Color.White, R16).border(2.dp, c(0xE4E4E7), R16).padding(24.dp)) {
                     T("لا توجد طلبات شحن بانتظار المراجعة 🎉", 14f, 400, c(0xF472B6), Modifier.fillMaxWidth(), align = TextAlign.Center)
                 }
@@ -115,6 +116,7 @@ private fun Travel() {
         Entry("رابط صورة"); Entry("أبرز المعالم (مفصول بفواصل)")
         Box(Modifier.fillMaxWidth().background(cssGrad(GDir.R, c(0xEC4899), c(0xE11D48)), R16).padding(vertical = 10.dp), contentAlignment = Alignment.Center) { T("إضافة وجهة", 14f, 700, Color.White) }
     }
+    if (ADMIN_PREVIEW) AdminSavedRow("travel")
     Title("plane", "الحجوزات", "0")
     T("لا توجد حجوزات", 12f, 400, Muted, Modifier.fillMaxWidth().padding(vertical = 16.dp), align = TextAlign.Center)
 }

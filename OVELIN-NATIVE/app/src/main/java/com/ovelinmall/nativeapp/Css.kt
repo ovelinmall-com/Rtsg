@@ -158,44 +158,58 @@ private object ShadowCache {
     }
 }
 
-/** CSS box-shadow: 0 <offY>px <blur>px <spread>px <color> on a rounded box (outer shadow only). */
+/** CSS box-shadow: 0 <offY>px <blur>px <spread>px <color> on a rounded box (outer shadow only).
+ *  Shadows are low-frequency, so the bitmap is rendered at reduced resolution (cheap to build) and scaled up when drawn. */
 fun Modifier.cssShadow(offY: Float, blur: Float, spread: Float, color: Color, corner: Float): Modifier =
     this.drawWithCache {
         val d = density
         val w = size.width
         val h = size.height
-        if (w < 1f || h < 1f) {
+        if (w < 1f || h < 1f || color.alpha < 0.005f) {
             onDrawBehind { }
         } else {
             val sigma = maxOf(0.5f, blur * d / 2f)
+            val sc = if (sigma > 24f) 0.25f else if (sigma > 8f) 0.5f else 1f
             val pad = Math.ceil((sigma * 3f + Math.abs(spread) * d + Math.abs(offY) * d).toDouble()).toInt() + 2
             val bw = Math.ceil(w.toDouble()).toInt()
             val bh = Math.ceil(h.toDouble()).toInt()
+            val fullW = bw + pad * 2
+            val fullH = bh + pad * 2
             val key = "$bw|$bh|$pad|$sigma|$spread|$offY|${color.toArgb()}|$corner|$d"
             var img = ShadowCache.cache.get(key)
             if (img == null) {
-                val bmp = android.graphics.Bitmap.createBitmap(bw + pad * 2, bh + pad * 2, android.graphics.Bitmap.Config.ARGB_8888)
+                val sw = maxOf(1, Math.ceil((fullW * sc).toDouble()).toInt())
+                val sh = maxOf(1, Math.ceil((fullH * sc).toDouble()).toInt())
+                val bmp = android.graphics.Bitmap.createBitmap(sw, sh, android.graphics.Bitmap.Config.ARGB_8888)
                 val cv = android.graphics.Canvas(bmp)
                 val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
                 p.color = color.toArgb()
-                p.maskFilter = BlurMaskFilter(maxOf(0.1f, sigma - 0.5f) / 0.57735f, BlurMaskFilter.Blur.NORMAL)
+                p.maskFilter = BlurMaskFilter(maxOf(0.1f, (sigma - 0.5f) * sc) / 0.57735f, BlurMaskFilter.Blur.NORMAL)
                 val s = spread * d
-                val r = RectF(pad - s, pad + offY * d - s, pad + w + s, pad + h + offY * d + s)
-                val rad = maxOf(0f, corner * d + s)
+                val r = RectF((pad - s) * sc, (pad + offY * d - s) * sc, (pad + w + s) * sc, (pad + h + offY * d + s) * sc)
+                val rad = maxOf(0f, corner * d + s) * sc
                 cv.drawRoundRect(r, rad, rad, p)
                 // CSS shadows are never painted under the box itself: punch the box out
                 val clear = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
                 clear.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR)
-                cv.drawRoundRect(RectF(pad.toFloat(), pad.toFloat(), pad + w, pad + h), corner * d, corner * d, clear)
+                cv.drawRoundRect(RectF(pad * sc, pad * sc, (pad + w) * sc, (pad + h) * sc), corner * d * sc, corner * d * sc, clear)
                 img = bmp.asImageBitmap()
                 ShadowCache.cache.put(key, img)
             }
             val image = img!!
-            onDrawBehind { drawImage(image, Offset(-pad.toFloat(), -pad.toFloat())) }
+            onDrawBehind {
+                drawImage(
+                    image, srcOffset = androidx.compose.ui.unit.IntOffset.Zero,
+                    srcSize = androidx.compose.ui.unit.IntSize(image.width, image.height),
+                    dstOffset = androidx.compose.ui.unit.IntOffset(-pad, -pad),
+                    dstSize = androidx.compose.ui.unit.IntSize(fullW, fullH),
+                    filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium
+                )
+            }
         }
     }
 
-/** A blurred gradient rect that extends `inflate` dp beyond the box (Tailwind `absolute -inset-1 … blur-md`), cached as a bitmap. */
+/** A blurred gradient rect that extends `inflate` dp beyond the box (Tailwind `absolute -inset-1 … blur-md`), cached as a low-res bitmap. */
 fun Modifier.glowRect(brush: Brush, inflate: Float, corner: Float, blurSigma: Float): Modifier =
     this.drawWithCache {
         val d = density
@@ -206,19 +220,32 @@ fun Modifier.glowRect(brush: Brush, inflate: Float, corner: Float, blurSigma: Fl
             onDrawBehind { }
         } else {
             val sigma = blurSigma * d
+            val sc = if (sigma > 24f) 0.25f else if (sigma > 8f) 0.5f else 1f
             val pad = Math.ceil((sigma * 3f).toDouble()).toInt() + 2
+            val fullW = Math.ceil(w.toDouble()).toInt() + pad * 2
+            val fullH = Math.ceil(h.toDouble()).toInt() + pad * 2
             val bmp = android.graphics.Bitmap.createBitmap(
-                Math.ceil(w.toDouble()).toInt() + pad * 2, Math.ceil(h.toDouble()).toInt() + pad * 2,
+                maxOf(1, Math.ceil((fullW * sc).toDouble()).toInt()), maxOf(1, Math.ceil((fullH * sc).toDouble()).toInt()),
                 android.graphics.Bitmap.Config.ARGB_8888
             )
             val cv = android.graphics.Canvas(bmp)
             val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-            p.shader = (brush as ShaderBrush).createShader(Size(w, h))
-            p.maskFilter = BlurMaskFilter(maxOf(0.1f, sigma - 0.5f) / 0.57735f, BlurMaskFilter.Blur.NORMAL)
-            cv.translate(pad.toFloat(), pad.toFloat())
-            cv.drawRoundRect(RectF(0f, 0f, w, h), corner * d, corner * d, p)
+            val sw = w * sc
+            val sh = h * sc
+            p.shader = (brush as ShaderBrush).createShader(Size(sw, sh))
+            p.maskFilter = BlurMaskFilter(maxOf(0.1f, (sigma - 0.5f) * sc) / 0.57735f, BlurMaskFilter.Blur.NORMAL)
+            cv.translate(pad * sc, pad * sc)
+            cv.drawRoundRect(RectF(0f, 0f, sw, sh), corner * d * sc, corner * d * sc, p)
             val image = bmp.asImageBitmap()
-            onDrawBehind { drawImage(image, Offset(-inf - pad, -inf - pad)) }
+            onDrawBehind {
+                drawImage(
+                    image, srcOffset = androidx.compose.ui.unit.IntOffset.Zero,
+                    srcSize = androidx.compose.ui.unit.IntSize(image.width, image.height),
+                    dstOffset = androidx.compose.ui.unit.IntOffset((-inf - pad).toInt(), (-inf - pad).toInt()),
+                    dstSize = androidx.compose.ui.unit.IntSize(fullW, fullH),
+                    filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium
+                )
+            }
         }
     }
 

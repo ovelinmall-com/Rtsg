@@ -133,7 +133,9 @@ fun AdminScreen(onNavigate: (String) -> Unit) {
             else if (tab == "activity") AdminActivityTab()
             else if (tab in BATCH5_TABS) key(tab) { AdminBatchTab5(tab) }
             else if (tab in BATCH6_TABS) key(tab) { AdminBatchTab6(tab) }
-            else if (tab in BATCH_TABS) key(tab) { AdminBatchTab(tab) }
+            else if (tab in BATCH7_TABS) key(tab) { AdminBatchTab7(tab) }
+            else if (tab == "settings") AdminSettingsTab()
+            else if (tab in BATCH_TABS) key(tab) { AdminBatchTab(tab); if (ADMIN_PREVIEW) AdminSavedRow(tab) }
             else if (pricing != null) key(tab) { PricingTab(pricing) }
             else if (tab.endsWith("-orders") && tab.removeSuffix("-orders") in ORDER_GAMES) key(tab) { GameOrdersTab(tab.removeSuffix("-orders")) }
             else T("الصفحة دي لسه ما اتحوّلت", 14f, 400, Th.OnSurfaceMuted, Modifier.fillMaxWidth().padding(vertical = 48.dp), align = TextAlign.Center)

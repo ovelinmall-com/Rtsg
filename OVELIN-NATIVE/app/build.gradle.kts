@@ -19,7 +19,12 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // optimized, non-debuggable build: Compose is several times smoother than in a debug build
+            isMinifyEnabled = true
+            isShrinkResources = false
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // signed with the debug key so the APK installs directly
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
     compileOptions {
