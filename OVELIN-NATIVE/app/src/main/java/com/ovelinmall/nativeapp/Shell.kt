@@ -34,7 +34,7 @@ private val NAV_RIGHT = listOf(NavDef("/wallet", "wallet", "المحفظة"), Na
 /** components/layout/BottomNav.tsx (badges need login → added with the Auth stage) */
 @Composable
 fun BottomNav(current: String, onNavigate: (String) -> Unit, modifier: Modifier = Modifier) {
-    Box(modifier.bounceFixed().fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+    Box(modifier.bounceFixed(41f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
         Box(Modifier.widthIn(max = 448.dp).fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) {
             val barShape = RoundedCornerShape(28.dp)
             Box(
@@ -178,7 +178,7 @@ fun FooterBlock() {
 fun Chatbot(modifier: Modifier = Modifier) {
     val uri = LocalUriHandler.current
     // in RTL, "end" is the physical left side
-    Box(modifier.bounceFixed().padding(bottom = 80.dp, end = 16.dp)) {
+    Box(modifier.bounceFixed(72f).padding(bottom = 80.dp, end = 16.dp)) {
         Box(
             Modifier.size(64.dp)
                 .pressable(0.95f) { uri.openUri("https://wa.me/249902288265") }

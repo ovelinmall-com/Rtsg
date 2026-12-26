@@ -163,8 +163,17 @@ private val SPARKS = listOf(Spark(0.06f, 0.08f, 0f, 4.2f, 5f, 3f), Spark(0.15f, 
 
 @Composable
 private fun Hero(g: GamePage) {
-    BoxWithConstraints(Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(0.dp))) {
+    // the game art is its own raised, rounded square, away from the screen edges
+    val tile = RoundedCornerShape(28.dp)
+    Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)) {
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().aspectRatio(1f)
+            .shadow(14.dp, tile, clip = false, ambientColor = Color(0xFFDB2777).copy(alpha = 0.30f), spotColor = Color(0xFF9F1239).copy(alpha = 0.55f))
+            .clip(tile)
+            .border(1.dp, Color.White.copy(alpha = 0.7f), tile)
+    ) {
         val w = maxWidth
+        val hgt = maxHeight
         AsyncImage(assetUrl(g.image), g.platform, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
         Box(Modifier.fillMaxSize().background(cssGradDeg(160f, listOf(0f to Color(0xD1BE185D), 0.4f to Color(0xBFE11D48), 1f to Color(0xE064001E)))))
         val time by produceState(0f) { while (true) withFrameMillis { value = it / 1000f } }
@@ -177,7 +186,7 @@ private fun Hero(g: GamePage) {
             val glow = if (i % 2 == 0) Color(0xCCFFDC78) else Color(0xB3FFB4B4)
             Box(
                 Modifier.align(AbsoluteAlignment.BottomLeft)
-                    .absoluteOffset(x = w * s.left + (s.dx * t).dp, y = -(300.dp * s.bottom) - (rise * t).dp)
+                    .absoluteOffset(x = w * s.left + (s.dx * t).dp, y = -(hgt * s.bottom) - (rise * t).dp)
                     .size(s.size.dp).alpha(a.coerceIn(0f, 1f))
                     .cssShadow(0f, s.size * 2, s.size, glow, s.size)
                     .background(listOf(Color(0xFFFFF9C4), Color(0xFFFFD6D6), Color.White)[i % 3], CircleShape)
@@ -195,6 +204,7 @@ private fun Hero(g: GamePage) {
             Box(Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp).fillMaxWidth().height(1.dp).background(cssGrad(GDir.R, Color.Transparent, Color(0xCCFFA500), Color.Transparent)))
             T(g.tagline, 14f, 600, Color.White.copy(alpha = 0.85f), Modifier.padding(top = 8.dp), lh = 1.4286f, spacing = 0.025f)
         }
+    }
     }
 }
 

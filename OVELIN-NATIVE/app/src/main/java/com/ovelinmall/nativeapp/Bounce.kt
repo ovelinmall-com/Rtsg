@@ -17,7 +17,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -35,15 +37,33 @@ import kotlin.math.abs
 @Stable
 class BounceState {
     var offset by mutableFloatStateOf(0f)
+    var height by mutableFloatStateOf(0f)
 }
+
+/** how strongly the page stretches for a given pull (fraction of screen height per unit of pull) */
+private const val STRETCH_K = 1.2f
 
 val LocalBounce = compositionLocalOf { BounceState() }
 
-/** keeps fixed UI (bottom bar, floating button) still while the page content bounces */
+/**
+ * Keeps fixed UI (bottom bar, floating button) un-stretched while the page stretches.
+ * [centerFromBottomDp] = distance from the element's vertical centre to the bottom of the screen.
+ */
 @Composable
-fun Modifier.bounceFixed(): Modifier {
+fun Modifier.bounceFixed(centerFromBottomDp: Float): Modifier {
     val b = LocalBounce.current
-    return this.graphicsLayer { translationY = -b.offset }
+    val d = LocalDensity.current.density
+    return this.graphicsLayer {
+        val o = b.offset
+        val h = b.height
+        if (o != 0f && h > 0f) {
+            val s = 1f + abs(o) / h * STRETCH_K
+            val pivot = if (o > 0f) 0f else h
+            val cy = h - centerFromBottomDp * d
+            scaleY = 1f / s
+            translationY = (cy - pivot) * (1f / s - 1f)
+        }
+    }
 }
 
 private class BounceConnection(
@@ -113,6 +133,16 @@ fun BounceRoot(content: @Composable () -> Unit) {
         LocalOverscrollConfiguration provides null,
         LocalViewConfiguration provides snappy
     ) {
-        Box(Modifier.fillMaxSize().nestedScroll(connection).graphicsLayer { translationY = state.offset }) { content() }
+        Box(
+            Modifier.fillMaxSize()
+                .onSizeChanged { state.height = it.height.toFloat() }
+                .nestedScroll(connection)
+                .graphicsLayer {
+                    // stretch (not slide): the edge content itself grows, so no empty gap appears
+                    val o = state.offset
+                    scaleY = 1f + abs(o) / size.height.coerceAtLeast(1f) * STRETCH_K
+                    transformOrigin = TransformOrigin(0.5f, if (o > 0f) 0f else 1f)
+                }
+        ) { content() }
     }
 }
