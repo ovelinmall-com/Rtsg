@@ -316,8 +316,8 @@ private fun InlineCarousel(onNavigate: (String) -> Unit) {
                     model = "file:///android_asset/${s.image}", contentDescription = s.title,
                     contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()
                 )
-                Box(Modifier.fillMaxSize().background(cssGrad(GDir.T, Th.Page.copy(alpha = 0.85f), Th.Page.copy(alpha = 0.30f), Color.Transparent)))
-                Box(Modifier.fillMaxSize().background(cssGrad(GDir.L, Th.Page.copy(alpha = 0.55f), Color.Transparent, Color.Transparent)))
+                Box(Modifier.fillMaxSize().background(cssGrad(GDir.T, Color(0xFF3B0A24).copy(alpha = 0.72f), Color(0xFF3B0A24).copy(alpha = 0.22f), Color.Transparent)))
+                Box(Modifier.fillMaxSize().background(cssGrad(GDir.L, Color(0xFF3B0A24).copy(alpha = 0.40f), Color.Transparent, Color.Transparent)))
                 Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Row(

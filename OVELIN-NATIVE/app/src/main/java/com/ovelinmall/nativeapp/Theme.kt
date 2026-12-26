@@ -44,7 +44,7 @@ object Th {
     val OnSurface = Color(0xFF831843)
     val OnSurfaceSoft = Color(0xFFBE185D)
     val OnSurfaceMuted = Color(0xFF8A5C73)
-    val SurfaceLine = Color(0xFFFCE7F3)
+    val SurfaceLine = Color(0xFFF3BCD3)
     val PinkTint = Color(0xFFFCE7F3)
 }
 

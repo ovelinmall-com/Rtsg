@@ -18,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.graphics.Color
@@ -32,14 +34,15 @@ private val NAV_RIGHT = listOf(NavDef("/wallet", "wallet", "المحفظة"), Na
 /** components/layout/BottomNav.tsx (badges need login → added with the Auth stage) */
 @Composable
 fun BottomNav(current: String, onNavigate: (String) -> Unit, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+    Box(modifier.bounceFixed().fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
         Box(Modifier.widthIn(max = 448.dp).fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) {
             val barShape = RoundedCornerShape(28.dp)
             Box(
                 Modifier.fillMaxWidth().height(70.dp)
                     .cssShadow(8f, 24f, -4f, Th.Pink.copy(alpha = 0.25f), 28f)
                     .background(Th.Surface, barShape)
-                    .border(1.dp, Th.SurfaceLine, barShape)
+                    // border drawn BEHIND the children so it never crosses the raised home button
+                    .drawBehind { drawRoundRect(Th.SurfaceLine, cornerRadius = CornerRadius(28.dp.toPx()), style = Stroke(1.dp.toPx())) }
             ) {
                 Row(Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
                     for (n in NAV_LEFT) NavCell(n, current == n.href, Modifier.weight(1f).fillMaxHeight(), onNavigate)
@@ -87,13 +90,8 @@ private fun HomeCell(active: Boolean, modifier: Modifier, onNavigate: (String) -
                 .clickable(interactionSource = press, indication = null) { onNavigate("/") }
         ) {
             Box(
-                Modifier.fillMaxSize().alpha(if (active) 1f else 0.7f)
-                    .cssShadow(0f, if (active) 22f else 14f, if (active) 8f else 4f,
-                        Th.Ruby.copy(alpha = if (active) 0.7f else 0.4f), 32f)
-            )
-            Box(
                 Modifier.fillMaxSize()
-                    .cssShadow(10f, 25f, -8f, Th.Ruby.copy(alpha = 0.7f), 32f)
+                    .shadow(if (active) 10.dp else 6.dp, CircleShape, clip = false, ambientColor = Th.Ruby.copy(alpha = 0.5f), spotColor = Th.Ruby)
                     .background(Th.Surface, CircleShape)
                     .padding(2.5.dp)
             ) {
@@ -180,7 +178,7 @@ fun FooterBlock() {
 fun Chatbot(modifier: Modifier = Modifier) {
     val uri = LocalUriHandler.current
     // in RTL, "end" is the physical left side
-    Box(modifier.padding(bottom = 80.dp, end = 16.dp)) {
+    Box(modifier.bounceFixed().padding(bottom = 80.dp, end = 16.dp)) {
         Box(
             Modifier.size(64.dp)
                 .pressable(0.95f) { uri.openUri("https://wa.me/249902288265") }

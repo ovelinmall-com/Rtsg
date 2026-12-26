@@ -48,7 +48,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 BackHandler(enabled = stack.size > 1, onBack = back)
-                pages.SaveableStateProvider(stack.last()) {
+                BounceRoot { pages.SaveableStateProvider(stack.last()) {
                     val route = stack.last()
                     when (route) {
                         in GAMES.keys.map { "/game/$it" } -> GameScreen(GAMES.getValue(route.removePrefix("/game/")), go)
@@ -106,7 +106,7 @@ class MainActivity : ComponentActivity() {
                             else if (ticketId != null) SupportDetailScreen(ticketId, go) else HomeScreen(go)
                         }
                     }
-                }
+                } }
             }
         }
     }

@@ -69,7 +69,7 @@ fun StoreCard(
 
     Column(
         modifier.graphicsLayer { scaleX = sc; scaleY = sc }
-            .cssShadow(6f, 20f, -6f, Color.Black.copy(alpha = 0.14f), if (compact) 22f else 28f)
+            .cssShadow(6f, 20f, -6f, Color.Black.copy(alpha = 0.20f), if (compact) 22f else 28f)
             .clip(shape)
             .background(Color.White)
             .border(1.dp, Th.SurfaceLine, shape)
