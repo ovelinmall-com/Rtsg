@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
  * Former white surfaces and former red accents are now this pink.
  */
 object Th {
-    val Page = Color(0xFF00162A)
+    val Page = Color(0xFF1A1A2E)
     val Pink = Color(0xFFF01F80)
     val PinkDark = Color(0xFFE31476)
     val PinkLight = Color(0xFFF92888)
@@ -44,12 +44,12 @@ object Th {
     val Line = Color.White.copy(alpha = 0.28f)
 
     // surfaces: same navy hue as the page, a bit lighter so they stay visible
-    val Surface = Color(0xFF0B2745)
-    val SurfaceHigh = Color(0xFF12365C)   // cards nested inside a surface
+    val Surface = Color(0xFF16213E)
+    val SurfaceHigh = Color(0xFF1F2A4D)   // cards nested inside a surface
     val OnSurface = Color(0xFFF1F6FC)
-    val OnSurfaceSoft = Color(0xFFC5D3E3)
-    val OnSurfaceMuted = Color(0xFF93A8C0)
-    val SurfaceLine = Color(0xFF1F4470)
+    val OnSurfaceSoft = Color(0xFFC3C9D9)
+    val OnSurfaceMuted = Color(0xFF9AA3B8)
+    val SurfaceLine = Color(0xFF2A2F55)
     val PinkTint = Color(0x2EF01F80)      // pink at ~18% on the surface
 }
 
