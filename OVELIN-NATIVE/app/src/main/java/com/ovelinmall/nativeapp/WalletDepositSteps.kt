@@ -21,11 +21,11 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 
-private val R100 = Th.SurfaceLine
-private val R200 = Th.SurfaceLine
-private val R400 = Th.PinkLight
-private val R700 = Th.Pink
-private val R900 = Th.OnSurface
+private val R100 = Color(0xFFFEE2E2)
+private val R200 = Color(0xFFFECACA)
+private val R400 = Color(0xFFF87171)
+private val R700 = Color(0xFFB91C1C)
+private val R900 = Color(0xFF7F1D1D)
 private fun w(a: Float) = Color.White.copy(alpha = a)
 
 /** القيمة الافتراضية لسعر الصرف في كود الموقع */
@@ -35,8 +35,8 @@ private fun dollars(v: Double) = "$" + String.format(java.util.Locale.US, "%,.2f
 @Composable
 private fun BackLink(onClick: () -> Unit) {
     Row(Modifier.clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Lucide("chevron-down", 14.dp, Th.PinkLight, Modifier.rotate(90f))
-        T("رجوع", 12f, 700, Th.PinkLight)
+        Lucide("chevron-down", 14.dp, Color(0xFFEF4444), Modifier.rotate(90f))
+        T("رجوع", 12f, 700, Color(0xFFEF4444))
     }
 }
 
@@ -45,8 +45,8 @@ private fun BigButton(label: String, enabled: Boolean, onClick: () -> Unit) {
     val s = RoundedCornerShape(16.dp)
     Box(
         Modifier.fillMaxWidth().then(if (enabled) Modifier.pressable(0.97f, onClick) else Modifier)
-            .cssShadow(12f, 30f, 0f, Th.Pink.copy(alpha = if (enabled) 0.40f else 0.15f), 16f)
-            .background(cssGradDeg(135f, listOf(0f to Th.PinkDark, 0.55f to Th.Pink, 1f to Th.PinkLight)), s, if (enabled) 1f else 0.45f)
+            .cssShadow(12f, 30f, 0f, Color(0x57B4232E).copy(alpha = if (enabled) 0.34f else 0.15f), 16f)
+            .background(cssGradDeg(135f, listOf(0f to R900, 0.55f to Color(0xFFB4232E), 1f to Color(0xFFEF4444))), s, if (enabled) 1f else 0.45f)
             .padding(vertical = 16.dp), contentAlignment = Alignment.Center
     ) { T(label, 16f, 900, Color.White) }
 }
@@ -102,22 +102,21 @@ fun DepositStepTwo(method: String, icon: String, badge: String, gradient: List<C
             }
         }
         val box = RoundedCornerShape(16.dp)
-        Column(Modifier.fillMaxWidth().background(Th.Surface, box).border(1.dp, R100, box).padding(20.dp)) {
+        Column(Modifier.fillMaxWidth().background(Color.White, box).border(1.dp, R100, box).padding(20.dp)) {
             T(if (binance) "المبلغ بالدولار" else "المبلغ المُراد شحنه", 10f, 900, R400, Modifier.padding(bottom = 8.dp), spacing = 0.18f)
             if (binance) {
-                Row(Modifier.padding(bottom = 8.dp).fillMaxWidth().background(Color(0x1AF59E0B), RoundedCornerShape(12.dp)).border(1.dp, Color(0x55F59E0B), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    T("الرصيد والإجماليات بالدولار", 11f, 700, Color(0xFFFBBF24))
+                Row(Modifier.padding(bottom = 8.dp).fillMaxWidth().background(Color(0xFFFFFBEB), RoundedCornerShape(12.dp)).border(1.dp, Color(0xFFFDE68A), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    T("الرصيد والإجماليات بالدولار", 11f, 700, Color(0xFFB45309))
                     T("سعر الصرف الحالي", 11f, 400, Color(0xFFF59E0B))
                 }
             }
-            T(if (binance) "مبلغ التحويل بالدولار" else "مبلغ التحويل بالجنيه السوداني", 12f, 900, Th.OnSurfaceSoft, Modifier.padding(bottom = 6.dp))
+            T(if (binance) "مبلغ التحويل بالدولار" else "مبلغ التحويل بالجنيه السوداني", 12f, 900, Color(0xFF334155), Modifier.padding(bottom = 6.dp))
             BasicTextField(
                 amount, { v -> if (v.all { it.isDigit() || it == '.' }) onAmount(v) }, Modifier.fillMaxWidth(), singleLine = true,
-                cursorBrush = androidx.compose.ui.graphics.SolidColor(Th.Pink),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                textStyle = tstyle(20f, 700, Th.OnSurface, 1.4f, TextAlign.Left, 0f, false, null, null).copy(textDirection = TextDirection.Ltr),
+                textStyle = tstyle(20f, 700, Color(0xFF0F172A), 1.4f, TextAlign.Left, 0f, false, null, null).copy(textDirection = TextDirection.Ltr),
                 decorationBox = { field ->
-                    Row(Modifier.background(Th.SurfaceHigh, box).border(2.dp, Th.Pink.copy(alpha = 0.45f), box), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.border(2.dp, R200, box), verticalAlignment = Alignment.CenterVertically) {
                         T(if (binance) "USD" else "SDG", 14f, 900, R700, Modifier.padding(horizontal = 16.dp))
                         Box(Modifier.weight(1f).padding(16.dp)) { field() }
                     }
@@ -126,25 +125,25 @@ fun DepositStepTwo(method: String, icon: String, badge: String, gradient: List<C
         }
         val usd = usdAmount(amount, binance)
         if (usd > 0) {
-            Row(Modifier.fillMaxWidth().background(Th.SurfaceHigh, box).border(1.dp, R200, box).padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.size(40.dp).background(cssGrad(GDir.BR, Th.PinkLight, Th.PinkDark), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Lucide("sparkles", 20.dp, Color.White) }
+            Row(Modifier.fillMaxWidth().background(cssGrad(GDir.BR, Color.White, Color(0xFFFEF2F2), Color.White), box).border(1.dp, R200, box).padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.size(40.dp).background(cssGrad(GDir.BR, Color(0xFFEF4444), Color(0xFF991B1B)), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Lucide("sparkles", 20.dp, Color.White) }
                 Column(Modifier.weight(1f)) {
-                    T("بعد اعتماد الشحن", 10f, 600, Th.PinkLight)
-                    T("سيصبح رصيدك", 14f, 900, Th.OnSurface)
+                    T("بعد اعتماد الشحن", 10f, 600, Color(0xFFDC2626))
+                    T("سيصبح رصيدك", 14f, 900, Color(0xFF1E293B))
                 }
                 // الرصيد الحالي 0 إلى أن يتم الربط
-                Box(Modifier.background(Th.Surface, RoundedCornerShape(12.dp)).border(1.dp, R100, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp)) { T(dollars(usd), 14f, 900, Th.OnSurface) }
+                Box(Modifier.background(Color.White, RoundedCornerShape(12.dp)).border(1.dp, R100, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp)) { T(dollars(usd), 14f, 900, Color(0xFF991B1B)) }
             }
         }
         if (!binance) {
-            Row(Modifier.fillMaxWidth().background(Th.SurfaceHigh, box).border(1.dp, R100, box).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().background(cssGrad(GDir.L, Color.White, Color(0xFFFFF1F2), Color.White), box).border(1.dp, Color(0xFFFFE4E6), box).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    T("الحد الأدنى للشحن العادي", 10f, 700, Th.OnSurfaceMuted)
-                    T("٠ جنيه سوداني", 16f, 900, Th.OnSurface)
+                    T("الحد الأدنى للشحن العادي", 10f, 700, Color(0xFF64748B))
+                    T("٠ جنيه سوداني", 16f, 900, Color(0xFF881337))
                 }
-                Column(Modifier.background(Th.Surface, RoundedCornerShape(12.dp)).border(1.dp, R100, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    T("سعر الصرف المعتمد", 9f, 600, Th.OnSurfaceMuted)
-                    T("\u20661 USD = 800 SDG\u2069", 12f, 900, Th.PinkLight)
+                Column(Modifier.background(Color.White, RoundedCornerShape(12.dp)).border(1.dp, Color(0xFFFFE4E6), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    T("سعر الصرف المعتمد", 9f, 600, Color(0xFF64748B))
+                    T("\u20661 USD = 800 SDG\u2069", 12f, 900, Color(0xFF9F1239))
                 }
             }
         }
@@ -157,14 +156,14 @@ fun DepositStepThree(method: String, icon: String, amount: String, onBack: () ->
     val box = RoundedCornerShape(16.dp)
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         BackLink(onBack)
-        Column(Modifier.fillMaxWidth().background(Th.Surface, box).border(1.dp, R100, box)) {
+        Column(Modifier.fillMaxWidth().background(Color.White, box).border(1.dp, R100, box)) {
             T("ملخص طلب الشحن", 10f, 900, R400, Modifier.padding(horizontal = 16.dp, vertical = 10.dp), spacing = 0.1f)
             Box(Modifier.fillMaxWidth().height(1.dp).background(R100))
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 AsyncImage("file:///android_asset/payment/$icon.jpg", null, Modifier.size(48.dp).clip(box).border(2.dp, R100, box), contentScale = ContentScale.Crop)
                 Column(Modifier.weight(1f)) {
                     T(method, 14f, 900, R900)
-                    T("اسم الحساب: —", 10f, 600, Th.OnSurfaceMuted)
+                    T("اسم الحساب: —", 10f, 600, Color(0xFF475569))
                     T("—", 11f, 400, R700)
                 }
                 T(dollars(usdAmount(amount, icon == "binance")) + " USD", 24f, 400, R900)

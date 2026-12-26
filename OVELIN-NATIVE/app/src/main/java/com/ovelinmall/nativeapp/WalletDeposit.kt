@@ -18,11 +18,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 
-private val Red200 = Th.SurfaceLine
-private val Red100 = Th.SurfaceLine
-private val Red700 = Th.Pink
-private val Gray900 = Th.OnSurface
-private val Gray500 = Th.OnSurfaceMuted
+private val Red200 = Color(0xFFFECACA)
+private val Red100 = Color(0xFFFEE2E2)
+private val Red700 = Color(0xFFB91C1C)
+private val Gray900 = Color(0xFF111827)
+private val Gray500 = Color(0xFF6B7280)
 
 private class Method(val label: String, val subtitle: String, val icon: String, val badge: String, val accent: Color, val shadow: Color, val tag: Color)
 
@@ -34,18 +34,18 @@ fun DepositStepOne() {
     var amount by rememberSaveable { mutableStateOf("") }
     fun pick(icon: String) { if (icon != picked) amount = ""; picked = icon; step = 2 }
     val shape = RoundedCornerShape(24.dp)
-    Column(Modifier.fillMaxWidth().clip(shape).background(Th.Surface).border(1.dp, Red200, shape)) {
+    Column(Modifier.fillMaxWidth().clip(shape).background(Color.White).border(1.dp, Red200, shape)) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Lucide("arrow-down-circle", 20.dp, Th.Pink)
-                        T("شحن المحفظة", 16f, 900, Th.OnSurface)
+                        Lucide("arrow-down-circle", 20.dp, Color(0xFFDB2777))
+                        T("شحن المحفظة", 16f, 900, Color(0xFFBE185D))
                     }
-                    T(listOf("اختر طريقة الدفع المناسبة", "أدخل المبلغ المُحوَّل", "أرسل صورة الإيصال")[step - 1], 11f, 400, Th.OnSurfaceMuted)
+                    T(listOf("اختر طريقة الدفع المناسبة", "أدخل المبلغ المُحوَّل", "أرسل صورة الإيصال")[step - 1], 11f, 400, Color(0xFFF87171))
                 }
                 Box(Modifier.border(1.dp, Red200, CircleShape).padding(horizontal = 12.dp, vertical = 4.dp)) {
-                    T("\u2066$step / 3\u2069", 11f, 900, Th.Pink)
+                    T("\u2066$step / 3\u2069", 11f, 900, Color(0xFFDB2777))
                 }
             }
             Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -54,16 +54,16 @@ fun DepositStepOne() {
                     val done = i < step - 1
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         val circle = if (active || done)
-                            Modifier.cssShadow(0f, 18f, 4f, Th.Pink.copy(alpha = 0.35f), 100f)
-                                .background(cssGrad(GDir.BR, Th.PinkLight, Th.Pink, Th.PinkDark), CircleShape)
-                                .border(1.dp, Th.PinkLight, CircleShape)
-                        else Modifier.background(Th.SurfaceHigh, CircleShape).border(1.dp, Th.SurfaceLine, CircleShape)
+                            Modifier.cssShadow(0f, 18f, 4f, Color(0x40B4232E), 100f)
+                                .background(cssGrad(GDir.BR, Color(0xFFEF4444), Color(0xFFDC2626), Color(0xFF991B1B)), CircleShape)
+                                .border(1.dp, Color(0xFFF87171), CircleShape)
+                        else Modifier.background(Color.White, CircleShape).border(1.dp, Color(0xFFE2E8F0), CircleShape)
                         Box(Modifier.size(36.dp).then(circle), contentAlignment = Alignment.Center) {
-                            T(if (done) "✓" else "${i + 1}", 12f, 900, if (active || done) Color.White else Th.OnSurfaceMuted)
+                            T(if (done) "✓" else "${i + 1}", 12f, 900, if (active || done) Color.White else Color(0xFF94A3B8))
                         }
-                        T(label, 10f, 700, if (active || done) Red700 else Th.OnSurfaceMuted)
+                        T(label, 10f, 700, if (active || done) Red700 else Color(0xFF94A3B8))
                         Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(Red100)) {
-                            if (active || done) Box(Modifier.fillMaxSize().background(cssGrad(GDir.L, Th.PinkLight, Th.Pink, Th.PinkDark)))
+                            if (active || done) Box(Modifier.fillMaxSize().background(cssGrad(GDir.L, Color(0xFFEF4444), Color(0xFFDC2626), Color(0xFF991B1B))))
                         }
                     }
                 }
@@ -72,9 +72,9 @@ fun DepositStepOne() {
         Box(Modifier.fillMaxWidth().height(1.dp).background(Red200))
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (step == 1) {
-            T("اختر طريقة الدفع", 11f, 700, Th.PinkLight, Modifier.fillMaxWidth(), align = TextAlign.Center, spacing = 0.1f)
+            T("اختر طريقة الدفع", 11f, 700, Color(0xFFEF4444), Modifier.fillMaxWidth(), align = TextAlign.Center, spacing = 0.1f)
             for (m in listOf(
-                Method("بنكك", "تحويل عبر بنك الخرطوم", "bankak", "بنك الخرطوم", Color(0xFFF87171), Color(0x57B4232E), Color(0x1AB4232E)),
+                Method("بنكك", "تحويل عبر بنك الخرطوم", "bankak", "بنك الخرطوم", Color(0xFFB4232E), Color(0x57B4232E), Color(0x1AB4232E)),
                 Method("ماي كاشي", "دفع إلكتروني سريع", "cashi", "دفع إلكتروني", Color(0xFFA855F7), Color(0x8CA855F7), Color(0x1AA855F7)),
                 Method("أوكاش", "لكل الناس", "ocash", "لكل الناس", Color(0xFF00B488), Color(0x8C00B488), Color(0x1A00B488))
             )) MethodCard(m) { pick(m.icon) }
@@ -96,13 +96,13 @@ fun DepositStepOne() {
 @Composable
 private fun Logo(name: String) {
     val s = RoundedCornerShape(12.dp)
-    AsyncImage("file:///android_asset/payment/$name.jpg", null, Modifier.size(56.dp).clip(s).border(1.dp, Th.SurfaceLine, s), contentScale = ContentScale.Crop)
+    AsyncImage("file:///android_asset/payment/$name.jpg", null, Modifier.size(56.dp).clip(s).border(1.dp, Color(0xFFF3F4F6), s), contentScale = ContentScale.Crop)
 }
 
 @Composable
 private fun MethodCard(m: Method, onClick: () -> Unit) {
     val s = RoundedCornerShape(16.dp)
-    Box(Modifier.fillMaxWidth().pressable(0.97f, onClick).cssShadow(4f, 16f, 0f, m.shadow, 16f).clip(s).background(Th.SurfaceHigh)
+    Box(Modifier.fillMaxWidth().pressable(0.97f, onClick).cssShadow(4f, 16f, 0f, m.shadow, 16f).clip(s).background(Color.White)
         // border-left: 4px (physical left)
         .drawBehind { drawRect(m.accent, size = Size(4.dp.toPx(), size.height)) }) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -113,7 +113,7 @@ private fun MethodCard(m: Method, onClick: () -> Unit) {
             }
             Box(Modifier.background(m.tag, CircleShape).padding(horizontal = 10.dp, vertical = 2.dp)) { T(m.badge, 10f, 700, m.accent) }
             // ChevronLeft rotated 180deg
-            Lucide("chevron-down", 16.dp, Th.OnSurfaceMuted, Modifier.rotate(-90f))
+            Lucide("chevron-down", 16.dp, Color(0xFFD1D5DB), Modifier.rotate(-90f))
         }
     }
 }
@@ -121,9 +121,9 @@ private fun MethodCard(m: Method, onClick: () -> Unit) {
 @Composable
 private fun Crypto(onBinance: () -> Unit) {
     val s = RoundedCornerShape(24.dp)
-    Column(Modifier.fillMaxWidth().clip(s).background(Th.Surface).border(1.dp, Red100, s)) {
+    Column(Modifier.fillMaxWidth().clip(s).background(Color.White).border(1.dp, Red100, s)) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(44.dp).background(Th.PinkTint, RoundedCornerShape(12.dp)).border(1.dp, Red100, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(44.dp).background(Color(0xFFFEF2F2), RoundedCornerShape(12.dp)).border(1.dp, Red100, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
                 Lucide("bitcoin", 24.dp, Red700)
             }
             Column {
@@ -133,14 +133,14 @@ private fun Crypto(onBinance: () -> Unit) {
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Red100))
         val b = RoundedCornerShape(16.dp)
-        Row(Modifier.padding(12.dp).fillMaxWidth().pressable(0.97f, onBinance).background(Th.SurfaceHigh, b).border(1.dp, Red100, b).padding(16.dp),
+        Row(Modifier.padding(12.dp).fillMaxWidth().pressable(0.97f, onBinance).background(Color.White, b).border(1.dp, Red100, b).padding(16.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Logo("binance")
             Column(Modifier.weight(1f)) {
                 T("Binance Pay", 18f, 900, Gray900)
                 T("دفع رقمي دولي", 12f, 400, Gray500)
             }
-            Box(Modifier.background(Color(0x1AF59E0B), CircleShape).padding(horizontal = 10.dp, vertical = 4.dp)) { T("أول طريقة رقمية", 10f, 700, Color(0xFFFBBF24)) }
+            Box(Modifier.background(Color(0xFFFFFBEB), CircleShape).padding(horizontal = 10.dp, vertical = 4.dp)) { T("أول طريقة رقمية", 10f, 700, Color(0xFFB45309)) }
         }
     }
 }

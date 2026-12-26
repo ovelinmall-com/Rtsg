@@ -21,9 +21,9 @@ import coil.compose.AsyncImage
 import kotlinx.coroutines.delay
 
 /** lib/categoryMeta.ts — declared in CATEGORY_ORDER */
-private class CatMeta(val slug: String, val icon: String, val tag: String, val c1: Long, val c2: Long, val c3: Long)
+internal class CatMeta(val slug: String, val icon: String, val tag: String, val c1: Long, val c2: Long, val c3: Long)
 
-private val CATS = listOf(
+internal val CATS = listOf(
     CatMeta("social_followers", "users", "الأكثر طلباً", 0xFFEC4899, 0xFFF43F5E, 0xFFDB2777),
     CatMeta("usdt_exchange", "dollar-sign", "تبادل آمن", 0xFFEC4899, 0xFFDB2777, 0xFFBE185D),
     CatMeta("game_cards", "gamepad-2", "تسليم فوري", 0xFFF43F5E, 0xFFEC4899, 0xFFEC4899),
@@ -78,7 +78,8 @@ fun PageHeader(title: String, subtitle: String, onBack: () -> Unit, light: Boole
                 }
             }
             Column {
-                T(title, 18f, 900, if (light) Color(0xFF831843) else Th.OnSurface, lh = 1.25f, maxLines = 1)
+                // light: bg-gradient-to-l from-pink-900 via-rose-700 to-pink-900 bg-clip-text
+                T(title, 18f, 900, Th.OnSurface, lh = 1.25f, maxLines = 1, brush = if (light) cssGrad(GDir.L, Tw.pink900, Tw.rose700, Tw.pink900) else null)
                 T(subtitle, 11.5f, 600, if (light) Color(0xCCBE185D) else Th.OnSurfaceMuted, maxLines = 1)
             }
         }

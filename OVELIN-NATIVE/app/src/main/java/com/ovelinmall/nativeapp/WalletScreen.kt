@@ -27,19 +27,23 @@ private fun usd(v: Double) = "$" + String.format(Locale.US, "%,.2f", v)
 /** pages/wallet.tsx */
 @Composable
 fun WalletScreen(onNavigate: (String) -> Unit, onBack: () -> Unit) {
-    Box(Modifier.fillMaxSize().background(Th.Page)) {
+    Box(Modifier.fillMaxSize().background(Color.White)) {
         Column(Modifier.fillMaxSize()) {
-            PageHeader("المحفظة", "رصيدك ومعاملاتك", onBack)
+            PageHeader("المحفظة", "رصيدك ومعاملاتك", onBack, light = true)
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     BalanceCard(WalletData()) {}
+                    val health = WalletHealth()
+                    HealthAndForecast(health)
+                    DistributionCard(health)
                     var tab by rememberSaveable { mutableStateOf("deposit") }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TabButton("شحن", "arrow-down-circle", tab == "deposit", Modifier.weight(1f)) { tab = "deposit" }
                         TabButton("سحب", "banknote", tab == "withdraw", Modifier.weight(1f)) { tab = "withdraw" }
                     }
                     if (tab == "deposit") DepositStepOne() else WithdrawPanel()
-                    TransactionHistory()
+                    TransactionHistory(onSupport = { onNavigate("/support/new") })
+                    WalletExtras()
                 }
                 FooterBlock()
             }
@@ -53,11 +57,11 @@ fun WalletScreen(onNavigate: (String) -> Unit, onBack: () -> Unit) {
 private fun TabButton(label: String, icon: String, active: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val base = modifier.pressable(onClick = onClick)
     val shape = RoundedCornerShape(16.dp)
-    val styled = if (active) base.background(rubyBrush(), shape)
-        else base.background(Th.Surface, shape).border(1.dp, Th.SurfaceLine, shape)
+    val styled = if (active) base.background(cssGrad(GDir.R, Color(0xFFEC4899), Color(0xFFE11D48)), shape)
+        else base.background(Color.White, shape).border(1.dp, Color(0xFFFBCFE8), shape)
     Row(styled.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-        Lucide(icon, 16.dp, if (active) Color.White else Th.PinkLight)
-        T(label, 14f, 700, if (active) Color.White else Th.PinkLight)
+        Lucide(icon, 16.dp, if (active) Color.White else Color(0xFFBE185D))
+        T(label, 14f, 700, if (active) Color.White else Color(0xFFBE185D))
     }
 }
 
@@ -69,9 +73,9 @@ fun BalanceCard(w: WalletData, onRefresh: () -> Unit) {
     val spent = if (w.totalDeposits > 0) minOf(100.0, w.totalSpent / w.totalDeposits * 100).toFloat() else 0f
     fun money(v: Double) = if (hidden) "•••••• USD" else usd(v) + " USD"
     val shape = RoundedCornerShape(32.dp)
-    Box(Modifier.fillMaxWidth().cssShadow(24f, 60f, -12f, Th.Pink.copy(alpha = 0.55f), 32f).clip(shape)) {
+    Box(Modifier.fillMaxWidth().cssShadow(24f, 60f, -12f, Color(0x99F43F5E), 32f).clip(shape)) {
         AsyncImage("file:///android_asset/ovelin-bag.jpg", null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-        Box(Modifier.matchParentSize().background(cssGradDeg(135f, listOf(0f to Th.PinkDark.copy(alpha = 0.72f), 0.55f to Th.Pink.copy(alpha = 0.5f), 1f to Th.PinkLight.copy(alpha = 0.18f)))))
+        Box(Modifier.matchParentSize().background(cssGradDeg(135f, listOf(0f to Color(0xB8DC1432), 0.55f to Color(0x80B40A28), 1f to Color(0x2EA0051E)))))
         Column(Modifier.fillMaxWidth().padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(

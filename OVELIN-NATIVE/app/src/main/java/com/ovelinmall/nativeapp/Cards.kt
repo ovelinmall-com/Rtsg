@@ -44,7 +44,7 @@ import androidx.compose.ui.platform.LocalDensity
 
 val PrimaryPink = Color.hsl(347f, 0.77f, 0.50f) // brand red (#e11d48), was --primary hot pink
 
-private fun assetUrl(path: String) = "file:///android_asset/$path"
+internal fun assetUrl(path: String) = "file:///android_asset/$path"
 
 private val DropShadowLg = Shadow(Color.Black.copy(alpha = 0.15f), Offset(0f, 4f), 4f)
 private val DropShadowSm = Shadow(Color.Black.copy(alpha = 0.1f), Offset(0f, 1f), 2f)
