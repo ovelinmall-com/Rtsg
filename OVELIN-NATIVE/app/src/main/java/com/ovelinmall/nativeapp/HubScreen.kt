@@ -188,12 +188,12 @@ private fun HubCard(h: Hub, modifier: Modifier, onClick: () -> Unit) {
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth().background(Th.Surface).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 StarRating(5f)
-                T("4.9 من 5", 10f, 500, Color(0xFF9CA3AF))
+                T("4.9 من 5", 10f, 500, Th.OnSurfaceMuted)
             }
-            Box(Modifier.background(cssGrad(GDir.R, h.button), CircleShape).padding(6.dp)) { Lucide("chevron-left", 14.dp, Color.White) }
+            Box(Modifier.background(cssGrad(GDir.R, h.button), CircleShape).padding(6.dp)) { Lucide("chevron-left", 14.dp, Th.Surface) }
         }
     }
 }

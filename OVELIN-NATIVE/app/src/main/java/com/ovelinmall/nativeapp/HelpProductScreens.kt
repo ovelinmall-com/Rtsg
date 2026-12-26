@@ -19,9 +19,9 @@ import org.json.JSONObject
 
 private val Pink = Color(0xFFDB2777)
 private val Deep = Color(0xFF831843)
-private val Line = Color(0xFFFBCFE8)
+private val Line = Th.SurfaceLine
 private val Grad = cssGrad(GDir.BR, Color(0xFFEC4899), Color(0xFFE11D48))
-private val Panel = Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(24.dp))
+private val Panel = Modifier.fillMaxWidth().background(Th.Surface, RoundedCornerShape(24.dp))
 
 @Composable
 private fun Frame(onNavigate: (String) -> Unit, content: @Composable ColumnScope.() -> Unit) {
@@ -35,10 +35,10 @@ private fun Frame(onNavigate: (String) -> Unit, content: @Composable ColumnScope
 @Composable
 private fun Field(value: String, hint: String, lines: Int = 1, onChange: (String) -> Unit) {
     BasicTextField(value, onChange, Modifier.fillMaxWidth(), singleLine = lines == 1, minLines = lines,
-        textStyle = tstyle(14f, 400, Color(0xFF1F2937), 1.4f, TextAlign.Start, 0f, false, null, null),
+        textStyle = tstyle(14f, 400, Th.OnSurface, 1.4f, TextAlign.Start, 0f, false, null, null),
         decorationBox = { inner ->
-            Box(Modifier.background(Color.White, RoundedCornerShape(16.dp)).border(1.dp, Line, RoundedCornerShape(16.dp)).padding(16.dp, 12.dp)) {
-                if (value.isEmpty()) T(hint, 14f, 400, Color(0xFF9CA3AF))
+            Box(Modifier.background(Th.Surface, RoundedCornerShape(16.dp)).border(1.dp, Line, RoundedCornerShape(16.dp)).padding(16.dp, 12.dp)) {
+                if (value.isEmpty()) T(hint, 14f, 400, Th.OnSurfaceMuted)
                 inner()
             }
         })
@@ -70,7 +70,7 @@ fun HelpScreen(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) {
                     for ((id, label) in listOf("all" to "الكل", "wallet" to "المحفظة", "orders" to "الطلبات", "account" to "الحساب", "lounge" to "صالة الفخامة", "general" to "عام"))
                         T(label, 11f, 700, if (cat == id) Color.White else Pink,
-                            Modifier.clip(RoundedCornerShape(12.dp)).background(if (cat == id) Pink else Color.White).clickable { cat = id }.padding(12.dp, 6.dp))
+                            Modifier.clip(RoundedCornerShape(12.dp)).background(if (cat == id) Pink else Th.Surface).clickable { cat = id }.padding(12.dp, 6.dp))
                 }
                 val rows = (0 until faq.length()).map { faq.getJSONObject(it) }.filter {
                     (cat == "all" || it.optString("category") == cat) && (search.isEmpty() || it.optString("question").contains(search) || it.optString("answer").contains(search))
@@ -89,7 +89,7 @@ fun HelpScreen(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                                 for ((up, icon) in listOf(true to "thumbs-up", false to "thumbs-down")) {
                                     val on = voted[id] == up
                                     val col = if (up) Color(0xFF059669) else Pink
-                                    Box(Modifier.clip(RoundedCornerShape(12.dp)).background(if (on) col else Color.White).border(1.dp, col.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
+                                    Box(Modifier.clip(RoundedCornerShape(12.dp)).background(if (on) col else Th.Surface).border(1.dp, col.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
                                         .clickable(enabled = id !in voted) {
                                             voted = voted + (id to up)
                                             scope.launch { runCatching { Api.post("/api/faq/$id/feedback", JSONObject().put("helpful", up)) } }
@@ -99,9 +99,9 @@ fun HelpScreen(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                             if (voted[id] == false) T("لم أحصل على إجابتي — افتح تذكرة", 11f, 700, Color.White,
                                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Grad).clickable { onNavigate("/support/new") }.padding(vertical = 8.dp), align = TextAlign.Center)
                         }
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFFDF2F8)))
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(Th.SurfaceHigh))
                     }
-                    if (rows.isEmpty()) T("لا توجد نتائج", 12f, 400, Color(0xFF71717A), Modifier.fillMaxWidth().padding(24.dp), align = TextAlign.Center)
+                    if (rows.isEmpty()) T("لا توجد نتائج", 12f, 400, Th.OnSurfaceMuted, Modifier.fillMaxWidth().padding(24.dp), align = TextAlign.Center)
                 }
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Grad).clickable { onNavigate("/support/new") }.padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                     Lucide("life-buoy", 20.dp, Color.White)
@@ -164,7 +164,7 @@ fun ProductScreen(id: Int, onNavigate: (String) -> Unit, onBack: () -> Unit) {
     Frame(onNavigate) {
         PageHeader(if (loading) "تفاصيل الخدمة" else if (found == null) "غير موجود" else catName, "", onBack)
         Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            if (loading) for (h in listOf(160, 96)) Box(Modifier.fillMaxWidth().height(h.dp).background(Color(0x80FCE7F3), RoundedCornerShape(24.dp)))
+            if (loading) for (h in listOf(160, 96)) Box(Modifier.fillMaxWidth().height(h.dp).background(Th.SurfaceLine, RoundedCornerShape(24.dp)))
             else if (found == null) T("الخدمة غير موجودة", 16f, 700, Color.White, Modifier.fillMaxWidth().padding(vertical = 40.dp), align = TextAlign.Center)
             else {
                 val p = found.first
@@ -183,8 +183,8 @@ fun ProductScreen(id: Int, onNavigate: (String) -> Unit, onBack: () -> Unit) {
                         Triple("clock", "التسليم", p.delivery.ifEmpty { "خلال يوم" }),
                         if (p.quantity.isNotEmpty()) Triple("sparkles", "الكمية", p.quantity) else Triple("zap", "السرعة", "سريع"),
                         Triple("shield-check", "ضمان", "100%"))
-                    for ((icon, label, v) in stats) Column(Modifier.weight(1f).background(Color.White, RoundedCornerShape(16.dp)).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Lucide(icon, 20.dp, Pink); T(label, 10f, 400, Color(0xFF71717A)); T(v, 12f, 700, Deep)
+                    for ((icon, label, v) in stats) Column(Modifier.weight(1f).background(Th.Surface, RoundedCornerShape(16.dp)).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Lucide(icon, 20.dp, Pink); T(label, 10f, 400, Th.OnSurfaceMuted); T(v, 12f, 700, Deep)
                     }
                 }
                 Column(Panel.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

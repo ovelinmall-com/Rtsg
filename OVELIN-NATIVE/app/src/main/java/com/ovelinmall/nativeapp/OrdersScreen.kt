@@ -94,9 +94,9 @@ fun OrdersScreen(
                 it.productName.lowercase().contains(q) || (it.targetInfo ?: "").lowercase().contains(q)
         }
 
-    Box(Modifier.fillMaxSize().background(Color.White)) {
+    Box(Modifier.fillMaxSize().background(Th.Page)) {
         Column(Modifier.fillMaxSize()) {
-            PageHeader("طلباتي", "تتبّع تنفيذ خدماتك لحظياً", onBack, light = true)
+            PageHeader("طلباتي", "تتبّع تنفيذ خدماتك لحظياً", onBack)
             Column(Modifier.weight(1f).imePadding().verticalScroll(rememberScrollState())) {
                 Column(
                     Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
@@ -125,17 +125,17 @@ private fun LiveHeader(onRefresh: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().ring(Tw.pink50, 1f, 24f)
             .cssShadow(12f, 30f, 0f, Glow.copy(alpha = 0.08f), 24f)
-            .background(Color.White, s)
-            .background(cssGrad(GDir.L, Color.White, Tw.pink50.copy(alpha = 0.7f), Color.White), s)
-            .border(1.dp, Tw.pink100, s).padding(13.dp),
+            .background(Th.Surface, s)
+            .background(cssGrad(GDir.L, Th.Surface, Th.SurfaceHigh.copy(alpha = 0.7f), Th.Surface), s)
+            .border(1.dp, Th.PinkTint, s).padding(13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OrderLivePill()
-            T("يتم التحديث تلقائياً كل 5 ثواني", 12f, 400, Tw.pink800, lh = 1.3333f)
+            T("يتم التحديث تلقائياً كل 5 ثواني", 12f, 400, Th.OnSurface, lh = 1.3333f)
         }
         Box(Modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = onRefresh).padding(6.dp)) {
-            Lucide("refresh-ccw", 14.dp, Tw.pink600)
+            Lucide("refresh-ccw", 14.dp, Th.OnSurfaceSoft)
         }
     }
 }
@@ -151,7 +151,7 @@ private fun OrderLivePill(label: String = "مباشر") {
         label = "p"
     )
     Row(
-        Modifier.background(Color.White, CircleShape).border(1.dp, Tw.pink200, CircleShape).padding(horizontal = 9.dp, vertical = 3.dp),
+        Modifier.background(Th.Surface, CircleShape).border(1.dp, Th.SurfaceLine, CircleShape).padding(horizontal = 9.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Box(
@@ -160,7 +160,7 @@ private fun OrderLivePill(label: String = "مباشر") {
                 drawCircle(Tw.pink500)
             }
         )
-        T(label, 10f, 700, Tw.pink700)
+        T(label, 10f, 700, Th.OnSurfaceSoft)
     }
 }
 
@@ -178,10 +178,10 @@ private fun SearchBox(value: String, onChange: (String) -> Unit) {
                 Box(
                     Modifier.then(if (focused) Modifier.ring(Tw.pink100, 2f, 16f) else Modifier)
                         .cssShadow(4f, 16f, 0f, Shade.copy(alpha = 0.05f), 16f)
-                        .background(Color.White, s).border(1.dp, if (focused) Tw.pink300 else Tw.pink100, s)
+                        .background(Th.Surface, s).border(1.dp, if (focused) Th.SurfaceLine else Th.PinkTint, s)
                         .padding(horizontal = 37.dp, vertical = 13.dp)
                 ) {
-                    if (value.isEmpty()) T("ابحث برقم الطلب أو اسم المنتج...", 14f, 400, Color(0xFF9CA3AF), lh = 1.4286f, maxLines = 1)
+                    if (value.isEmpty()) T("ابحث برقم الطلب أو اسم المنتج...", 14f, 400, Th.OnSurfaceMuted, lh = 1.4286f, maxLines = 1)
                     field()
                 }
             }
@@ -207,14 +207,14 @@ private fun Tabs(tab: String, orders: List<OrderItem>, onTab: (String) -> Unit) 
             val s = RoundedCornerShape(16.dp)
             val m = if (active)
                 Modifier.cssShadow(1f, 3f, 0f, Color.Black.copy(alpha = 0.1f), 16f).background(cssGrad(GDir.BR, Tw.pink500, Tw.pink600), s)
-            else Modifier.background(Color.White, s).border(1.dp, Tw.pink200, s)
+            else Modifier.background(Th.Surface, s).border(1.dp, Th.SurfaceLine, s)
             Row(
                 Modifier.clip(s).clickable { onTab(id) }.then(m).padding(horizontal = 15.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                T(label, 12f, 700, if (active) Color.White else Tw.pink700, lh = 1.3333f)
-                Box(Modifier.background(if (active) Color.White.copy(alpha = 0.25f) else Tw.pink100, CircleShape).padding(horizontal = 6.dp, vertical = 2.dp)) {
-                    T("$count", 10f, 700, if (active) Color.White else Tw.pink700, lh = 1.3f)
+                T(label, 12f, 700, if (active) Color.White else Th.OnSurfaceSoft, lh = 1.3333f)
+                Box(Modifier.background(if (active) Color.White.copy(alpha = 0.25f) else Th.PinkTint, CircleShape).padding(horizontal = 6.dp, vertical = 2.dp)) {
+                    T("$count", 10f, 700, if (active) Color.White else Th.OnSurfaceSoft, lh = 1.3f)
                 }
             }
         }
@@ -227,16 +227,16 @@ private fun Skeletons() {
     val a by inf.animateFloat(
         1f, 0.5f, infiniteRepeatable(tween(1000, easing = CubicBezierEasing(0.4f, 0f, 0.6f, 1f)), RepeatMode.Reverse), label = "a"
     )
-    repeat(3) { Box(Modifier.fillMaxWidth().height(96.dp).alpha(a).background(Tw.pink100.copy(alpha = 0.5f), RoundedCornerShape(24.dp))) }
+    repeat(3) { Box(Modifier.fillMaxWidth().height(96.dp).alpha(a).background(Th.PinkTint.copy(alpha = 0.5f), RoundedCornerShape(24.dp))) }
 }
 
 @Composable
 private fun Empty(filtering: Boolean, showBrowse: Boolean, onBrowse: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(vertical = 56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.background(Tw.pink100, RoundedCornerShape(24.dp)).padding(16.dp)) {
+        Box(Modifier.background(Th.PinkTint, RoundedCornerShape(24.dp)).padding(16.dp)) {
             Lucide("shopping-bag", 40.dp, Tw.pink500)
         }
-        T(if (filtering) "لا توجد نتائج مطابقة" else "لم تقم بأي طلب بعد", 16f, 800, Tw.pink900, Modifier.padding(top = 16.dp))
+        T(if (filtering) "لا توجد نتائج مطابقة" else "لم تقم بأي طلب بعد", 16f, 800, Th.OnSurface, Modifier.padding(top = 16.dp))
         T(if (filtering) "جرّب فلتر آخر" else "ابدأ بتصفح خدماتنا الرائعة", 12f, 400, Muted, Modifier.padding(top = 4.dp), lh = 1.3333f)
         if (showBrowse) {
             val s = RoundedCornerShape(16.dp)
@@ -258,23 +258,23 @@ private fun OrderCard(o: OrderItem, reorderPending: Boolean, onOpen: () -> Unit,
     Box(
         Modifier.fillMaxWidth().ring(Tw.pink50, 1f, 24f)
             .cssShadow(14f, 32f, 0f, Glow.copy(alpha = 0.10f), 24f)
-            .clip(card).background(Color.White)
-            .background(cssGrad(GDir.BR, Color.White, Color.White, Tw.pink50.copy(alpha = 0.6f)))
-            .border(1.dp, Tw.pink100, card)
+            .clip(card).background(Th.Surface)
+            .background(cssGrad(GDir.BR, Th.Surface, Th.Surface, Th.SurfaceHigh.copy(alpha = 0.6f)))
+            .border(1.dp, Th.PinkTint, card)
     ) {
         // absolute inset-x-5 top-0 h-[3px] rounded-b-full
         Box(
             Modifier.align(Alignment.TopCenter).padding(horizontal = 21.dp).padding(top = 1.dp).fillMaxWidth().height(3.dp)
-                .background(cssGrad(GDir.L, Tw.pink900, Tw.pink600, Tw.pink200), RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp))
+                .background(cssGrad(GDir.L, Tw.pink900, Tw.pink600, Th.SurfaceLine), RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp))
         )
         Column(Modifier.padding(17.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(
                     Modifier.weight(1f).clip(r16).clickable(onClick = onOpen)
-                        .background(cssGrad(GDir.BR, Color.White, Tw.pink50.copy(alpha = 0.7f)))
-                        .border(1.dp, Tw.pink50, r16).padding(13.dp)
+                        .background(cssGrad(GDir.BR, Th.Surface, Th.SurfaceHigh.copy(alpha = 0.7f)))
+                        .border(1.dp, Th.SurfaceHigh, r16).padding(13.dp)
                 ) {
-                    T(o.productName, 14f, 700, Tw.pink900, lh = 1.25f)
+                    T(o.productName, 14f, 700, Th.OnSurface, lh = 1.25f)
                     T("الهدف: ${o.targetInfo ?: ""}", 11f, 400, Muted, Modifier.padding(top = 4.dp), maxLines = 1)
                     T(rtl("#${publicOrderNumber(o.id)} • ${arDate(o.createdAt)}"), 10f, 400, Muted, Modifier.padding(top = 2.dp))
                     if (!o.notes.isNullOrEmpty()) {
@@ -282,17 +282,17 @@ private fun OrderCard(o: OrderItem, reorderPending: Boolean, onOpen: () -> Unit,
                             Modifier.padding(top = 6.dp).fillMaxWidth()
                                 .background(Color.White.copy(alpha = 0.6f), RoundedCornerShape(20.dp))
                                 .padding(horizontal = 8.dp, vertical = 4.dp)
-                        ) { T(o.notes, 11f, 400, Tw.pink700, maxLines = 1) }
+                        ) { T(o.notes, 11f, 400, Th.OnSurfaceSoft, maxLines = 1) }
                     }
                 }
                 // text-left = physical left = End in RTL
                 Column(
                     Modifier.cssShadow(1f, 3f, 0f, Color.Black.copy(alpha = 0.1f), 16f)
-                        .background(Color.White, r16).background(Tw.pink50.copy(alpha = 0.7f), r16)
-                        .border(1.dp, Tw.pink100, r16).padding(horizontal = 11.dp, vertical = 9.dp),
+                        .background(Th.Surface, r16).background(Th.SurfaceHigh.copy(alpha = 0.7f), r16)
+                        .border(1.dp, Th.PinkTint, r16).padding(horizontal = 11.dp, vertical = 9.dp),
                     horizontalAlignment = Alignment.End
                 ) {
-                    T(price(o.finalPrice ?: o.price), 18f, 800, Tw.pink600, lh = 1.5556f)
+                    T(price(o.finalPrice ?: o.price), 18f, 800, Th.OnSurfaceSoft, lh = 1.5556f)
                     Row(
                         Modifier.padding(top = 4.dp).background(meta.bg, CircleShape).padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -306,15 +306,15 @@ private fun OrderCard(o: OrderItem, reorderPending: Boolean, onOpen: () -> Unit,
                 Box(
                     Modifier.weight(1f).fillMaxHeight().pressable(0.95f, onOpen)
                         .cssShadow(1f, 3f, 0f, Color.Black.copy(alpha = 0.1f), 16f)
-                        .background(Color.White, r16).border(1.dp, Tw.pink100, r16).padding(vertical = 9.dp),
+                        .background(Th.Surface, r16).border(1.dp, Th.PinkTint, r16).padding(vertical = 9.dp),
                     contentAlignment = Alignment.Center
-                ) { T("تفاصيل وتتبّع", 12f, 700, Tw.pink800, lh = 1.3333f) }
+                ) { T("تفاصيل وتتبّع", 12f, 700, Th.OnSurface, lh = 1.3333f) }
                 Row(
                     Modifier.pressable(0.95f) { if (!reorderPending) onReorder() }
                         .alpha(if (reorderPending) 0.5f else 1f)
                         .cssShadow(8f, 18f, 0f, Shade.copy(alpha = 0.20f), 16f)
                         .background(cssGrad(GDir.L, Tw.pink600, Tw.rose600, Tw.rose700), r16)
-                        .border(1.dp, Tw.pink300.copy(alpha = 0.5f), r16)
+                        .border(1.dp, Th.SurfaceLine.copy(alpha = 0.5f), r16)
                         .padding(horizontal = 13.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
@@ -348,23 +348,23 @@ private fun OrderTimelineDrawer(open: Boolean, detail: OrderItem?, onClose: () -
                 Modifier.animateEnterExit(enter = EnterTransition.None, exit = slideOutVertically { slide })
                     .widthIn(max = 448.dp).fillMaxWidth().heightIn(max = maxH)
                     .cssShadow(24f, 80f, 0f, Color(0x470F172A), 24f)
-                    .clip(sheet).background(Color.White).border(1.dp, Tw.pink100, sheet)
+                    .clip(sheet).background(Th.Surface).border(1.dp, Th.PinkTint, sheet)
                     .clickable(interactionSource = null, indication = null) {}
             ) {
                 Row(
-                    Modifier.fillMaxWidth().background(cssGrad(GDir.L, Color.White, Tw.pink50.copy(alpha = 0.7f), Color.White))
+                    Modifier.fillMaxWidth().background(cssGrad(GDir.L, Th.Surface, Th.SurfaceHigh.copy(alpha = 0.7f), Th.Surface))
                         .padding(horizontal = 20.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f)) {
                         T("طلب #${d?.id ?: ""}", 11f, 400, Muted)
-                        T(d?.productName ?: "...", 16f, 800, Tw.pink900, maxLines = 1)
+                        T(d?.productName ?: "...", 16f, 800, Th.OnSurface, maxLines = 1)
                     }
                     Box(Modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = onClose).padding(6.dp)) {
-                        Lucide("x", 16.dp, Tw.pink700)
+                        Lucide("x", 16.dp, Th.OnSurfaceSoft)
                     }
                 }
-                Box(Modifier.fillMaxWidth().height(1.dp).background(Tw.pink100))
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Th.PinkTint))
                 Column(
                     Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -386,7 +386,7 @@ private fun DrawerSummary(d: OrderItem?) {
         Modifier.fillMaxWidth().ring(Tw.pink100, 1f, 24f)
             .cssShadow(16f, 40f, 0f, Shade.copy(alpha = 0.24f), 24f)
             .background(cssGrad(GDir.BR, Tw.pink600, Tw.rose600, Tw.rose700), s)
-            .border(1.dp, Tw.pink200.copy(alpha = 0.7f), s).padding(17.dp)
+            .border(1.dp, Th.SurfaceLine.copy(alpha = 0.7f), s).padding(17.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OrderLivePill("مباشر")
@@ -408,8 +408,8 @@ private fun DrawerTarget(d: OrderItem?) {
     val s = RoundedCornerShape(16.dp)
     Column(
         Modifier.fillMaxWidth().cssShadow(8f, 20f, 0f, Shade.copy(alpha = 0.06f), 16f)
-            .background(Color.White, s).background(cssGrad(GDir.BR, Color.White, Tw.pink50.copy(alpha = 0.7f)), s)
-            .border(1.dp, Tw.pink100, s).padding(13.dp),
+            .background(Th.Surface, s).background(cssGrad(GDir.BR, Th.Surface, Th.SurfaceHigh.copy(alpha = 0.7f)), s)
+            .border(1.dp, Th.PinkTint, s).padding(13.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         InfoRow("الهدف", d?.targetInfo ?: "")
@@ -420,8 +420,8 @@ private fun DrawerTarget(d: OrderItem?) {
 @Composable
 private fun InfoRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        T(label, 12f, 400, Tw.pink700, lh = 1.3333f)
-        T(value, 12f, 700, Tw.pink900, Modifier.weight(1f, fill = false).padding(end = 8.dp), lh = 1.3333f, maxLines = 1)
+        T(label, 12f, 400, Th.OnSurfaceSoft, lh = 1.3333f)
+        T(value, 12f, 700, Th.OnSurface, Modifier.weight(1f, fill = false).padding(end = 8.dp), lh = 1.3333f, maxLines = 1)
     }
 }
 
@@ -429,14 +429,14 @@ private fun InfoRow(label: String, value: String) {
 private fun DrawerEvents(events: List<OrderEventItem>) {
     val s = RoundedCornerShape(16.dp)
     val box = Modifier.fillMaxWidth().cssShadow(1f, 3f, 0f, Color.Black.copy(alpha = 0.1f), 16f)
-        .background(Color.White, s).border(1.dp, Tw.pink100, s).padding(13.dp)
+        .background(Th.Surface, s).border(1.dp, Th.PinkTint, s).padding(13.dp)
     Column {
         Row(
             Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Lucide("clock", 16.dp, Tw.pink500)
-            T("سجل الحالة", 12f, 800, Tw.pink900, lh = 1.3333f)
+            T("سجل الحالة", 12f, 800, Th.OnSurface, lh = 1.3333f)
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (e in events) {
@@ -444,8 +444,8 @@ private fun DrawerEvents(events: List<OrderEventItem>) {
                 Row(box, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(Modifier.background(m.bg, RoundedCornerShape(20.dp)).padding(6.dp)) { Lucide(m.icon, 16.dp, m.fg) }
                     Column(Modifier.weight(1f)) {
-                        T(m.label, 12f, 700, Tw.pink900, lh = 1.3333f)
-                        if (!e.message.isNullOrEmpty()) T(e.message, 11f, 400, Tw.pink700.copy(alpha = 0.8f), Modifier.padding(top = 2.dp))
+                        T(m.label, 12f, 700, Th.OnSurface, lh = 1.3333f)
+                        if (!e.message.isNullOrEmpty()) T(e.message, 11f, 400, Th.OnSurfaceSoft.copy(alpha = 0.8f), Modifier.padding(top = 2.dp))
                         T(arDate(e.createdAt), 10f, 400, Muted, Modifier.padding(top = 2.dp))
                     }
                 }

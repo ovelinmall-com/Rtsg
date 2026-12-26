@@ -60,7 +60,7 @@ private fun Modifier.insightCard(colors: List<Color>) = this
 private fun CardTitle(icon: String, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val s = RoundedCornerShape(12.dp)
-        Box(Modifier.size(32.dp).background(Color.White, s).border(1.dp, Rose100, s), contentAlignment = Alignment.Center) { Lucide(icon, 16.dp, Rose600) }
+        Box(Modifier.size(32.dp).background(Th.Surface, s).border(1.dp, Rose100, s), contentAlignment = Alignment.Center) { Lucide(icon, 16.dp, Rose600) }
         T(text, 11f, 900, Rose900)
     }
 }
@@ -86,13 +86,13 @@ private fun HealthScoreCard(score: Int, grade: String, modifier: Modifier) {
                     drawCircle(c(0xFCE7EF))
                     drawArc(tone, -90f, score * 3.6f, true)
                 }
-                Column(Modifier.padding(6.dp).fillMaxSize().background(Color.White, CircleShape).border(1.dp, Rose100, CircleShape),
+                Column(Modifier.padding(6.dp).fillMaxSize().background(Th.Surface, CircleShape).border(1.dp, Rose100, CircleShape),
                     verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                     T("$score", 27f, 900, Slate900, lh = 1f)
                     T("من 100", 9f, 700, Slate400, Modifier.padding(top = 4.dp))
                 }
             }
-            Row(Modifier.padding(top = 12.dp).background(Color.White, pill).border(1.dp, Rose100, pill).padding(horizontal = 12.dp, vertical = 6.dp),
+            Row(Modifier.padding(top = 12.dp).background(Th.Surface, pill).border(1.dp, Rose100, pill).padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(Modifier.size(6.dp).background(tone, CircleShape))
                 T(grade, 11f, 900, c(0x9F1239))
@@ -117,12 +117,12 @@ private fun ForecastCard(f: Forecast, modifier: Modifier) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.weight(1f)) { CardTitle("trending-up", "توقّع 30 يوم") }
-            Box(Modifier.background(Color.White, pill).border(1.dp, Rose100, pill).padding(horizontal = 8.dp, vertical = 4.dp)) {
+            Box(Modifier.background(Th.Surface, pill).border(1.dp, Rose100, pill).padding(horizontal = 8.dp, vertical = 4.dp)) {
                 T("تحليل الإنفاق", 9f, 700, Rose700)
             }
             }
             val s = RoundedCornerShape(16.dp)
-            Column(Modifier.padding(top = 16.dp).fillMaxWidth().background(Color.White, s).border(1.dp, Rose100, s).padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Column(Modifier.padding(top = 16.dp).fillMaxWidth().background(Th.Surface, s).border(1.dp, Rose100, s).padding(horizontal = 12.dp, vertical = 10.dp)) {
                 T("التقدير المتوقع", 9f, 700, Slate400)
                 Money(f.next30, 20f, 900, Slate900, Modifier.padding(top = 2.dp))
             }
@@ -146,7 +146,7 @@ fun DistributionCard(h: WalletHealth) {
     if (data.isEmpty() || h.totalFunds <= 0) return
     val shape = RoundedCornerShape(24.dp)
     var tapped by remember { mutableStateOf<Slice?>(null) }
-    Column(Modifier.fillMaxWidth().cssShadow(20f, 40f, -8f, Color(0x0F000000), 24f).background(Color.White, shape).border(2.dp, Color(0x8CC8C8C8), shape).padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().cssShadow(20f, 40f, -8f, Color(0x0F000000), 24f).background(Th.Surface, shape).border(2.dp, Color(0x8CC8C8C8), shape).padding(16.dp)) {
         Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Lucide("pie-chart", 16.dp, Pink500)
             T("توزيع أموالي", 16f, 700, Pink900, Modifier.weight(1f))
@@ -208,7 +208,7 @@ fun TransactionHistory(txs: List<Tx> = emptyList(), onSupport: (Tx) -> Unit = {}
     val accent = cssGrad(GDir.BR, Pink500, Rose600)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.size(28.dp).background(accent, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Lucide("activity", 14.dp, Color.White) }
+            Box(Modifier.size(28.dp).background(accent, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Lucide("activity", 14.dp, Th.Surface) }
             T("سجل المعاملات", 15f, 800, Pink900)
             LivePill()
             Spacer(Modifier.weight(1f))
@@ -219,19 +219,19 @@ fun TransactionHistory(txs: List<Tx> = emptyList(), onSupport: (Tx) -> Unit = {}
                 val on = filter == id
                 val base = Modifier.pressable(0.93f) { filter = id }
                 val styled = if (on) base.background(cssGrad(GDir.R, Pink500, Rose600), pill)
-                    else base.background(Color.White, pill).border(1.dp, Pink100, pill)
+                    else base.background(Th.Surface, pill).border(1.dp, Pink100, pill)
                 Box(styled.padding(horizontal = 12.dp, vertical = 6.dp)) { T(label, 11f, 700, if (on) Color.White else Pink600) }
             }
         }
         if (list.isEmpty()) {
-            Column(Modifier.fillMaxWidth().background(Color.White, card).border(1.dp, Pink100, card).padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.fillMaxWidth().background(Th.Surface, card).border(1.dp, Pink100, card).padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 val s = RoundedCornerShape(16.dp)
                 Box(Modifier.size(64.dp).border(1.dp, Pink100, s), contentAlignment = Alignment.Center) { Lucide("activity", 28.dp, c(0xF9A8D4)) }
                 T("لا توجد معاملات", 14f, 700, c(0xF472B6), Modifier.padding(top = 12.dp))
                 T("جرّب تصنيفاً آخر", 11f, 400, c(0xF9A8D4), Modifier.padding(top = 2.dp))
             }
         } else {
-            Column(Modifier.fillMaxWidth().clip(card).background(Color.White).border(1.dp, Pink100, card)) {
+            Column(Modifier.fillMaxWidth().clip(card).background(Th.Surface).border(1.dp, Pink100, card)) {
                 list.take(4).forEachIndexed { i, t ->
                     if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c(0xF3F4F6)))
                     TxRow(t) { opened = t }
@@ -250,7 +250,7 @@ fun TransactionHistory(txs: List<Tx> = emptyList(), onSupport: (Tx) -> Unit = {}
 internal fun LivePill() {
     val t = rememberInfiniteTransition(label = "ping")
     val p by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1000, easing = CubicBezierEasing(0f, 0f, 0.2f, 1f))), label = "p")
-    Row(Modifier.background(Color.White, pill).border(1.dp, c(0xFBCFE8), pill).padding(horizontal = 8.dp, vertical = 2.dp),
+    Row(Modifier.background(Th.Surface, pill).border(1.dp, c(0xFBCFE8), pill).padding(horizontal = 8.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Box {
             Box(Modifier.size(8.dp).graphicsLayer { scaleX = 1f + p; scaleY = 1f + p; alpha = 0.75f * (1f - p) }.background(Pink500, CircleShape))

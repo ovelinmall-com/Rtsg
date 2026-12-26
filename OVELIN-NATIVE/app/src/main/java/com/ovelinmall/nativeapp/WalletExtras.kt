@@ -30,11 +30,11 @@ private val Em50 = c(0xECFDF5); private val Em200 = c(0xA7F3D0); private val Em6
 private val r12 = RoundedCornerShape(12.dp); private val r16 = RoundedCornerShape(16.dp); private val r24 = RoundedCornerShape(24.dp)
 
 private fun Modifier.fancy(shape: RoundedCornerShape, corner: Float) = fillMaxWidth()
-    .cssShadow(20f, 40f, -8f, Color(0x0F000000), corner).clip(shape).background(Color.White).border(2.dp, Color(0x8CC8C8C8), shape)
+    .cssShadow(20f, 40f, -8f, Color(0x0F000000), corner).clip(shape).background(Th.Surface).border(2.dp, Color(0x8CC8C8C8), shape)
 
 @Composable
 private fun IconTile(icon: String, from: Color, to: Color) {
-    Box(Modifier.size(28.dp).background(cssGrad(GDir.BR, from, to), r12), contentAlignment = Alignment.Center) { Lucide(icon, 16.dp, Color.White) }
+    Box(Modifier.size(28.dp).background(cssGrad(GDir.BR, from, to), r12), contentAlignment = Alignment.Center) { Lucide(icon, 16.dp, Th.Surface) }
 }
 
 /** wallet-extras.tsx — التذاكر، الإحصائيات، النصائح، الجيوب، كشف الحساب */
@@ -53,7 +53,7 @@ fun WalletExtras(ticker: Ticker? = null, analytics: Analytics = Analytics(), sta
 @Composable
 private fun AnalyticsCard(a: Analytics) {
     var days by rememberSaveable { mutableStateOf(30) }
-    Column(Modifier.fillMaxWidth().background(cssGrad(GDir.BR, Color.White, Color.White.copy(alpha = 0.3f)), r24).border(1.dp, P100, r24).padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().background(cssGrad(GDir.BR, Th.Surface, Color.White.copy(alpha = 0.3f)), r24).border(1.dp, P100, r24).padding(16.dp)) {
         Row(Modifier.padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             IconTile("trending-up", P500, c(0xE11D48))
             T("إحصائيات المحفظة", 14f, 800, P900, Modifier.weight(1f))
@@ -98,7 +98,7 @@ private fun Total(icon: String, label: String, bg: Color, line: Color, head: Col
 @Composable
 private fun Insights() {
     Box(Modifier.fillMaxWidth().background(P500, r24).padding(2.dp)) {
-        Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(22.dp)).padding(16.dp)) {
+        Column(Modifier.fillMaxWidth().background(Th.Surface, RoundedCornerShape(22.dp)).padding(16.dp)) {
             Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 IconTile("sparkles", P500, P600)
                 Column(Modifier.weight(1f)) { T("نصائح OVELIN MALL", 14f, 800, P900); T("نصائح ذكية", 9f, 400, P500) }
@@ -182,7 +182,7 @@ fun TxDetailModal(tx: Tx, title: String, onClose: () -> Unit, onSupport: () -> U
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             Box(Modifier.fillMaxSize().clickable(onClick = onClose).padding(16.dp), contentAlignment = Alignment.BottomCenter) {
-                Column(Modifier.fillMaxWidth().background(Color.White, r24).clickable(enabled = true, onClick = {}).padding(20.dp)) {
+                Column(Modifier.fillMaxWidth().background(Th.Surface, r24).clickable(enabled = true, onClick = {}).padding(20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(Modifier.background(if (negative) P100 else c(0xD1FAE5), r16).padding(10.dp)) {
                             Lucide(if (negative) "arrow-up-right" else "arrow-down-left", 20.dp, if (negative) P600 else Em600)
@@ -190,7 +190,7 @@ fun TxDetailModal(tx: Tx, title: String, onClose: () -> Unit, onSupport: () -> U
                         Column(Modifier.weight(1f)) { T(title, 16f, 800, P900); T("معاملة #${tx.id}", 10f, 400, P700.copy(alpha = 0.7f)) }
                         Box(Modifier.clickable(onClick = onClose).padding(6.dp)) { Lucide("x-circle", 16.dp, P500) }
                     }
-                    Column(Modifier.padding(top = 16.dp).fillMaxWidth().background(cssGrad(GDir.BR, if (negative) Color.White else Em50, if (negative) Color.White else c(0xF0FDFA)), r16).padding(16.dp),
+                    Column(Modifier.padding(top = 16.dp).fillMaxWidth().background(cssGrad(GDir.BR, if (negative) Th.Surface else Em50, if (negative) Th.Surface else c(0xF0FDFA)), r16).padding(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally) {
                         T("المبلغ", 11f, 700, P700.copy(alpha = 0.7f), Modifier.padding(bottom = 4.dp))
                         Money(Math.abs(tx.amount), 30f, 400, if (negative) P600 else Em600, sign = if (negative) "-" else "+")

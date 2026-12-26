@@ -43,7 +43,7 @@ fun SupportScreen(onNavigate: (String) -> Unit, tickets: List<Ticket>? = emptyLi
         .filter { filter == "all" || it.status == filter }
         .filter { q.isEmpty() || it.subject.contains(q) || it.id.toString().contains(q) || it.category.contains(q) }
 
-    Box(Modifier.fillMaxSize().background(Color.White)) {
+    Box(Modifier.fillMaxSize().background(Th.Page)) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Header(counts) { onNavigate("/support/new") }
             Column(
@@ -80,11 +80,11 @@ private fun Header(c: TicketCounts?, onNew: () -> Unit) {
                 val s = RoundedCornerShape(16.dp)
                 Row(
                     Modifier.pressable(0.95f, onNew).cssShadow(4f, 6f, -1f, Color.Black.copy(alpha = 0.1f), 16f)
-                        .background(Color.White, s).padding(horizontal = 12.dp, vertical = 10.dp),
+                        .background(Th.Surface, s).padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Lucide("plus", 16.dp, Tw.pink600)
-                    T("جديدة", 12f, 800, Tw.pink600, lh = 1.3333f)
+                    Lucide("plus", 16.dp, Th.OnSurfaceSoft)
+                    T("جديدة", 12f, 800, Th.OnSurfaceSoft, lh = 1.3333f)
                 }
             }
             if (c != null && c.totalCount > 0) {
@@ -176,7 +176,7 @@ private fun AgentCard() {
             )
             T("متاح الآن", 12f, 900, Tw.emerald600, lh = 1.3333f)
         }
-        T("متوفر على مدار اليوم 24 ساعة", 14f, 900, Tw.pink900, Modifier.padding(bottom = 16.dp), lh = 1.4286f, align = TextAlign.Center)
+        T("متوفر على مدار اليوم 24 ساعة", 14f, 900, Th.OnSurface, Modifier.padding(bottom = 16.dp), lh = 1.4286f, align = TextAlign.Center)
         val s = RoundedCornerShape(16.dp)
         Row(
             Modifier.fillMaxWidth().pressable(0.95f) { uri.openUri("https://wa.me/249902288265") }
@@ -229,15 +229,15 @@ private fun SearchCard(search: String, onSearch: (String) -> Unit, filter: Strin
                 val s = RoundedCornerShape(20.dp) // --radius-xl: 1.25rem
                 val m = if (active)
                     Modifier.cssShadow(1f, 3f, 0f, Color.Black.copy(alpha = 0.1f), 20f).background(Tw.pink600, s)
-                else Modifier.background(Color.White, s).border(1.dp, Tw.pink200, s)
+                else Modifier.background(Th.Surface, s).border(1.dp, Th.SurfaceLine, s)
                 Row(
                     Modifier.clip(s).clickable { onFilter(id) }.then(m).padding(horizontal = 13.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    T(label, 11f, 700, if (active) Color.White else Tw.pink700)
+                    T(label, 11f, 700, if (active) Color.White else Th.OnSurfaceSoft)
                     if (badge != null && badge > 0) {
-                        Box(Modifier.background(if (active) Color.White else Tw.pink100, CircleShape).padding(horizontal = 6.dp, vertical = 2.dp)) {
-                            T("$badge", 9f, 800, Tw.pink700)
+                        Box(Modifier.background(if (active) Th.Surface else Th.PinkTint, CircleShape).padding(horizontal = 6.dp, vertical = 2.dp)) {
+                            T("$badge", 9f, 800, Th.OnSurfaceSoft)
                         }
                     }
                 }
@@ -249,10 +249,10 @@ private fun SearchCard(search: String, onSearch: (String) -> Unit, filter: Strin
 @Composable
 private fun EmptyCard(noTickets: Boolean, onNew: () -> Unit) {
     Column(Modifier.fillMaxWidth().supportCard().padding(34.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.padding(bottom = 12.dp).size(64.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.padding(bottom = 12.dp).size(64.dp).background(Th.Surface, CircleShape), contentAlignment = Alignment.Center) {
             Lucide("message-circle", 32.dp, Tw.pink500)
         }
-        T(if (noTickets) "لا توجد تذاكر بعد" else "لا توجد نتائج تطابق الفلتر", 16f, 700, Tw.pink900, align = TextAlign.Center)
+        T(if (noTickets) "لا توجد تذاكر بعد" else "لا توجد نتائج تطابق الفلتر", 16f, 700, Th.OnSurface, align = TextAlign.Center)
         T(
             if (noTickets) "ابدأ محادثة مع فريق الدعم في أي وقت" else "جرّب تغيير الفلتر أو مسح كلمة البحث",
             12f, 400, Color(0xFF8A5C73), Modifier.padding(top = 4.dp), lh = 1.3333f, align = TextAlign.Center
@@ -279,7 +279,7 @@ private fun TicketCard(t: Ticket, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().pressable(0.99f, onClick).supportCard().padding(18.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
-                T(t.subject, 16f, 700, Tw.pink900, maxLines = 1)
+                T(t.subject, 16f, 700, Th.OnSurface, maxLines = 1)
                 FlowRow(
                     Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -291,8 +291,8 @@ private fun TicketCard(t: Ticket, onClick: () -> Unit) {
                     T("#${t.id}", 11f, 400, muted, mid)
                     if (t.category.isNotEmpty()) {
                         T("•", 11f, 400, muted, mid)
-                        Box(mid.background(Color.White, RoundedCornerShape(12.dp)).padding(horizontal = 6.dp, vertical = 2.dp)) {
-                            T(t.category, 9f, 700, Tw.pink700)
+                        Box(mid.background(Th.Surface, RoundedCornerShape(12.dp)).padding(horizontal = 6.dp, vertical = 2.dp)) {
+                            T(t.category, 9f, 700, Th.OnSurfaceSoft)
                         }
                     }
                 }

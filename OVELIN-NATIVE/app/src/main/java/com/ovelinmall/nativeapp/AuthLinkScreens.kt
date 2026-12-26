@@ -56,7 +56,7 @@ private fun Card(pad: Int, content: @Composable ColumnScope.() -> Unit) = Column
 
 @Composable
 private fun LinkText(text: String, onClick: () -> Unit) =
-    T(text, 14f, 700, Tw.pink600, Modifier.fillMaxWidth().clickable(onClick = onClick), lh = 1.4286f, align = TextAlign.Center)
+    T(text, 14f, 700, Th.OnSurfaceSoft, Modifier.fillMaxWidth().clickable(onClick = onClick), lh = 1.4286f, align = TextAlign.Center)
 
 @Composable
 private fun Button(text: String, pad: Int, enabled: Boolean = true, onClick: () -> Unit) {
@@ -71,7 +71,7 @@ private fun Button(text: String, pad: Int, enabled: Boolean = true, onClick: () 
 @Composable
 fun NotFoundScreen(onNavigate: (String) -> Unit) = Centered {
     LogoBox(24.dp, "search-x", 48.dp, false)
-    T("404", 30f, 900, Tw.pink900, Modifier.padding(top = 24.dp), lh = 1.2f)
+    T("404", 30f, 900, Th.OnSurface, Modifier.padding(top = 24.dp), lh = 1.2f)
     T("الصفحة غير موجودة", 14f, 400, Soft, Modifier.padding(top = 8.dp), lh = 1.4286f)
     T("العودة للرئيسية", 16f, 700, Color.White,
         Modifier.padding(top = 24.dp).pressable(0.95f) { onNavigate("/") }
@@ -102,17 +102,17 @@ fun VerifyEmailScreen(token: String, onNavigate: (String) -> Unit) {
                     val spin = rememberInfiniteTransition(label = "spin")
                     val a by spin.animateFloat(0f, 360f, infiniteRepeatable(tween(1000, easing = LinearEasing)), label = "a")
                     Lucide("loader-circle", 48.dp, Tw.pink400, Modifier.rotate(a))
-                    T("جارٍ التحقق...", 16f, 600, Tw.pink700)
+                    T("جارٍ التحقق...", 16f, 600, Th.OnSurfaceSoft)
                 }
                 "success" -> {
                     Lucide("check-circle-2", 56.dp, Tw.green500)
-                    T("تم التحقق!", 24f, 900, Tw.pink900, lh = 1.3333f)
+                    T("تم التحقق!", 24f, 900, Th.OnSurface, lh = 1.3333f)
                     T("تم تأكيد بريدك الإلكتروني بنجاح", 14f, 400, Soft, align = TextAlign.Center)
                     Button("الذهاب لحسابي", 12) { onNavigate("/account") }
                 }
                 else -> {
                     Lucide("x-circle", 56.dp, Tw.red400)
-                    T("فشل التحقق", 20f, 900, Tw.pink900, lh = 1.4f)
+                    T("فشل التحقق", 20f, 900, Th.OnSurface, lh = 1.4f)
                     T(msg, 14f, 400, Soft, align = TextAlign.Center)
                     LinkText("العودة لحسابي لإعادة الإرسال") { onNavigate("/account") }
                 }
@@ -127,8 +127,8 @@ private fun PasswordField(label: String, value: String, onChange: (String) -> Un
     val shape = RoundedCornerShape(16.dp)
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(bottom = 6.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-            Lucide("lock", 14.dp, Tw.pink800)
-            T(label, 12f, 600, Tw.pink800, lh = 1.3333f)
+            Lucide("lock", 14.dp, Th.OnSurface)
+            T(label, 12f, 600, Th.OnSurface, lh = 1.3333f)
         }
         BasicTextField(
             value, onChange, Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
@@ -137,11 +137,11 @@ private fun PasswordField(label: String, value: String, onChange: (String) -> Un
             visualTransformation = PasswordVisualTransformation(),
             decorationBox = { field ->
                 Box(
-                    Modifier.background(Color.White, shape)
-                        .border(if (focused) 2.dp else 1.dp, if (focused) Tw.pink400 else Tw.pink200, shape)
+                    Modifier.background(Th.Surface, shape)
+                        .border(if (focused) 2.dp else 1.dp, if (focused) Tw.pink400 else Th.SurfaceLine, shape)
                         .padding(horizontal = 16.dp, vertical = 12.dp)
                 ) {
-                    if (value.isEmpty()) T("••••••", 14f, 400, Color(0xFF9CA3AF), lh = 1.4286f)
+                    if (value.isEmpty()) T("••••••", 14f, 400, Th.OnSurfaceMuted, lh = 1.4286f)
                     field()
                 }
             }
@@ -166,13 +166,13 @@ fun ResetPasswordScreen(token: String, onNavigate: (String) -> Unit) {
         when {
             token.isEmpty() -> Card(32) {
                 Lucide("x-circle", 56.dp, Tw.red400)
-                T("رابط غير صالح", 20f, 900, Tw.pink900, lh = 1.4f)
+                T("رابط غير صالح", 20f, 900, Th.OnSurface, lh = 1.4f)
                 T("هذا الرابط غير صالح أو منتهي الصلاحية", 14f, 400, Soft, align = TextAlign.Center)
                 LinkText("طلب رابط جديد") { onNavigate("/forgot-password") }
             }
             done -> Card(32) {
                 Lucide("check-circle-2", 56.dp, Tw.green500)
-                T("تم بنجاح!", 20f, 900, Tw.pink900, lh = 1.4f)
+                T("تم بنجاح!", 20f, 900, Th.OnSurface, lh = 1.4f)
                 T("تم تغيير كلمة مرورك بنجاح", 14f, 400, Soft)
                 T("جارٍ تحويلك لصفحة الدخول...", 12f, 400, Tw.pink500)
             }
@@ -180,7 +180,7 @@ fun ResetPasswordScreen(token: String, onNavigate: (String) -> Unit) {
                 PasswordField("كلمة المرور الجديدة", password) { password = it }
                 PasswordField("تأكيد كلمة المرور", confirm) { confirm = it }
                 error?.let {
-                    Row(Modifier.fillMaxWidth().background(Tw.red50, RoundedCornerShape(12.dp)).padding(12.dp),
+                    Row(Modifier.fillMaxWidth().background(Th.SurfaceHigh, RoundedCornerShape(12.dp)).padding(12.dp),
                         Arrangement.spacedBy(8.dp)) {
                         Lucide("alert-circle", 16.dp, Tw.red600, Modifier.padding(top = 2.dp))
                         T(it, 12f, 400, Tw.red600, lh = 1.3333f)

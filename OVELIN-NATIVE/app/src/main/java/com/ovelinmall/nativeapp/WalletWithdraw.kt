@@ -17,20 +17,20 @@ import coil.compose.AsyncImage
 private val P900 = Color(0xFF831843)
 private val P700 = Color(0xFFBE185D)
 private val P500 = Color(0xFFEC4899)
-private val P200 = Color(0xFFFBCFE8)
+private val P200 = Th.SurfaceLine
 private val box = RoundedCornerShape(16.dp)
 
-private fun Modifier.whiteCard() = fillMaxWidth().background(Color.White, RoundedCornerShape(24.dp)).border(2.dp, Color(0x8CC8C8C8), RoundedCornerShape(24.dp)).padding(20.dp)
+private fun Modifier.whiteCard() = fillMaxWidth().background(Th.Surface, RoundedCornerShape(24.dp)).border(2.dp, Color(0x8CC8C8C8), RoundedCornerShape(24.dp)).padding(20.dp)
 
 @Composable
 private fun Field(label: String, value: String, placeholder: String, onChange: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        T(label, 12f, 600, Color(0xFF9D174D))
+        T(label, 12f, 600, Th.OnSurfaceSoft)
         BasicTextField(value, onChange, Modifier.fillMaxWidth(), singleLine = true,
             textStyle = tstyle(14f, 400, P900, 1.4f, TextAlign.Start, 0f, false, null, null),
             decorationBox = { f ->
                 Box(Modifier.border(1.dp, P200, box).padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    if (value.isEmpty()) T(placeholder, 14f, 400, Color(0xFF9CA3AF))
+                    if (value.isEmpty()) T(placeholder, 14f, 400, Th.OnSurfaceMuted)
                     f()
                 }
             })
@@ -82,7 +82,7 @@ fun WithdrawPanel() {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for ((label, color) in listOf("إجمالي الإحالات" to Color(0xFF15803D), "تم السحب" to Color(0xFFB45309), "المتاح للسحب" to Color(0xFFBE123C))) {
-                    Column(Modifier.weight(1f).background(if (color == Color(0xFF15803D)) Color(0xFFF0FDF4) else if (color == Color(0xFFB45309)) Color(0xFFFFFBEB) else Color.White, box).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.weight(1f).background(if (color == Color(0xFF15803D)) Color(0xFFF0FDF4) else if (color == Color(0xFFB45309)) Th.SurfaceHigh else Th.Surface, box).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         T(label, 10f, 600, color)
                         T("$0.00", 14f, 900, color)
                     }
@@ -145,13 +145,13 @@ fun WithdrawPanel() {
                     }
                     if (value > 0 && value < 2000) T("أقل من الحد الأدنى", 10f, 600, Color(0xFFDC2626))
                     if (value > 0) T("يتجاوز رصيدك", 10f, 600, Color(0xFFDC2626))
-                    Column(Modifier.fillMaxWidth().background(Color(0xFFFEF2F2), box).padding(12.dp)) {
+                    Column(Modifier.fillMaxWidth().background(Th.SurfaceHigh, box).padding(12.dp)) {
                         T("تنبيه مهم — اقرأ قبل الإرسال", 11f, 700, Color(0xFF991B1B))
                         for (l in listOf("تأكد من صحة رقم الحساب / الهاتف قبل الإرسال", "في حالة خطأ في البيانات لا يمكن استرجاع المبلغ بأي حال", "يُسمح فقط بسحب رصيد الإحالة، ويُعالَج الطلب خلال 24 ساعة"))
                             T("• $l", 11f, 400, Color(0xFFB91C1C))
                     }
                     Row(Modifier.clickable { agreed = !agreed }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(Modifier.size(16.dp).background(if (agreed) P500 else Color.White, RoundedCornerShape(4.dp)).border(1.dp, P500, RoundedCornerShape(4.dp)), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(16.dp).background(if (agreed) P500 else Th.Surface, RoundedCornerShape(4.dp)).border(1.dp, P500, RoundedCornerShape(4.dp)), contentAlignment = Alignment.Center) {
                             if (agreed) T("✓", 11f, 900, Color.White, lh = 1f)
                         }
                         T("أؤكد أن جميع البيانات صحيحة وأتحمل المسؤولية الكاملة في حالة الخطأ", 11f, 600, P900, Modifier.weight(1f))

@@ -79,11 +79,11 @@ fun PageHeader(title: String, subtitle: String, onBack: () -> Unit, light: Boole
             }
             Column {
                 // light: bg-gradient-to-l from-pink-900 via-rose-700 to-pink-900 bg-clip-text
-                T(title, 18f, 900, Th.OnSurface, lh = 1.25f, maxLines = 1, brush = if (light) cssGrad(GDir.L, Tw.pink900, Tw.rose700, Tw.pink900) else null)
-                T(subtitle, 11.5f, 600, if (light) Color(0xCCBE185D) else Th.OnSurfaceMuted, maxLines = 1)
+                T(title, 18f, 900, Th.OnSurface, lh = 1.25f, maxLines = 1, brush = if (light) cssGrad(GDir.L, Th.OnSurface, Th.OnSurfaceSoft, Th.OnSurface) else null)
+                T(subtitle, 11.5f, 600, if (light) Th.OnSurfaceSoft else Th.OnSurfaceMuted, maxLines = 1)
             }
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(if (light) Color(0x99FCE7F3) else Th.SurfaceLine))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(if (light) Th.SurfaceLine else Th.SurfaceLine))
     }
 }
 
@@ -106,7 +106,7 @@ private fun CategoryCard(cat: Category, meta: CatMeta, onClick: () -> Unit) {
         ))
         val overlay = cssGrad(GDir.BR, Color(meta.c1), Color(meta.c2), Color(meta.c3))
         Box(Modifier.matchParentSize().drawBehind { drawRect(overlay, alpha = 0.25f, blendMode = BlendMode.Overlay) })
-        Box(Modifier.matchParentSize().border(1.dp, Color(0x99FBCFE8), shape))
+        Box(Modifier.matchParentSize().border(1.dp, Th.SurfaceLine, shape))
 
         Row(
             Modifier.fillMaxSize().padding(20.dp),
@@ -126,7 +126,7 @@ private fun CategoryCard(cat: Category, meta: CatMeta, onClick: () -> Unit) {
                 ) { T("${cat.productCount} خدمة • ${meta.tag}", 10f, 700, Color.White) }
             }
             Box(Modifier.background(Color.White.copy(alpha = 0.95f), CircleShape).padding(8.dp)) {
-                Lucide("arrow-left", 16.dp, Color(0xFFBE185D))
+                Lucide("arrow-left", 16.dp, Th.OnSurfaceSoft)
             }
         }
     }

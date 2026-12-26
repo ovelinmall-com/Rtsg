@@ -27,9 +27,9 @@ private fun usd(v: Double) = "$" + String.format(Locale.US, "%,.2f", v)
 /** pages/wallet.tsx */
 @Composable
 fun WalletScreen(onNavigate: (String) -> Unit, onBack: () -> Unit) {
-    Box(Modifier.fillMaxSize().background(Color.White)) {
+    Box(Modifier.fillMaxSize().background(Th.Page)) {
         Column(Modifier.fillMaxSize()) {
-            PageHeader("المحفظة", "رصيدك ومعاملاتك", onBack, light = true)
+            PageHeader("المحفظة", "رصيدك ومعاملاتك", onBack)
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     BalanceCard(WalletData()) {}
@@ -58,10 +58,10 @@ private fun TabButton(label: String, icon: String, active: Boolean, modifier: Mo
     val base = modifier.pressable(onClick = onClick)
     val shape = RoundedCornerShape(16.dp)
     val styled = if (active) base.background(cssGrad(GDir.R, Color(0xFFEC4899), Color(0xFFE11D48)), shape)
-        else base.background(Color.White, shape).border(1.dp, Color(0xFFFBCFE8), shape)
+        else base.background(Th.Surface, shape).border(1.dp, Th.SurfaceLine, shape)
     Row(styled.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-        Lucide(icon, 16.dp, if (active) Color.White else Color(0xFFBE185D))
-        T(label, 14f, 700, if (active) Color.White else Color(0xFFBE185D))
+        Lucide(icon, 16.dp, if (active) Color.White else Th.OnSurfaceSoft)
+        T(label, 14f, 700, if (active) Color.White else Th.OnSurfaceSoft)
     }
 }
 
@@ -93,7 +93,7 @@ fun BalanceCard(w: WalletData, onRefresh: () -> Unit) {
                     T("محفظتي", 12f, 900, white(0.9f))
                 }
                 w.vipTier?.let { Lucide("crown", 10.dp, Color(0xFFFFD700)); T(" $it  ", 9f, 900, Color(0xFFFFD700)) }
-                Box(Modifier.size(8.dp).background(Color(0xCCFBCFE8), CircleShape))
+                Box(Modifier.size(8.dp).background(Th.SurfaceLine, CircleShape))
                 T("مباشر", 9f, 700, white(0.7f), Modifier.padding(start = 4.dp, end = 8.dp))
                 Box(Modifier.pressable(0.9f, onRefresh).background(white(0.1f), RoundedCornerShape(12.dp)).padding(6.dp)) {
                     Lucide("refresh-ccw", 14.dp, Color.White)

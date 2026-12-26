@@ -29,14 +29,14 @@ private val Pink800 = Color(0xFF9D174D)
 private val Pink700 = Color(0xFFBE185D)
 private val Pink600 = Color(0xFFDB2777)
 private val Pink400 = Color(0xFFF472B6)
-private val Pink200 = Color(0xFFFBCFE8)
+private val Pink200 = Th.SurfaceLine
 
 /** pages/login.tsx — الواجهة فقط */
 @Composable
 fun LoginScreen(onNavigate: (String) -> Unit) {
     var identifier by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    Box(Modifier.fillMaxSize().background(Color.White)) {
+    Box(Modifier.fillMaxSize().background(Th.Page)) {
         BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
             Column(
                 Modifier.verticalScroll(rememberScrollState()).fillMaxWidth().heightIn(min = maxHeight)
@@ -53,7 +53,7 @@ fun LoginScreen(onNavigate: (String) -> Unit) {
                 val card = RoundedCornerShape(24.dp)
                 Column(
                     Modifier.fillMaxWidth().cssShadow(20f, 40f, -8f, Color.Black.copy(alpha = 0.06f), 24f)
-                        .background(Color.White, card).border(2.dp, Color(0x8CC8C8C8), card).padding(26.dp),
+                        .background(Th.Surface, card).border(2.dp, Color(0x8CC8C8C8), card).padding(26.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Column {
@@ -91,13 +91,13 @@ fun LoginScreen(onNavigate: (String) -> Unit) {
                     Row(
                         Modifier.fillMaxWidth().pressable(0.97f) {}
                             .cssShadow(2f, 16f, -4f, Color(0x2E4285F4), 16f)
-                            .background(Color.White, g).border(1.dp, Color(0xFFE5E7EB), g)
+                            .background(Th.Surface, g).border(1.dp, Th.SurfaceLine, g)
                             .padding(horizontal = 16.dp, vertical = 15.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(Modifier.size(20.dp)) { for ((d, c) in GOOGLE) BrandIcon(d, 20.dp, c) }
-                        T("المتابعة بواسطة Google", 14f, 700, Color(0xFF374151))
+                        T("المتابعة بواسطة Google", 14f, 700, Th.OnSurface)
                     }
                     Link("نسيت كلمة المرور؟", 12f, 600, Pink600) { onNavigate("/forgot-password") }
                     Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.Center) {
@@ -137,11 +137,11 @@ private fun Input(value: String, onChange: (String) -> Unit, placeholder: String
         visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
         decorationBox = { field ->
             Box(
-                Modifier.background(Color.White, shape)
+                Modifier.background(Th.Surface, shape)
                     .border(if (focused) 2.dp else 1.dp, if (focused) Pink400 else Pink200, shape)
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
-                if (value.isEmpty()) T(placeholder, 14f, 400, Color(0xFF9CA3AF), lh = 1.43f)
+                if (value.isEmpty()) T(placeholder, 14f, 400, Th.OnSurfaceMuted, lh = 1.43f)
                 field()
             }
         }

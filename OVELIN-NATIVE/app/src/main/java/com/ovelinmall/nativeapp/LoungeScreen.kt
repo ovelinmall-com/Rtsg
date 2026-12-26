@@ -24,7 +24,7 @@ private val GoldGrad = cssGrad(GDir.BR, c(0xFFB900), c(0xE17100))
 private val PinkGrad = cssGrad(GDir.BR, c(0xF6339A), c(0xEC003F))
 private val R16 = RoundedCornerShape(16.dp)
 private val R24 = RoundedCornerShape(24.dp)
-private fun Modifier.fancyCard() = fillMaxWidth().background(Color.White, R24).border(2.dp, Color(0x8CC8C8C8), R24).padding(16.dp)
+private fun Modifier.fancyCard() = fillMaxWidth().background(Th.Surface, R24).border(2.dp, Color(0x8CC8C8C8), R24).padding(16.dp)
 
 @Composable
 private fun Title(icon: String, text: String, m: Modifier = Modifier) = Row(m, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
@@ -46,7 +46,7 @@ fun LoungeScreen(go: (String) -> Unit) {
             Box {
                 Column(Modifier.fillMaxWidth().background(cssGrad(GDir.BR, c(0xC70036), P600, P600)).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 80.dp)) {
                     Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                        Box(Modifier.pressable(0.95f) { go("/account") }.background(Color.White.copy(alpha = 0.15f), R16).padding(8.dp)) { Lucide("chevron-left", 20.dp, Color.White) }
+                        Box(Modifier.pressable(0.95f) { go("/account") }.background(Color.White.copy(alpha = 0.15f), R16).padding(8.dp)) { Lucide("chevron-left", 20.dp, Th.Surface) }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             T("OVELIN MALL", 10f, 400, Color.White.copy(alpha = 0.8f), spacing = 0.1f)
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -72,7 +72,7 @@ fun LoungeScreen(go: (String) -> Unit) {
             // tabs overlap the header by 48dp
             Column(Modifier.offset(y = (-48).dp)) {
                 Row(Modifier.padding(horizontal = 12.dp).cssShadow(15f, 40f, -10f, c(0xBE185D).copy(alpha = 0.4f), 16f).fillMaxWidth()
-                    .background(Color.White, R16).border(2.dp, Color(0x8CC8C8C8), R16).horizontalScroll(rememberScrollState()).padding(6.dp), Arrangement.spacedBy(6.dp)) {
+                    .background(Th.Surface, R16).border(2.dp, Color(0x8CC8C8C8), R16).horizontalScroll(rememberScrollState()).padding(6.dp), Arrangement.spacedBy(6.dp)) {
                     for ((id, icon, label) in listOf(Triple("rewards", "sparkles", "المكافآت"), Triple("draws", "gift", "السحوبات"),
                         Triple("achievements", "award", "الإنجازات"), Triple("leaderboard", "trophy", "الترتيب"), Triple("travel", "plane", "السفر"))) {
                         val on = tab == id
@@ -122,7 +122,7 @@ private fun Rewards() {
         }
         Empty("لا توجد حركات بعد. اطلب أي خدمة لتبدأ بكسب النقاط!", 24)
     }
-    Column(Modifier.fillMaxWidth().background(cssGrad(GDir.BR, c(0xFFFBEB), Color.White, Color.White), R24).border(1.dp, c(0xFEE685), R24).padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().background(cssGrad(GDir.BR, c(0xFFFBEB), Th.Surface, Th.Surface), R24).border(1.dp, c(0xFEE685), R24).padding(16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Lucide("crown", 16.dp, c(0x973C00)); T("OVELIN MALL — مزايا حصرية", 16f, 800, c(0x973C00))
         }

@@ -42,7 +42,7 @@ fun NotificationBell(list: List<Notice>, onNavigate: (String) -> Unit) {
     Dialog(onDismissRequest = { open = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             Box(Modifier.fillMaxSize().clickable { open = false }, contentAlignment = Alignment.BottomCenter) {
-                Column(Modifier.fillMaxWidth().heightIn(max = maxHeight).background(Color.White, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).clickable {}) {
+                Column(Modifier.fillMaxWidth().heightIn(max = maxHeight).background(Th.Surface, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).clickable {}) {
                     Row(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Lucide("bell", 20.dp, P600)
                         T("الإشعارات", 16f, 800, P900)
@@ -60,7 +60,7 @@ fun NotificationBell(list: List<Notice>, onNavigate: (String) -> Unit) {
                         for (n in list) {
                             val read = allRead || n.isRead
                             val s = RoundedCornerShape(16.dp)
-                            Row(Modifier.fillMaxWidth().pressable(0.99f) { n.link?.let { open = false; onNavigate(it) } }.background(Color.White, s)
+                            Row(Modifier.fillMaxWidth().pressable(0.99f) { n.link?.let { open = false; onNavigate(it) } }.background(Th.Surface, s)
                                 .border(1.dp, if (read) P50 else P200, s).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Box(Modifier.padding(top = 6.dp).size(8.dp).background(if (read) Color.Transparent else P500, CircleShape))
                                 Column(Modifier.weight(1f)) {

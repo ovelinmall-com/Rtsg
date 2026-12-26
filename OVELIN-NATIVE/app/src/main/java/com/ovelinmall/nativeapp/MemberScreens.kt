@@ -18,7 +18,7 @@ private val Pink = Color(0xFFDB2777)
 private val Deep = Color(0xFF831843)
 private val Gray = Color(0xFF71717A)
 private val Grad = cssGrad(GDir.R, Color(0xFFEC4899), Color(0xFFE11D48))
-private val Panel = Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(24.dp))
+private val Panel = Modifier.fillMaxWidth().background(Th.Surface, RoundedCornerShape(24.dp))
 
 @Composable
 private fun Shell(onNavigate: (String) -> Unit, content: @Composable ColumnScope.() -> Unit) {
@@ -88,11 +88,11 @@ fun CryptoScreen(onNavigate: (String) -> Unit) = Shell(onNavigate) {
             T("العملة", 12f, 400, Gray)
             Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
                 for ((code, label) in currencies) T(label, 13f, 700, if (code == currency) Color.White else Pink,
-                    Modifier.clip(CircleShape).background(if (code == currency) Pink else Color(0xFFFDF2F8)).clickable { currency = code }.padding(12.dp, 6.dp))
+                    Modifier.clip(CircleShape).background(if (code == currency) Pink else Th.SurfaceHigh).clickable { currency = code }.padding(12.dp, 6.dp))
             }
             T("المبلغ", 12f, 400, Gray)
-            BasicTextField(amount, { amount = it }, Modifier.fillMaxWidth().border(1.dp, Color(0xFFFBCFE8), RoundedCornerShape(8.dp)).padding(12.dp, 8.dp), singleLine = true,
-                textStyle = tstyle(14f, 400, Color(0xFF1F2937), 1.4f, TextAlign.Start, 0f, false, null, null))
+            BasicTextField(amount, { amount = it }, Modifier.fillMaxWidth().border(1.dp, Th.SurfaceLine, RoundedCornerShape(8.dp)).padding(12.dp, 8.dp), singleLine = true,
+                textStyle = tstyle(14f, 400, Th.OnSurface, 1.4f, TextAlign.Start, 0f, false, null, null))
             T("إنشاء طلب شحن", 16f, 700, Color.White, Modifier.fillMaxWidth().clip(CircleShape).background(Color(0xFFEC4899)).clickable { onNavigate("/login") }.padding(vertical = 10.dp), align = TextAlign.Center)
         }
         T("سجل المعاملات", 14f, 700, Color(0xFFF9A8D4), Modifier.padding(top = 12.dp))

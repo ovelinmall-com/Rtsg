@@ -41,7 +41,7 @@ fun SupportNewScreen(
         onCreate(subject.trim(), category, message.trim())
     }
 
-    Box(Modifier.fillMaxSize().background(Color.White)) {
+    Box(Modifier.fillMaxSize().background(Th.Page)) {
         Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())) {
             SupportHero {
                 Row(
@@ -82,7 +82,7 @@ fun SupportNewScreen(
                     (error ?: serverError)?.let {
                         T(
                             it, 12f, 700, Tw.pink600,
-                            Modifier.fillMaxWidth().padding(top = 8.dp).background(Color.White, RoundedCornerShape(20.dp)).padding(8.dp)
+                            Modifier.fillMaxWidth().padding(top = 8.dp).background(Th.Surface, RoundedCornerShape(20.dp)).padding(8.dp)
                         )
                     }
 
@@ -102,7 +102,7 @@ fun SupportNewScreen(
 
                 val tip = RoundedCornerShape(24.dp)
                 Row(
-                    Modifier.fillMaxWidth().background(Color.White, tip).border(1.dp, Tw.pink100, tip).padding(17.dp),
+                    Modifier.fillMaxWidth().background(Th.Surface, tip).border(1.dp, Th.PinkTint, tip).padding(17.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Lucide("sparkles", 16.dp, Tw.pink500, Modifier.padding(top = 2.dp))
@@ -122,7 +122,7 @@ fun SupportNewScreen(
 
 @Composable
 private fun FieldLabel(text: String, top: Int = 0) {
-    T(text, 12f, 700, Tw.pink900, Modifier.padding(top = top.dp, bottom = 6.dp))
+    T(text, 12f, 700, Th.OnSurface, Modifier.padding(top = top.dp, bottom = 6.dp))
 }
 
 @Composable
@@ -130,9 +130,9 @@ private fun CategoryButton(label: String, active: Boolean, modifier: Modifier, o
     val s = RoundedCornerShape(16.dp)
     val m = if (active)
         Modifier.cssShadow(1f, 3f, 0f, Color.Black.copy(alpha = 0.1f), 16f).background(Tw.pink600, s).border(1.dp, Tw.pink600, s)
-    else Modifier.background(Color.White, s).border(1.dp, Tw.pink100, s)
+    else Modifier.background(Th.Surface, s).border(1.dp, Th.PinkTint, s)
     Box(
         modifier.pressable(1f, onClick).then(m).padding(horizontal = 13.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center
-    ) { T(label, 11f, 700, if (active) Color.White else Tw.pink800, align = TextAlign.Center) }
+    ) { T(label, 11f, 700, if (active) Color.White else Th.OnSurface, align = TextAlign.Center) }
 }

@@ -18,7 +18,7 @@ private val Pink = Color(0xFFDB2777)
 private val Deep = Color(0xFF831843)
 private val Gray = Color(0xFF71717A)
 private val Grad = cssGrad(GDir.R, Color(0xFFEC4899), Color(0xFFE11D48))
-private val Panel = Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(24.dp))
+private val Panel = Modifier.fillMaxWidth().background(Th.Surface, RoundedCornerShape(24.dp))
 
 @Composable
 private fun Tool(title: String, sub: String, onNavigate: (String) -> Unit, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
@@ -46,11 +46,11 @@ private fun Input(hint: String, modifier: Modifier = Modifier.fillMaxWidth(), se
     var show by remember { mutableStateOf(false) }
     BasicTextField(v, { v = it }, modifier, singleLine = true,
         visualTransformation = if (secret && !show) PasswordVisualTransformation() else VisualTransformation.None,
-        textStyle = tstyle(14f, 400, Color(0xFF1F2937), 1.4f, TextAlign.Start, 0f, false, null, null),
+        textStyle = tstyle(14f, 400, Th.OnSurface, 1.4f, TextAlign.Start, 0f, false, null, null),
         decorationBox = { inner ->
-            Row(Modifier.background(Color(0x66FFFFFF), RoundedCornerShape(16.dp)).border(1.dp, Color(0xFFFBCFE8), RoundedCornerShape(16.dp)).padding(16.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.background(Color(0x66FFFFFF), RoundedCornerShape(16.dp)).border(1.dp, Th.SurfaceLine, RoundedCornerShape(16.dp)).padding(16.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
-                    if (v.isEmpty()) T(hint, 14f, 400, Color(0xFF9CA3AF))
+                    if (v.isEmpty()) T(hint, 14f, 400, Th.OnSurfaceMuted)
                     inner()
                 }
                 if (eye) Box(Modifier.clickable { show = !show }) { Lucide(if (show) "eye-off" else "eye", 16.dp, Color(0xFFF472B6)) }
@@ -97,8 +97,8 @@ fun SecurityScreen(onNavigate: (String) -> Unit, onBack: () -> Unit) = Tool("ا�
         for (label in listOf("تحديثات الطلبات", "العروض والترويجات", "حركة المحفظة")) Row(verticalAlignment = Alignment.CenterVertically) {
             var on by remember { mutableStateOf(true) }
             T(label, 13f, 400, Deep, Modifier.weight(1f))
-            Box(Modifier.width(40.dp).height(22.dp).clip(RoundedCornerShape(11.dp)).background(if (on) Pink else Color(0xFFD1D5DB)).clickable { on = !on }.padding(2.dp),
-                contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart) { Box(Modifier.size(18.dp).background(Color.White, RoundedCornerShape(9.dp))) }
+            Box(Modifier.width(40.dp).height(22.dp).clip(RoundedCornerShape(11.dp)).background(if (on) Pink else Th.SurfaceLine).clickable { on = !on }.padding(2.dp),
+                contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart) { Box(Modifier.size(18.dp).background(Th.Surface, RoundedCornerShape(9.dp))) }
         }
     }
     Section("smartphone", "الجلسات النشطة") {}
@@ -170,8 +170,8 @@ fun GiftCardsScreen(onNavigate: (String) -> Unit, onBack: () -> Unit) = Tool("ب
     Tabs(listOf("إرسال هدية", "استرداد كود"), tab) { tab = it }
     if (tab == 0) Section("gift", "إنشاء بطاقة هدية") {
         T("المبلغ ($)", 12f, 600, Deep)
-        BasicTextField(amount, { amount = it }, Modifier.fillMaxWidth().border(1.dp, Color(0xFFFBCFE8), RoundedCornerShape(16.dp)).padding(16.dp, 12.dp), singleLine = true,
-            textStyle = tstyle(14f, 400, Color(0xFF1F2937), 1.4f, TextAlign.Start, 0f, false, null, null))
+        BasicTextField(amount, { amount = it }, Modifier.fillMaxWidth().border(1.dp, Th.SurfaceLine, RoundedCornerShape(16.dp)).padding(16.dp, 12.dp), singleLine = true,
+            textStyle = tstyle(14f, 400, Th.OnSurface, 1.4f, TextAlign.Start, 0f, false, null, null))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (a in listOf(5, 10, 25, 50, 100)) Btn("$$a", Modifier.weight(1f)) { amount = a.toString() } }
         T("رسالة (اختياري)", 12f, 600, Deep); Input("هدية حلوة منك")
         Btn("+ إنشاء البطاقة", onClick = login)

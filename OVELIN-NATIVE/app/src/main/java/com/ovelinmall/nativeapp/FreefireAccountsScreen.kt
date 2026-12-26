@@ -34,7 +34,7 @@ fun FreefireAccountsScreen(onNavigate: (String) -> Unit) {
     }
     val uri = LocalUriHandler.current
     var selected by remember { mutableStateOf<FFAccount?>(null) }
-    Box(Modifier.fillMaxSize().background(cssGrad(GDir.B, Color(0xFFFEF7FA), Color.White, Color(0xFFFEF9FB)))) {
+    Box(Modifier.fillMaxSize().background(cssGrad(GDir.B, Th.SurfaceHigh, Th.Surface, Th.SurfaceHigh))) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             item {
                 Box(Modifier.fillMaxWidth().background(cssGrad(GDir.BR, Th.Pink, PINK500, Color(0xFFFB7185)))) {
@@ -62,22 +62,22 @@ fun FreefireAccountsScreen(onNavigate: (String) -> Unit) {
                 }
             }
             val list = accounts
-            if (list == null) items(8) { Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(380.dp).background(Color(0xFFE5E7EB), RoundedCornerShape(32.dp))) }
+            if (list == null) items(8) { Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(380.dp).background(Th.SurfaceLine, RoundedCornerShape(32.dp))) }
             else if (list.isEmpty()) item {
                 Column(Modifier.fillMaxWidth().padding(vertical = 96.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(64.dp).background(Color(0xFFFDF2F8), CircleShape), contentAlignment = Alignment.Center) { Lucide("star", 28.dp, Th.Pink) }
-                    T("لا توجد حسابات متاحة حالياً", 16f, 400, Color(0xFF9CA3AF), Modifier.padding(top = 16.dp))
+                    Box(Modifier.size(64.dp).background(Th.SurfaceHigh, CircleShape), contentAlignment = Alignment.Center) { Lucide("star", 28.dp, Th.Pink) }
+                    T("لا توجد حسابات متاحة حالياً", 16f, 400, Th.OnSurfaceMuted, Modifier.padding(top = 16.dp))
                 }
             }
             else items(list) { AccountCard(it) { selected = it } }
         }
         Row(
             Modifier.align(AbsoluteAlignment.BottomLeft).padding(16.dp).pressable(0.95f) { uri.openUri("https://wa.me/1234567890") }
-                .cssShadow(8f, 24f, -4f, Th.Pink.copy(alpha = 0.1f), 100f).background(Color.White, CircleShape).border(1.dp, Color(0xFFFCE7F3), CircleShape).padding(horizontal = 16.dp, vertical = 12.dp),
+                .cssShadow(8f, 24f, -4f, Th.Pink.copy(alpha = 0.1f), 100f).background(Th.Surface, CircleShape).border(1.dp, Th.SurfaceLine, CircleShape).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Box(Modifier.size(32.dp).background(cssGrad(GDir.BR, Th.Pink, PINK500), CircleShape), contentAlignment = Alignment.Center) { Lucide("headphones", 16.dp, Color.White) }
-            T("الدعم", 14f, 700, Color(0xFF374151))
+            Box(Modifier.size(32.dp).background(cssGrad(GDir.BR, Th.Pink, PINK500), CircleShape), contentAlignment = Alignment.Center) { Lucide("headphones", 16.dp, Th.Surface) }
+            T("الدعم", 14f, 700, Th.OnSurface)
         }
         selected?.let { a -> DetailSheet(a) { selected = null } }
     }
@@ -92,7 +92,7 @@ private fun AccountCard(a: FFAccount, onClick: () -> Unit) {
     Column(
         Modifier.padding(horizontal = 16.dp).fillMaxWidth().alpha(if (sold) 0.5f else 1f)
             .then(if (sold) Modifier else Modifier.pressable(0.98f, onClick))
-            .cssShadow(10f, 15f, -3f, Color(0x1A000000), 32f).background(Color.White, shape).border(1.dp, Color(0x80FCE7F3), shape)
+            .cssShadow(10f, 15f, -3f, Color(0x1A000000), 32f).background(Th.Surface, shape).border(1.dp, Th.SurfaceLine, shape)
     ) {
         Box(Modifier.padding(8.dp).background(cssGrad(GDir.BR, Th.Pink, PINK500, Color(0xFFFB7185)), RoundedCornerShape(24.dp)).padding(2.dp)) {
             Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(RoundedCornerShape(22.dp))) {
@@ -103,20 +103,20 @@ private fun AccountCard(a: FFAccount, onClick: () -> Unit) {
             }
         }
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp)) {
-            T(a.name, 16f, 700, Color(0xFF111827), maxLines = 1)
+            T(a.name, 16f, 700, Th.OnSurface, maxLines = 1)
             Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 T("$" + String.format(java.util.Locale.US, "%.2f", a.price), 24f, 800, Th.Pink)
-                T("USD", 14f, 500, Color(0xFF9CA3AF))
+                T("USD", 14f, 500, Th.OnSurfaceMuted)
             }
             FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                for ((icon, label) in a.tags) Row(Modifier.background(Color(0xFFFDF2F8), CircleShape).border(1.dp, Color(0xFFFCE7F3), CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
+                for ((icon, label) in a.tags) Row(Modifier.background(Th.SurfaceHigh, CircleShape).border(1.dp, Th.SurfaceLine, CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Lucide(icon, 12.dp, Th.Pink); T(label, 11f, 600, Th.Pink)
                 }
             }
-            val bg = when { sold -> Modifier.background(Color(0xFFE5E7EB), CircleShape); reserved -> Modifier.background(Color(0xFFFEF3C7), CircleShape).border(1.dp, Color(0xFFFDE68A), CircleShape); else -> Modifier.background(cssGrad(GDir.R, Th.Pink, PINK500), CircleShape) }
+            val bg = when { sold -> Modifier.background(Th.SurfaceLine, CircleShape); reserved -> Modifier.background(Color(0xFFFEF3C7), CircleShape).border(1.dp, Color(0xFFFDE68A), CircleShape); else -> Modifier.background(cssGrad(GDir.R, Th.Pink, PINK500), CircleShape) }
             Box(Modifier.padding(top = 16.dp).fillMaxWidth().then(bg).padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-                T(if (sold) "غير متاح" else if (reserved) "محجوز" else "شراء الآن", 14f, 700, if (sold) Color(0xFF9CA3AF) else if (reserved) Color(0xFFB45309) else Color.White)
+                T(if (sold) "غير متاح" else if (reserved) "محجوز" else "شراء الآن", 14f, 700, if (sold) Th.OnSurfaceMuted else if (reserved) Color(0xFFB45309) else Color.White)
             }
         }
     }
@@ -130,7 +130,7 @@ private fun DetailSheet(a: FFAccount, onClose: () -> Unit) {
     val round = RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp)
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(onClick = onClose))
-        Box(Modifier.fillMaxWidth().heightIn(max = maxHeight * 0.92f).clip(round).background(cssGrad(GDir.B, Color.White, Color(0xFFFEF9FB))).clickable(remember { MutableInteractionSource() }, null) {}) {
+        Box(Modifier.fillMaxWidth().heightIn(max = maxHeight * 0.92f).clip(round).background(cssGrad(GDir.B, Th.Surface, Th.SurfaceHigh)).clickable(remember { MutableInteractionSource() }, null) {}) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Box(Modifier.padding(12.dp).background(cssGrad(GDir.BR, Th.Pink, Color(0xFFEC4899), Color(0xFFFB7185)), RoundedCornerShape(29.dp)).padding(3.dp)) {
                     Box(Modifier.fillMaxWidth().aspectRatio(16f / 10f).clip(RoundedCornerShape(26.dp))) {
@@ -159,15 +159,15 @@ private fun DetailSheet(a: FFAccount, onClose: () -> Unit) {
                 Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 32.dp)) {
                     Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(Modifier.weight(1f)) {
-                            T(a.name, 24f, 800, Color(0xFF111827), maxLines = 1)
+                            T(a.name, 24f, 800, Th.OnSurface, maxLines = 1)
                             Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Lucide("sparkles", 14.dp, Th.Pink); T("حساب Premium موثّق", 12f, 600, Th.Pink)
                             }
                         }
                         Column(horizontalAlignment = Alignment.End) {
-                            T("السعر", 11f, 500, Color(0xFF9CA3AF))
+                            T("السعر", 11f, 500, Th.OnSurfaceMuted)
                             T(java.text.NumberFormat.getNumberInstance(java.util.Locale.US).format(a.price), 30f, 800, Th.Pink, lh = 1.25f)
-                            T("USD", 12f, 700, Color(0xFF9CA3AF))
+                            T("USD", 12f, 700, Th.OnSurfaceMuted)
                         }
                     }
                     val stats = listOf(
@@ -180,11 +180,11 @@ private fun DetailSheet(a: FFAccount, onClose: () -> Unit) {
                         Title("إحصائيات الحساب")
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             for (row in stats.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                for (s in row) Column(Modifier.weight(1f).cssShadow(4f, 6f, -1f, Color(0x1A000000), 16f).background(Color.White, RoundedCornerShape(16.dp)).border(1.dp, Color(0x99FCE7F3), RoundedCornerShape(16.dp)).padding(12.dp),
+                                for (s in row) Column(Modifier.weight(1f).cssShadow(4f, 6f, -1f, Color(0x1A000000), 16f).background(Th.Surface, RoundedCornerShape(16.dp)).border(1.dp, Th.SurfaceLine, RoundedCornerShape(16.dp)).padding(12.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Box(Modifier.size(44.dp).background(cssGrad(GDir.BR, s.from, s.to), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Lucide(s.icon, 20.dp, Color.White) }
-                                    T(a.stats.getValue(s.key), 24f, 800, Color(0xFF111827), Modifier.padding(top = 8.dp))
-                                    T(s.label, 11f, 600, Color(0xFF9CA3AF))
+                                    Box(Modifier.size(44.dp).background(cssGrad(GDir.BR, s.from, s.to), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Lucide(s.icon, 20.dp, Th.Surface) }
+                                    T(a.stats.getValue(s.key), 24f, 800, Th.OnSurface, Modifier.padding(top = 8.dp))
+                                    T(s.label, 11f, 600, Th.OnSurfaceMuted)
                                 }
                                 if (row.size == 1) Spacer(Modifier.weight(1f))
                             }
@@ -192,10 +192,10 @@ private fun DetailSheet(a: FFAccount, onClose: () -> Unit) {
                     }
                     val meta = listOf(Triple("rank", "medal", "الرتبة"), Triple("server", "globe", "السيرفر")).filter { it.first in a.stats }
                     if (meta.isNotEmpty()) Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        for ((key, icon, label) in meta) Row(Modifier.weight(1f).border(1.dp, Color(0xFFFCE7F3), RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
+                        for ((key, icon, label) in meta) Row(Modifier.weight(1f).border(1.dp, Th.SurfaceLine, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Box(Modifier.size(40.dp).background(Color(0xFFFDF2F8), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Lucide(icon, 20.dp, Th.Pink) }
-                            Column { T(label, 10f, 500, Color(0xFF9CA3AF)); T(a.stats.getValue(key), 14f, 700, Color(0xFF1F2937), maxLines = 1) }
+                            Box(Modifier.size(40.dp).background(Th.SurfaceHigh, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Lucide(icon, 20.dp, Th.Pink) }
+                            Column { T(label, 10f, 500, Th.OnSurfaceMuted); T(a.stats.getValue(key), 14f, 700, Th.OnSurface, maxLines = 1) }
                         }
                         if (meta.size == 1) Spacer(Modifier.weight(1f))
                     }
@@ -206,18 +206,18 @@ private fun DetailSheet(a: FFAccount, onClose: () -> Unit) {
                     if (a.features.isNotEmpty()) {
                         Title("المميزات")
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            for (f in a.features) Row(Modifier.fillMaxWidth().background(cssGrad(GDir.L, Color(0xFFFDF2F8), Color.White), RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 12.dp),
+                            for (f in a.features) Row(Modifier.fillMaxWidth().background(cssGrad(GDir.L, Th.SurfaceHigh, Th.Surface), RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Box(Modifier.size(24.dp).background(cssGrad(GDir.BR, Th.Pink, Color(0xFFEC4899)), CircleShape), contentAlignment = Alignment.Center) { Lucide("check", 14.dp, Color.White) }
-                                T(f, 14f, 500, Color(0xFF374151))
+                                Box(Modifier.size(24.dp).background(cssGrad(GDir.BR, Th.Pink, Color(0xFFEC4899)), CircleShape), contentAlignment = Alignment.Center) { Lucide("check", 14.dp, Th.Surface) }
+                                T(f, 14f, 500, Th.OnSurface)
                             }
                         }
                     }
-                    Row(Modifier.padding(top = 24.dp).fillMaxWidth().background(cssGrad(GDir.R, Color(0xFFFDF2F8), Color.White, Color(0xFFFDF2F8)), RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
+                    Row(Modifier.padding(top = 24.dp).fillMaxWidth().background(cssGrad(GDir.R, Th.SurfaceHigh, Th.Surface, Th.SurfaceHigh), RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)) {
                         listOf("shield" to "تسليم آمن", "crown" to "ضمان الجودة", "sparkles" to "موثّق").forEachIndexed { i, (icon, label) ->
-                            if (i > 0) Box(Modifier.size(1.dp, 16.dp).background(Color(0xFFE5E7EB)))
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { Lucide(icon, 16.dp, Th.Pink); T(label, 12f, 600, Color(0xFF6B7280)) }
+                            if (i > 0) Box(Modifier.size(1.dp, 16.dp).background(Th.SurfaceLine))
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { Lucide(icon, 16.dp, Th.Pink); T(label, 12f, 600, Th.OnSurfaceMuted) }
                         }
                     }
                     Row(Modifier.padding(top = 24.dp).fillMaxWidth().pressable(0.95f) {
@@ -229,7 +229,7 @@ private fun DetailSheet(a: FFAccount, onClose: () -> Unit) {
                     }
                 }
             }
-            Box(Modifier.align(AbsoluteAlignment.TopLeft).padding(16.dp).pressable(0.9f, onClose).background(Color(0xE6FFFFFF), CircleShape).padding(10.dp)) { Lucide("x", 20.dp, Color(0xFF374151)) }
+            Box(Modifier.align(AbsoluteAlignment.TopLeft).padding(16.dp).pressable(0.9f, onClose).background(Color(0xE6FFFFFF), CircleShape).padding(10.dp)) { Lucide("x", 20.dp, Th.OnSurface) }
         }
     }
 }
@@ -240,11 +240,11 @@ private class StatDef(val key: String, val icon: String, val label: String, val 
 private fun Title(text: String) {
     Row(Modifier.padding(top = 24.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.size(4.dp, 20.dp).background(cssGrad(GDir.B, Th.Pink, Color(0xFFF472B6)), CircleShape))
-        T(text, 14f, 700, Color(0xFF1F2937))
+        T(text, 14f, 700, Th.OnSurface)
     }
 }
 
 @Composable
 private fun Arrow(icon: String, modifier: Modifier, onClick: () -> Unit) {
-    Box(modifier.padding(horizontal = 12.dp).pressable(0.9f, onClick).background(Color(0xE6FFFFFF), CircleShape).padding(10.dp)) { Lucide(icon, 20.dp, Color(0xFF374151)) }
+    Box(modifier.padding(horizontal = 12.dp).pressable(0.9f, onClick).background(Color(0xE6FFFFFF), CircleShape).padding(10.dp)) { Lucide(icon, 20.dp, Th.OnSurface) }
 }

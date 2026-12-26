@@ -34,13 +34,13 @@ fun DepositStepOne() {
     var amount by rememberSaveable { mutableStateOf("") }
     fun pick(icon: String) { if (icon != picked) amount = ""; picked = icon; step = 2 }
     val shape = RoundedCornerShape(24.dp)
-    Column(Modifier.fillMaxWidth().clip(shape).background(Color.White).border(1.dp, Red200, shape)) {
+    Column(Modifier.fillMaxWidth().clip(shape).background(Th.Surface).border(1.dp, Red200, shape)) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Lucide("arrow-down-circle", 20.dp, Color(0xFFDB2777))
-                        T("شحن المحفظة", 16f, 900, Color(0xFFBE185D))
+                        T("شحن المحفظة", 16f, 900, Th.OnSurfaceSoft)
                     }
                     T(listOf("اختر طريقة الدفع المناسبة", "أدخل المبلغ المُحوَّل", "أرسل صورة الإيصال")[step - 1], 11f, 400, Color(0xFFF87171))
                 }
@@ -57,7 +57,7 @@ fun DepositStepOne() {
                             Modifier.cssShadow(0f, 18f, 4f, Color(0x40B4232E), 100f)
                                 .background(cssGrad(GDir.BR, Color(0xFFEF4444), Color(0xFFDC2626), Color(0xFF991B1B)), CircleShape)
                                 .border(1.dp, Color(0xFFF87171), CircleShape)
-                        else Modifier.background(Color.White, CircleShape).border(1.dp, Color(0xFFE2E8F0), CircleShape)
+                        else Modifier.background(Th.Surface, CircleShape).border(1.dp, Th.SurfaceLine, CircleShape)
                         Box(Modifier.size(36.dp).then(circle), contentAlignment = Alignment.Center) {
                             T(if (done) "✓" else "${i + 1}", 12f, 900, if (active || done) Color.White else Color(0xFF94A3B8))
                         }
@@ -102,7 +102,7 @@ private fun Logo(name: String) {
 @Composable
 private fun MethodCard(m: Method, onClick: () -> Unit) {
     val s = RoundedCornerShape(16.dp)
-    Box(Modifier.fillMaxWidth().pressable(0.97f, onClick).cssShadow(4f, 16f, 0f, m.shadow, 16f).clip(s).background(Color.White)
+    Box(Modifier.fillMaxWidth().pressable(0.97f, onClick).cssShadow(4f, 16f, 0f, m.shadow, 16f).clip(s).background(Th.Surface)
         // border-left: 4px (physical left)
         .drawBehind { drawRect(m.accent, size = Size(4.dp.toPx(), size.height)) }) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -113,7 +113,7 @@ private fun MethodCard(m: Method, onClick: () -> Unit) {
             }
             Box(Modifier.background(m.tag, CircleShape).padding(horizontal = 10.dp, vertical = 2.dp)) { T(m.badge, 10f, 700, m.accent) }
             // ChevronLeft rotated 180deg
-            Lucide("chevron-down", 16.dp, Color(0xFFD1D5DB), Modifier.rotate(-90f))
+            Lucide("chevron-down", 16.dp, Th.SurfaceLine, Modifier.rotate(-90f))
         }
     }
 }
@@ -121,9 +121,9 @@ private fun MethodCard(m: Method, onClick: () -> Unit) {
 @Composable
 private fun Crypto(onBinance: () -> Unit) {
     val s = RoundedCornerShape(24.dp)
-    Column(Modifier.fillMaxWidth().clip(s).background(Color.White).border(1.dp, Red100, s)) {
+    Column(Modifier.fillMaxWidth().clip(s).background(Th.Surface).border(1.dp, Red100, s)) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(44.dp).background(Color(0xFFFEF2F2), RoundedCornerShape(12.dp)).border(1.dp, Red100, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(44.dp).background(Th.SurfaceHigh, RoundedCornerShape(12.dp)).border(1.dp, Red100, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
                 Lucide("bitcoin", 24.dp, Red700)
             }
             Column {
@@ -133,7 +133,7 @@ private fun Crypto(onBinance: () -> Unit) {
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Red100))
         val b = RoundedCornerShape(16.dp)
-        Row(Modifier.padding(12.dp).fillMaxWidth().pressable(0.97f, onBinance).background(Color.White, b).border(1.dp, Red100, b).padding(16.dp),
+        Row(Modifier.padding(12.dp).fillMaxWidth().pressable(0.97f, onBinance).background(Th.Surface, b).border(1.dp, Red100, b).padding(16.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Logo("binance")
             Column(Modifier.weight(1f)) {

@@ -66,7 +66,7 @@ internal fun Modifier.supportCard(): Modifier {
     return this
         .cssShadow(20f, 40f, -8f, Color.Black.copy(alpha = 0.06f), 24f)
         .cssShadow(4f, 12f, -4f, Color.Black.copy(alpha = 0.04f), 24f)
-        .background(Color.White, shape)
+        .background(Th.Surface, shape)
         .clip(shape)
         .border(2.dp, Color(0x8CC8C8C8), shape)
 }
@@ -128,11 +128,11 @@ internal fun SupportField(
         maxLines = if (minLines == 1) 1 else minLines, cursorBrush = SolidColor(Tw.pink600),
         decorationBox = { field ->
             Box(
-                Modifier.background(Color.White, shape)
+                Modifier.background(Th.Surface, shape)
                     .border(if (focused) 2.dp else 1.dp, if (focused) Tw.pink400 else border, shape)
                     .padding(start = (padStart + 1).dp, end = (padEnd + 1).dp, top = 11.dp, bottom = 11.dp)
             ) {
-                if (value.isEmpty()) T(placeholder, 14f, 400, Color(0xFF9CA3AF), lh = 1.4286f)
+                if (value.isEmpty()) T(placeholder, 14f, 400, Th.OnSurfaceMuted, lh = 1.4286f)
                 field()
             }
         }

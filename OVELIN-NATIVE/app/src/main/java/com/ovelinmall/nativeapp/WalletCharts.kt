@@ -50,7 +50,7 @@ fun CurrencyTicker(t: Ticker?) {
         listOf("ETH/USD", "$" + String.format(Locale.US, "%,d", t.ethUsd.roundToLong()), "bitcoin") to c(0x4F46E5)
     )
     val s = RoundedCornerShape(24.dp)
-    Column(Modifier.fillMaxWidth().cssShadow(20f, 40f, -8f, Color(0x0F000000), 24f).background(Color.White, s).border(2.dp, Color(0x8CC8C8C8), s)) {
+    Column(Modifier.fillMaxWidth().cssShadow(20f, 40f, -8f, Color(0x0F000000), 24f).background(Th.Surface, s).border(2.dp, Color(0x8CC8C8C8), s)) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Lucide("refresh-ccw", 14.dp, P500)
             T("أسعار العملات لحظياً", 12f, 800, P900, Modifier.weight(1f))
@@ -74,7 +74,7 @@ fun CurrencyTicker(t: Ticker?) {
 @Composable
 private fun ChartBox(title: String, content: @Composable ColumnScope.() -> Unit) {
     val s = RoundedCornerShape(16.dp)
-    Column(Modifier.fillMaxWidth().background(Color.White, s).border(2.dp, Color(0x8CC8C8C8), s).padding(8.dp)) {
+    Column(Modifier.fillMaxWidth().background(Th.Surface, s).border(2.dp, Color(0x8CC8C8C8), s).padding(8.dp)) {
         T(title, 10f, 700, P700, Modifier.padding(start = 4.dp, end = 4.dp, bottom = 4.dp))
         content()
     }
@@ -152,7 +152,7 @@ fun StatementResult(d: StatementData, from: String, to: String) {
     val context = LocalContext.current
     var web by remember { mutableStateOf<WebView?>(null) }
     val s = RoundedCornerShape(16.dp)
-    Column(Modifier.fillMaxWidth().background(Color.White, s).border(1.dp, P200, s).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().background(Th.Surface, s).border(1.dp, P200, s).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row {
             listOf("داخل" to d.inflow, "خارج" to d.outflow, "الصافي" to d.net).forEachIndexed { i, (label, v) ->
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {

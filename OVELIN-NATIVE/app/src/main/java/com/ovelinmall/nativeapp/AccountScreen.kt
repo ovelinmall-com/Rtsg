@@ -48,14 +48,14 @@ private val CHIPS = listOf(
     Chip("/status", "activity", "حالة النظام", "الخوادم", c(0x10B981), c(0x14B8A6), true)
 )
 
-private fun Modifier.fancy(shape: RoundedCornerShape = r24) = background(Color.White, shape).border(2.dp, Color(0x8CC8C8C8), shape)
+private fun Modifier.fancy(shape: RoundedCornerShape = r24) = background(Th.Surface, shape).border(2.dp, Color(0x8CC8C8C8), shape)
 
 /** pages/account.tsx */
 @Composable
 fun AccountScreen(onNavigate: (String) -> Unit, username: String = "—", referralCode: String = "—", d: AccountData = AccountData()) {
     var password by remember { mutableStateOf(false) }
     var logout by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxSize().background(Color.White)) {
+    Box(Modifier.fillMaxSize().background(Th.Page)) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Hero(username, d, onNavigate) { logout = true }
             Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -155,7 +155,7 @@ private fun Modifier.overlapTop(dp: Int) = layout { measurable, constraints ->
 
 @Composable
 private fun HeadButton(icon: String, onClick: () -> Unit) {
-    Box(Modifier.pressable(0.95f, onClick).background(w(0.25f), r16).padding(10.dp)) { Lucide(icon, 16.dp, Color.White) }
+    Box(Modifier.pressable(0.95f, onClick).background(w(0.25f), r16).padding(10.dp)) { Lucide(icon, 16.dp, Th.Surface) }
 }
 
 @Composable
@@ -170,7 +170,7 @@ private fun Avatar(letter: String, progress: Int, tier: Tier, vip: Boolean) {
             T(letter, 30f, 900, Color.White)
         }
         if (vip) T("👑", 24f, modifier = Modifier.align(Alignment.TopCenter).offset(y = (-20).dp))
-        Box(Modifier.align(Alignment.BottomEnd).size(16.dp).background(c(0x34D399), CircleShape).border(2.dp, Color.White, CircleShape))
+        Box(Modifier.align(Alignment.BottomEnd).size(16.dp).background(c(0x34D399), CircleShape).border(2.dp, Th.Surface, CircleShape))
         Canvas(Modifier.requiredSize(112.dp)) {
             val r = size.width * 0.46f
             val s = Stroke(size.width * 0.03f)
@@ -186,7 +186,7 @@ private fun ActionChip(chip: Chip, sub: String, modifier: Modifier, onClick: () 
     fun tone(x: Color): Color { if (!chip.off) return x; val g = 0.2126f * x.red + 0.7152f * x.green + 0.0722f * x.blue; return Color(g, g, g) }
     val base = if (chip.off) modifier.alpha(0.45f) else modifier.pressable(onClick = onClick)
     Column(base.fancy(r16).padding(vertical = 10.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.background(cssGrad(GDir.BR, tone(chip.from), tone(chip.to)), r12).padding(8.dp)) { Lucide(chip.icon, 16.dp, Color.White) }
+        Box(Modifier.background(cssGrad(GDir.BR, tone(chip.from), tone(chip.to)), r12).padding(8.dp)) { Lucide(chip.icon, 16.dp, Th.Surface) }
         T(chip.label, 11f, 800, tone(P900), Modifier.padding(top = 6.dp), align = TextAlign.Center)
         T(sub, 9.5f, 400, Muted, maxLines = 1)
     }
@@ -211,14 +211,14 @@ private fun Referral(code: String, bonus: Double, enabled: Boolean) {
         T("كود الإحالة الخاص بك", 24f, 900, Color.White)
         Row(Modifier.padding(top = 16.dp).fillMaxWidth().background(w(0.3f), r16).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             T(code, 20f, 800, Color.White, Modifier.weight(1f), spacing = 0.1f)
-            Row(Modifier.pressable(0.95f) { copy() }.background(Color.White, r12).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.pressable(0.95f) { copy() }.background(Th.Surface, r12).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Lucide("copy", 14.dp, P600); T(if (copied) "تم" else "نسخ", 12f, 700, P600)
             }
         }
         Column(Modifier.padding(top = 12.dp).fillMaxWidth().background(w(0.25f), r16).padding(horizontal = 12.dp, vertical = 10.dp)) {
             T("رابط الدعوة", 10f, 400, w(0.8f)); T("\u200E$link", 12f, 700, Color.White, maxLines = 1)
         }
-        Box(Modifier.padding(top = 16.dp).fillMaxWidth().pressable(0.95f) { copy() }.background(Color.White, r16).padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.padding(top = 16.dp).fillMaxWidth().pressable(0.95f) { copy() }.background(Th.Surface, r16).padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
             T(if (copied) "✓ تم نسخ رابط الدعوة!" else "نسخ رابط الدعوة", 16f, 700, P600)
         }
         Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -256,7 +256,7 @@ private fun Empty(text: String) = T(text, 12f, 400, Muted, Modifier.fillMaxWidth
 private fun Earnings(d: AccountData) = Section("bar-chart-3", "أرباحي") {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for ((i, k) in listOf("هذا الشهر", "الشهر الماضي", "إجمالي").withIndex()) Column(
-            Modifier.weight(1f).background(cssGrad(GDir.BR, Color.White, if (i == 1) c(0xFFE4E6) else P100), r16).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Modifier.weight(1f).background(cssGrad(GDir.BR, Th.Surface, if (i == 1) c(0xFFE4E6) else P100), r16).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             T(k, 10f, 400, P700); T(money(listOf(d.thisMonth, d.lastMonth, d.allTime)[i]), 16f, 900, P900); T("USD", 10f, 900, P900)
         }
     }
@@ -280,7 +280,7 @@ private fun Leaderboard(list: List<Leader>) {
             Column(Modifier.weight(1f)) { T("أفضل المُحيلين", 15f, 900, Color.White); T("قائمة الشرف الحية", 10f, 400, w(0.7f)) }
             LivePill()
         }
-        if (list.isNotEmpty()) LeaderRows(list) else Column(Modifier.fillMaxWidth().background(Color.White).padding(vertical = 44.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (list.isNotEmpty()) LeaderRows(list) else Column(Modifier.fillMaxWidth().background(Th.Surface).padding(vertical = 44.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             T("🏆", 30f); T("كن أول من يدخل قائمة الشرف!", 12f, 700, P700, Modifier.padding(top = 8.dp))
         }
     }
@@ -290,8 +290,8 @@ private fun Leaderboard(list: List<Leader>) {
 private fun LogoutDialog(onClose: () -> Unit) {
     Dialog(onDismissRequest = onClose) {
         CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
-        Column(Modifier.fillMaxWidth().background(Color.White, r24).border(1.dp, P200, r24).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.background(cssGrad(GDir.BR, P500, R600), r16).padding(12.dp)) { Lucide("log-out", 24.dp, Color.White) }
+        Column(Modifier.fillMaxWidth().background(Th.Surface, r24).border(1.dp, P200, r24).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.background(cssGrad(GDir.BR, P500, R600), r16).padding(12.dp)) { Lucide("log-out", 24.dp, Th.Surface) }
             T("تسجيل الخروج", 20f, 800, P900, Modifier.padding(top = 8.dp))
             T("هل أنت متأكد من رغبتك في تسجيل الخروج من حسابك؟\nستحتاج إلى إعادة تسجيل الدخول للوصول إلى حسابك مرة أخرى.", 14f, 400, P700.copy(alpha = 0.8f), Modifier.padding(vertical = 8.dp), align = TextAlign.Center)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -51,8 +51,8 @@ fun SupportDetailScreen(
     onCsat: (score: Int, comment: String, sent: () -> Unit) -> Unit = { _, _, _ -> }
 ) {
     if (notFound) {
-        Box(Modifier.fillMaxSize().background(Color.White)) {
-            T("التذكرة غير موجودة", 16f, 400, Tw.pink700, Modifier.fillMaxWidth().padding(24.dp), align = TextAlign.Center)
+        Box(Modifier.fillMaxSize().background(Th.Page)) {
+            T("التذكرة غير موجودة", 16f, 400, Th.OnSurfaceSoft, Modifier.fillMaxWidth().padding(24.dp), align = TextAlign.Center)
             BottomNav("/support", onNavigate, Modifier.align(Alignment.BottomCenter))
             Chatbot(Modifier.align(Alignment.BottomEnd))
         }
@@ -81,7 +81,7 @@ fun SupportDetailScreen(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Color.White)) {
+    Box(Modifier.fillMaxSize().background(Th.Page)) {
         Column(Modifier.fillMaxSize().imePadding()) {
             SupportHero {
                 Row(
@@ -144,15 +144,15 @@ fun SupportDetailScreen(
                     val r16 = RoundedCornerShape(16.dp)
                     val canAttach = !closed && !uploading
                     Box(
-                        Modifier.alpha(if (canAttach) 1f else 0.5f).clip(r16).background(Color.White)
+                        Modifier.alpha(if (canAttach) 1f else 0.5f).clip(r16).background(Th.Surface)
                             .clickable(enabled = canAttach) { picker.launch(arrayOf("image/*", "application/pdf")) }
                             .padding(12.dp)
                     ) {
                         if (uploading) {
                             val inf = rememberInfiniteTransition(label = "up")
                             val a by inf.animateFloat(0f, 360f, infiniteRepeatable(tween(1000, easing = LinearEasing)), label = "a")
-                            Lucide("loader-circle", 16.dp, Tw.pink600, Modifier.rotate(a))
-                        } else Lucide("paperclip", 16.dp, Tw.pink600)
+                            Lucide("loader-circle", 16.dp, Th.OnSurfaceSoft, Modifier.rotate(a))
+                        } else Lucide("paperclip", 16.dp, Th.OnSurfaceSoft)
                     }
                     val enabled = !closed && !sending
                     BasicTextField(
@@ -166,8 +166,8 @@ fun SupportDetailScreen(
                         enabled = enabled, maxLines = 5, cursorBrush = SolidColor(Tw.pink600),
                         textStyle = TextStyle(color = Color(0xFF361726), fontSize = 14.sp, lineHeight = 20.sp, textDirection = TextDirection.Content),
                         decorationBox = { field ->
-                            Box(Modifier.background(Color.White, r16).padding(horizontal = 12.dp, vertical = 10.dp)) {
-                                if (body.isEmpty()) T(if (closed) "التذكرة مغلقة" else "اكتب ردك...", 14f, 400, Color(0xFF9CA3AF), lh = 1.4286f)
+                            Box(Modifier.background(Th.Surface, r16).padding(horizontal = 12.dp, vertical = 10.dp)) {
+                                if (body.isEmpty()) T(if (closed) "التذكرة مغلقة" else "اكتب ردك...", 14f, 400, Th.OnSurfaceMuted, lh = 1.4286f)
                                 field()
                             }
                         }
@@ -209,8 +209,8 @@ private fun Bubble(m: TicketMessage) {
             var box = Modifier.shadowSm().clip(shape)
             box = when {
                 mine -> box.background(cssGrad(GDir.BR, Tw.pink500, Tw.rose600))
-                ai -> box.background(Color.White).border(1.dp, Tw.rose200, shape)
-                else -> box.background(Color.White).border(1.dp, Tw.pink100, shape)
+                ai -> box.background(Th.Surface).border(1.dp, Th.SurfaceLine, shape)
+                else -> box.background(Th.Surface).border(1.dp, Th.PinkTint, shape)
             }
             Column(box.padding(horizontal = 16.dp, vertical = 10.dp)) {
                 val head = when { mine -> Tw.pink100; ai -> Tw.rose600; else -> Tw.pink500 }
@@ -222,9 +222,9 @@ private fun Bubble(m: TicketMessage) {
                     T(m.authorName, 10f, 800, head)
                     if (ai) {
                         Box(
-                            Modifier.padding(start = 4.dp).background(Tw.rose200, RoundedCornerShape(4.dp))
+                            Modifier.padding(start = 4.dp).background(Th.SurfaceLine, RoundedCornerShape(4.dp))
                                 .padding(horizontal = 4.dp, vertical = 2.dp)
-                        ) { T("AI", 8f, 800, Tw.rose800) }
+                        ) { T("AI", 8f, 800, Th.OnSurface) }
                     }
                 }
                 m.attachmentUrl?.let { att ->
@@ -284,11 +284,11 @@ private fun RateLink(color: Color, onClick: () -> Unit) {
 @Composable
 private fun ConfirmDialog(text: String, onCancel: () -> Unit, onOk: () -> Unit) {
     Dialog(onDismissRequest = onCancel) {
-        Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(16.dp)).padding(20.dp)) {
-            T(text, 15f, 400, Color(0xFF111827))
+        Column(Modifier.fillMaxWidth().background(Th.Surface, RoundedCornerShape(16.dp)).padding(20.dp)) {
+            T(text, 15f, 400, Th.OnSurface)
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.End)) {
-                T("إلغاء", 14f, 700, Tw.pink600, Modifier.clickable(onClick = onCancel).padding(6.dp))
-                T("موافق", 14f, 700, Tw.pink600, Modifier.clickable(onClick = onOk).padding(6.dp))
+                T("إلغاء", 14f, 700, Th.OnSurfaceSoft, Modifier.clickable(onClick = onCancel).padding(6.dp))
+                T("موافق", 14f, 700, Th.OnSurfaceSoft, Modifier.clickable(onClick = onOk).padding(6.dp))
             }
         }
     }
@@ -303,12 +303,12 @@ private fun CsatDialog(onCsat: (Int, String, () -> Unit) -> Unit, onDismiss: () 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null, onClick = onDismiss).padding(16.dp), contentAlignment = Alignment.Center) {
             Column(
-                Modifier.widthIn(max = 448.dp).fillMaxWidth().background(Color.White, RoundedCornerShape(24.dp))
+                Modifier.widthIn(max = 448.dp).fillMaxWidth().background(Th.Surface, RoundedCornerShape(24.dp))
                     .clickable(interactionSource = null, indication = null) {}.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    T("قيّم تجربتك مع الدعم", 16f, 800, Tw.pink900, Modifier.weight(1f))
+                    T("قيّم تجربتك مع الدعم", 16f, 800, Th.OnSurface, Modifier.weight(1f))
                     Box(Modifier.clickable(onClick = onDismiss)) { Lucide("x", 20.dp, Tw.pink400) }
                 }
                 if (sent) {
@@ -330,8 +330,8 @@ private fun CsatDialog(onCsat: (Int, String, () -> Unit) -> Unit, onDismiss: () 
                         textStyle = TextStyle(color = Color(0xFF361726), fontSize = 13.sp, textDirection = TextDirection.Content),
                         cursorBrush = SolidColor(Tw.pink600),
                         decorationBox = { field ->
-                            Box(Modifier.background(Color.White, RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 8.dp)) {
-                                if (comment.isEmpty()) T("ملاحظتك (اختياري)", 13f, 400, Color(0xFF9CA3AF))
+                            Box(Modifier.background(Th.Surface, RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                if (comment.isEmpty()) T("ملاحظتك (اختياري)", 13f, 400, Th.OnSurfaceMuted)
                                 field()
                             }
                         }

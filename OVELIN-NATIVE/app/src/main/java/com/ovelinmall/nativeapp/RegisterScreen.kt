@@ -89,7 +89,7 @@ fun RegisterScreen(
     val enter = remember { Animatable(0f) }
     LaunchedEffect(Unit) { enter.animateTo(1f, tween(300)) }
 
-    Box(Modifier.fillMaxSize().background(Color.White)) {
+    Box(Modifier.fillMaxSize().background(Th.Page)) {
         BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
             Column(
                 Modifier.verticalScroll(rememberScrollState()).fillMaxWidth().heightIn(min = maxHeight)
@@ -109,8 +109,8 @@ fun RegisterScreen(
                             Modifier.size(80.dp).clip(RoundedCornerShape(24.dp)), contentScale = ContentScale.Crop
                         )
                     }
-                    T("أنشئ حسابك", 30f, 900, Tw.pink900, Modifier.padding(top = 16.dp), lh = 1.2f, align = TextAlign.Center)
-                    T("أدخل بياناتك لإنشاء حساب جديد", 14f, 400, Tw.pink700.copy(alpha = 0.8f), Modifier.padding(top = 4.dp), lh = 1.4286f, align = TextAlign.Center)
+                    T("أنشئ حسابك", 30f, 900, Th.OnSurface, Modifier.padding(top = 16.dp), lh = 1.2f, align = TextAlign.Center)
+                    T("أدخل بياناتك لإنشاء حساب جديد", 14f, 400, Th.OnSurfaceSoft.copy(alpha = 0.8f), Modifier.padding(top = 4.dp), lh = 1.4286f, align = TextAlign.Center)
                 }
 
                 Column(
@@ -144,7 +144,7 @@ fun RegisterScreen(
                         if (email.isNotEmpty()) {
                             val s = RoundedCornerShape(20.dp)
                             Row(
-                                Modifier.padding(top = 8.dp).fillMaxWidth().background(Tw.pink50, s).border(1.dp, Tw.pink200, s)
+                                Modifier.padding(top = 8.dp).fillMaxWidth().background(Th.SurfaceHigh, s).border(1.dp, Th.SurfaceLine, s)
                                     .padding(horizontal = 13.dp, vertical = 9.dp),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
@@ -168,7 +168,7 @@ fun RegisterScreen(
 
                     (formError ?: serverError)?.let {
                         Row(
-                            Modifier.fillMaxWidth().background(Tw.red50, RoundedCornerShape(20.dp)).padding(12.dp),
+                            Modifier.fillMaxWidth().background(Th.SurfaceHigh, RoundedCornerShape(20.dp)).padding(12.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Lucide("alert-circle", 16.dp, Tw.red600, Modifier.padding(top = 2.dp))
@@ -196,7 +196,7 @@ fun RegisterScreen(
 
                     Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.Center) {
                         T("لديك حساب بالفعل؟ ", 12f, 400, Color(0xFF8A5C73), lh = 1.3333f)
-                        T("تسجيل الدخول", 12f, 700, Tw.pink600, Modifier.clickable { onNavigate("/login") }, lh = 1.3333f)
+                        T("تسجيل الدخول", 12f, 700, Th.OnSurfaceSoft, Modifier.clickable { onNavigate("/login") }, lh = 1.3333f)
                     }
                     T(
                         "العودة للرئيسية", 11f, 400, Tw.pink700.copy(alpha = 0.8f),
@@ -212,8 +212,8 @@ fun RegisterScreen(
 @Composable
 private fun RegLabel(icon: String, text: String) {
     Row(Modifier.padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Lucide(icon, 14.dp, Tw.pink800)
-        T(text, 12f, 600, Tw.pink800, lh = 1.3333f)
+        Lucide(icon, 14.dp, Th.OnSurface)
+        T(text, 12f, 600, Th.OnSurface, lh = 1.3333f)
         T("*", 12f, 700, Tw.red500, lh = 1.3333f)
     }
 }
@@ -241,7 +241,7 @@ private fun RegInput(
                     .background(bg, shape).border(1.dp, border, shape)
                     .padding(start = (padStart + 1).dp, end = 17.dp, top = 13.dp, bottom = 13.dp)
             ) {
-                if (value.isEmpty()) T(placeholder, 14f, 400, Color(0xFF9CA3AF), Modifier.fillMaxWidth(), lh = 1.4286f, align = align)
+                if (value.isEmpty()) T(placeholder, 14f, 400, Th.OnSurfaceMuted, Modifier.fillMaxWidth(), lh = 1.4286f, align = align)
                 field()
             }
         }

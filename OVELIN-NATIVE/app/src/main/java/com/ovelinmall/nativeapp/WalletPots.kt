@@ -48,7 +48,7 @@ private val POT_EMOJIS = listOf("🐷", "✈️", "🎁", "📱", "👜", "🚗"
 
 @Composable
 private fun Input(value: String, hint: String, onChange: (String) -> Unit, modifier: Modifier = Modifier.fillMaxWidth(), number: Boolean = false) {
-    BasicTextField(value, onChange, modifier.background(Color.White, r16).padding(horizontal = 12.dp, vertical = 10.dp), singleLine = true,
+    BasicTextField(value, onChange, modifier.background(Th.Surface, r16).padding(horizontal = 12.dp, vertical = 10.dp), singleLine = true,
         textStyle = TextStyle(fontSize = 13.sp, fontWeight = if (number) FontWeight.ExtraBold else FontWeight.Normal),
         keyboardOptions = KeyboardOptions(keyboardType = if (number) KeyboardType.Decimal else KeyboardType.Text),
         decorationBox = { field -> Box { if (value.isEmpty()) T(hint, 13f, 400, c(0x9CA3AF)); field() } })
@@ -62,10 +62,10 @@ private fun Action(label: String, enabled: Boolean, from: Color, to: Color, onCl
 
 @Composable
 private fun Segments(items: List<Pair<String, String>>, selected: Int, onSelect: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth().background(Color.White, r12).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(Modifier.fillMaxWidth().background(Th.Surface, r12).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         items.forEachIndexed { i, (icon, label) ->
             val on = i == selected
-            Row(Modifier.weight(1f).then(if (on) Modifier.cssShadow(1f, 3f, 0f, Color(0x1A000000), 8f) else Modifier).background(Color.White, r8)
+            Row(Modifier.weight(1f).then(if (on) Modifier.cssShadow(1f, 3f, 0f, Color(0x1A000000), 8f) else Modifier).background(Th.Surface, r8)
                 .clickable { onSelect(i) }.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
                 Lucide(icon, 14.dp, if (on) P700 else P500); T(label, 12f, 700, if (on) P700 else P500)
             }
@@ -79,7 +79,7 @@ private fun Sheet(onClose: () -> Unit, content: @Composable ColumnScope.() -> Un
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             Box(Modifier.fillMaxSize().clickable(onClick = onClose).padding(12.dp), contentAlignment = Alignment.BottomCenter) {
-                Column(Modifier.fillMaxWidth().background(Color.White, r24).clickable {}.verticalScroll(rememberScrollState()).padding(16.dp),
+                Column(Modifier.fillMaxWidth().background(Th.Surface, r24).clickable {}.verticalScroll(rememberScrollState()).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
             }
         }
@@ -106,7 +106,7 @@ fun PotCard(p: Pot, onClick: () -> Unit) {
             }
         }
         if (p.target > 0) Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.3f))) {
-            Box(Modifier.fillMaxWidth(pct / 100f).fillMaxHeight().background(Color.White))
+            Box(Modifier.fillMaxWidth(pct / 100f).fillMaxHeight().background(Th.Surface))
         }
     }
 }
@@ -127,7 +127,7 @@ fun CreatePotModal(onClose: () -> Unit, onSubmit: (String, String, String, Doubl
         Column {
             T("الإيموجي", 10f, 700, P700, Modifier.padding(bottom = 4.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                for (e in POT_EMOJIS) Box(Modifier.size(36.dp).background(if (emoji == e) P600 else Color.White, r12)
+                for (e in POT_EMOJIS) Box(Modifier.size(36.dp).background(if (emoji == e) P600 else Th.Surface, r12)
                     .then(if (emoji == e) Modifier.border(2.dp, P300, r12) else Modifier).clickable { emoji = e }, contentAlignment = Alignment.Center) { T(e, 18f) }
             }
         }

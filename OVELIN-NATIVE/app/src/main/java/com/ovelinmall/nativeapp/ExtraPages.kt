@@ -43,7 +43,7 @@ fun MyCodesScreen(onNavigate: (String) -> Unit, codes: List<MyCode> = emptyList(
                 }
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.background(Color.White.copy(alpha = 0.15f), r(16)).padding(12.dp)) { Lucide("key-round", 24.dp, Color.White) }
+                    Box(Modifier.background(Color.White.copy(alpha = 0.15f), r(16)).padding(12.dp)) { Lucide("key-round", 24.dp, Th.Surface) }
                     Column {
                         T("OVELIN MALL", 10f, 700, Color.White.copy(alpha = 0.8f), spacing = 0.2f)
                         T("أكوادي", 24f, 900, Color.White, lh = 1.3333f)
@@ -55,24 +55,24 @@ fun MyCodesScreen(onNavigate: (String) -> Unit, codes: List<MyCode> = emptyList(
                 BasicTextField(search, { search = it }, Modifier.fillMaxWidth().padding(bottom = 4.dp), singleLine = true,
                     textStyle = tstyle(14f, 400, Color(0xFF361726), 1.43f, TextAlign.Start, 0f, false, null, null),
                     decorationBox = { field ->
-                        Row(Modifier.background(Color.White, r(16)).border(1.dp, Tw.pink200, r(16)).padding(horizontal = 12.dp, vertical = 12.dp),
+                        Row(Modifier.background(Th.Surface, r(16)).border(1.dp, Th.SurfaceLine, r(16)).padding(horizontal = 12.dp, vertical = 12.dp),
                             Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                             Lucide("search", 16.dp, Tw.pink400)
                             Box(Modifier.weight(1f)) {
-                                if (search.isEmpty()) T("بحث في الأكواد أو المنتجات...", 14f, 400, Color(0xFF9CA3AF))
+                                if (search.isEmpty()) T("بحث في الأكواد أو المنتجات...", 14f, 400, Th.OnSurfaceMuted)
                                 field()
                             }
                         }
                     })
-                if (loading) repeat(3) { Box(Modifier.fillMaxWidth().height(112.dp).background(Tw.pink100.copy(alpha = 0.5f), r(16))) }
+                if (loading) repeat(3) { Box(Modifier.fillMaxWidth().height(112.dp).background(Th.PinkTint.copy(alpha = 0.5f), r(16))) }
                 else if (list.isEmpty()) Column(Modifier.fillMaxWidth().padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     T("🔐", 48f, lh = 1f)
-                    T("لا توجد أكواد بعد", 16f, 700, Tw.pink900, Modifier.padding(top = 12.dp))
-                    T("اشترِ أول باقة من المتجر وستظهر أكوادك هنا", 12f, 400, Tw.pink600.copy(alpha = 0.8f), Modifier.padding(top = 4.dp, bottom = 16.dp))
+                    T("لا توجد أكواد بعد", 16f, 700, Th.OnSurface, Modifier.padding(top = 12.dp))
+                    T("اشترِ أول باقة من المتجر وستظهر أكوادك هنا", 12f, 400, Th.OnSurfaceSoft.copy(alpha = 0.8f), Modifier.padding(top = 4.dp, bottom = 16.dp))
                     T("تصفح المتجر", 14f, 700, Color.White, Modifier.pressable(0.95f) { onNavigate("/") }
                         .background(cssGrad(GDir.L, Tw.pink600, Tw.rose600), r(16)).padding(horizontal = 20.dp, vertical = 10.dp))
                 }
-                for (c in list) Column(Modifier.fillMaxWidth().clip(r(16)).background(Color.White).border(2.dp, Tw.pink200, r(16))
+                for (c in list) Column(Modifier.fillMaxWidth().clip(r(16)).background(Th.Surface).border(2.dp, Th.SurfaceLine, r(16))
                     .drawBehind {
                         // physical right edge stripe (w-1)
                         val w = 4.dp.toPx()
@@ -81,8 +81,8 @@ fun MyCodesScreen(onNavigate: (String) -> Unit, codes: List<MyCode> = emptyList(
                     Column(Modifier.padding(16.dp)) {
                         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column(Modifier.weight(1f)) {
-                                T(c.product ?: "منتج محذوف", 14f, 800, Tw.pink900, maxLines = 1)
-                                T(c.quantity ?: "—", 11f, 400, Tw.pink600, Modifier.padding(top = 2.dp))
+                                T(c.product ?: "منتج محذوف", 14f, 800, Th.OnSurface, maxLines = 1)
+                                T(c.quantity ?: "—", 11f, 400, Th.OnSurfaceSoft, Modifier.padding(top = 2.dp))
                             }
                             Column(horizontalAlignment = Alignment.End) {
                                 T(c.price?.let { usd(it) } ?: "—", 12f, 700, Tw.emerald700)
@@ -109,10 +109,10 @@ fun MyCodesScreen(onNavigate: (String) -> Unit, codes: List<MyCode> = emptyList(
                         while (x < size.width) { drawRect(Color(0x66F472B6), Offset(x, 0f), size.copy(width = u)); x += 2 * u }
                     })
                 }
-                if (list.isNotEmpty()) Column(Modifier.padding(top = 12.dp).fillMaxWidth().background(cssGrad(GDir.BR, Tw.pink100, Tw.rose100), r(16))
-                    .border(1.dp, Tw.pink200, r(16)).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Lucide("sparkles", 20.dp, Tw.pink600)
-                    T("جميع أكوادك محفوظة بأمان — يمكنك العودة لاستعراضها في أي وقت", 12f, 700, Tw.pink800, Modifier.padding(top = 4.dp), align = TextAlign.Center)
+                if (list.isNotEmpty()) Column(Modifier.padding(top = 12.dp).fillMaxWidth().background(cssGrad(GDir.BR, Th.PinkTint, Tw.rose100), r(16))
+                    .border(1.dp, Th.SurfaceLine, r(16)).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Lucide("sparkles", 20.dp, Th.OnSurfaceSoft)
+                    T("جميع أكوادك محفوظة بأمان — يمكنك العودة لاستعراضها في أي وقت", 12f, 700, Th.OnSurface, Modifier.padding(top = 4.dp), align = TextAlign.Center)
                 }
             }
             FooterBlock()
@@ -157,20 +157,20 @@ fun CartSuccessScreen(orderId: String, onNavigate: (String) -> Unit) {
             T("سنبدأ بتنفيذ طلبك خلال دقائق.\nستتلقى إشعاراً عند التسليم.", 14f, 400, Th.OnSurfaceSoft, Modifier.padding(top = 8.dp), lh = 1.625f, align = TextAlign.Center)
             Column(Modifier.padding(top = 24.dp).widthIn(max = 320.dp).fillMaxWidth().supportCard().padding(18.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.background(Tw.pink100, r(12)).padding(10.dp)) { Lucide("package", 20.dp, Tw.pink600) }
+                    Box(Modifier.background(Th.PinkTint, r(12)).padding(10.dp)) { Lucide("package", 20.dp, Th.OnSurfaceSoft) }
                     Column(Modifier.weight(1f)) {
-                        T("رقم الطلب", 11f, 400, Color(0xFF71717A))
-                        T("\u200E#$orderId", 24f, 800, Tw.pink900, lh = 1.25f, spacing = 0.1f)
+                        T("رقم الطلب", 11f, 400, Th.OnSurfaceMuted)
+                        T("\u200E#$orderId", 24f, 800, Th.OnSurface, lh = 1.25f, spacing = 0.1f)
                     }
                     Box(Modifier.pressable(0.9f) { clip.setText(AnnotatedString("#$orderId")); copied = true }
-                        .background(if (copied) Tw.emerald100 else Tw.pink100, r(12)).padding(10.dp)) {
-                        Lucide(if (copied) "check-circle-2" else "copy", 16.dp, if (copied) Tw.emerald600 else Tw.pink600)
+                        .background(if (copied) Tw.emerald100 else Th.PinkTint, r(12)).padding(10.dp)) {
+                        Lucide(if (copied) "check-circle-2" else "copy", 16.dp, if (copied) Tw.emerald600 else Th.OnSurfaceSoft)
                     }
                 }
-                Box(Modifier.padding(top = 12.dp).fillMaxWidth().height(1.dp).background(Tw.pink100))
+                Box(Modifier.padding(top = 12.dp).fillMaxWidth().height(1.dp).background(Th.PinkTint))
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
                     Lucide("star", 14.dp, Tw.amber500, fill = Tw.amber500)
-                    T("ربحت نقاط ولاء بهذا الطلب — تحقق من حسابك!", 11f, 400, Tw.pink700)
+                    T("ربحت نقاط ولاء بهذا الطلب — تحقق من حسابك!", 11f, 400, Th.OnSurfaceSoft)
                 }
             }
             Column(Modifier.padding(top = 20.dp).widthIn(max = 320.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -179,8 +179,8 @@ fun CartSuccessScreen(orderId: String, onNavigate: (String) -> Unit) {
                     Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
                     T("تتبع طلبك", 16f, 700, Color.White); Lucide("arrow-left", 16.dp, Color.White)
                 }
-                T("طلب جديد", 16f, 700, Tw.pink700, Modifier.fillMaxWidth().pressable(0.95f) { onNavigate("/") }
-                    .background(Color.White, r(16)).border(2.dp, Tw.pink200, r(16)).padding(vertical = 14.dp), align = TextAlign.Center)
+                T("طلب جديد", 16f, 700, Th.OnSurfaceSoft, Modifier.fillMaxWidth().pressable(0.95f) { onNavigate("/") }
+                    .background(Th.Surface, r(16)).border(2.dp, Th.SurfaceLine, r(16)).padding(vertical = 14.dp), align = TextAlign.Center)
             }
         }
         // confetti: y -40 -> 900, rotate 600, fade, ease-in
@@ -217,7 +217,7 @@ fun SpinScreen(onNavigate: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     Box(Modifier.fillMaxSize().background(Th.Page)) {
         if (prizes.isEmpty()) {
-            T("جاري تحميل عجلة الحظ...", 16f, 400, Tw.pink600, Modifier.fillMaxWidth().padding(24.dp), align = TextAlign.Center)
+            T("جاري تحميل عجلة الحظ...", 16f, 400, Th.OnSurfaceSoft, Modifier.fillMaxWidth().padding(24.dp), align = TextAlign.Center)
         } else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 80.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             val slice = 360f / prizes.size
             Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp)) {
@@ -229,7 +229,7 @@ fun SpinScreen(onNavigate: (String) -> Unit) {
                 T("← رجوع", 14f, 400, Tw.pink500, Modifier.align(Alignment.TopStart).clickable { onNavigate("/") })
             }
             Box(Modifier.size(320.dp), contentAlignment = Alignment.TopCenter) {
-                Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = angle.value }.clip(CircleShape).border(8.dp, Tw.pink300, CircleShape).padding(8.dp).clip(CircleShape),
+                Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = angle.value }.clip(CircleShape).border(8.dp, Th.SurfaceLine, CircleShape).padding(8.dp).clip(CircleShape),
                     contentAlignment = Alignment.TopCenter) {
                     // CSS border triangles: apex at the top, 160-high, pivot at its bottom centre
                     Canvas(Modifier.fillMaxSize()) {
@@ -257,12 +257,12 @@ fun SpinScreen(onNavigate: (String) -> Unit) {
             T("🎰 دوّر العجلة", 16f, 700, Color.White, Modifier.padding(top = 32.dp)
                 .pressable(1f) { scope.launch { angle.animateTo(angle.value + 2160f, tween(4500, easing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f))) } }
                 .background(cssGrad(GDir.R, Tw.pink500, Tw.pink600), CircleShape).padding(horizontal = 32.dp, vertical = 12.dp))
-            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp).fillMaxWidth().background(Color.White, r(12)).padding(16.dp),
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp).fillMaxWidth().background(Th.Surface, r(12)).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                T("📋 الجوائز المتاحة:", 12f, 700, Tw.pink700)
+                T("📋 الجوائز المتاحة:", 12f, 700, Th.OnSurfaceSoft)
                 for (pair in prizes.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (p in pair) Row(Modifier.weight(1f), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                        Box(Modifier.size(12.dp).background(p.color, CircleShape)); T(p.label, 12f, 400, Tw.pink700)
+                        Box(Modifier.size(12.dp).background(p.color, CircleShape)); T(p.label, 12f, 400, Th.OnSurfaceSoft)
                     }
                     if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }

@@ -21,7 +21,7 @@ import org.json.JSONObject
 private val Pink = Color(0xFFDB2777)
 private val Deep = Color(0xFF831843)
 private val Gray = Color(0xFF71717A)
-private val Box24 = Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(24.dp))
+private val Box24 = Modifier.fillMaxWidth().background(Th.Surface, RoundedCornerShape(24.dp))
 
 private fun JSONObject.text(k: String) = if (isNull(k)) "" else optString(k)
 private fun JSONObject.image() = text("imageUrl").let { if (it.startsWith("/")) Api.BASE + it else it }
@@ -46,7 +46,7 @@ private fun Meta(icon: String, text: String) {
 }
 
 @Composable
-private fun Chip(text: String, color: Color = Pink, back: Color = Color(0xFFFDF2F8)) {
+private fun Chip(text: String, color: Color = Pink, back: Color = Th.SurfaceHigh) {
     T(text, 10f, 700, color, Modifier.background(back, CircleShape).padding(8.dp, 2.dp))
 }
 
@@ -68,9 +68,9 @@ fun PostsScreen(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                 if (post != null) PostDetail(post, onNavigate) { selected = null }
                 else {
                     BasicTextField(search, { search = it }, Modifier.fillMaxWidth(), singleLine = true,
-                        textStyle = tstyle(14f, 400, Color(0xFF1F2937), 1.4f, TextAlign.Start, 0f, false, null, null),
+                        textStyle = tstyle(14f, 400, Th.OnSurface, 1.4f, TextAlign.Start, 0f, false, null, null),
                         decorationBox = { inner ->
-                            Row(Modifier.background(Color.White, RoundedCornerShape(16.dp)).padding(12.dp, 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                            Row(Modifier.background(Th.Surface, RoundedCornerShape(16.dp)).padding(12.dp, 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                                 Lucide("search", 16.dp, Color(0xFFF472B6))
                                 Box { if (search.isEmpty()) T("ابحث في المنشورات...", 14f, 400, Color(0xFFF9A8D4)); inner() }
                             }
@@ -133,9 +133,9 @@ private fun PostDetail(post: JSONObject, onNavigate: (String) -> Unit, onClose: 
             Chip(post.text("category")); Meta("eye", "${post.optInt("views")} مشاهدة"); Meta("clock", timeAgo(post.text("createdAt")))
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(4.dp)) { for (t in post.tags()) Chip("#$t", Color(0xFFE11D48)) }
-        if (post.text("summary").isNotEmpty()) T(post.text("summary"), 14f, 600, Color(0xFF9D174D))
+        if (post.text("summary").isNotEmpty()) T(post.text("summary"), 14f, 600, Th.OnSurfaceSoft)
         val body = post.text("body").replace(Regex("<br\\s*/?>"), "\n").replace(Regex("<[^>]+>"), "")
-        if (body.isNotEmpty()) T(body, 13f, 400, Color(0xFF1F2937), lh = 2f)
+        if (body.isNotEmpty()) T(body, 13f, 400, Th.OnSurface, lh = 2f)
         if (post.image().isNotEmpty()) AsyncImage(post.image(), post.text("title"), Modifier.fillMaxWidth().heightIn(max = 256.dp).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Crop)
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             T("♡ ${reactions?.optInt("likesCount") ?: 0} إعجاب", 12f, 700, Gray)
@@ -151,9 +151,9 @@ private fun PostDetail(post: JSONObject, onNavigate: (String) -> Unit, onClose: 
                 Box(Modifier.size(28.dp).background(Color(0xFFEC4899), CircleShape), contentAlignment = Alignment.Center) { T(r.text("username").take(1).uppercase().ifEmpty { "؟" }, 10f, 900, Color.White) }
                 Column(Modifier.weight(1f)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { T(r.text("username"), 11f, 800, Deep); T(timeAgo(r.text("createdAt")), 9f, 400, Gray) }
-                    T(r.text("body"), 12f, 400, Color(0xFF1F2937))
+                    T(r.text("body"), 12f, 400, Th.OnSurface)
                 }
             }
-        T("سجّل دخولك للتعليق والتفاعل", 11f, 700, Pink, Modifier.fillMaxWidth().background(Color(0xFFFDF2F8), RoundedCornerShape(16.dp)).clickable { onNavigate("/login") }.padding(vertical = 12.dp), align = TextAlign.Center)
+        T("سجّل دخولك للتعليق والتفاعل", 11f, 700, Pink, Modifier.fillMaxWidth().background(Th.SurfaceHigh, RoundedCornerShape(16.dp)).clickable { onNavigate("/login") }.padding(vertical = 12.dp), align = TextAlign.Center)
     }
 }

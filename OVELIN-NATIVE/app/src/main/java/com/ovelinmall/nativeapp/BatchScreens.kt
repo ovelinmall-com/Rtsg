@@ -25,7 +25,7 @@ private val P500 = Color(0xFFEC4899)
 private val P600 = Color(0xFFDB2777)
 private val P900 = Color(0xFF831843)
 private val Muted = Color(0xFF71717A)
-private val White = Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(24.dp))
+private val White = Modifier.fillMaxWidth().background(Th.Surface, RoundedCornerShape(24.dp))
 private fun usdMoney(v: Double) = "$" + String.format(java.util.Locale.US, "%,.2f", v) + " USD"
 
 @Composable
@@ -48,12 +48,12 @@ private fun Struck(text: String, size: Float) {
 internal fun BatchLivePill() {
     val ping = rememberInfiniteTransition(label = "ping")
     val t by ping.animateFloat(0f, 1f, infiniteRepeatable(tween(1000)), label = "t")
-    Row(Modifier.background(Color.White, CircleShape).border(1.dp, Color(0xFFFBCFE8), CircleShape).padding(8.dp, 2.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+    Row(Modifier.background(Th.Surface, CircleShape).border(1.dp, Th.SurfaceLine, CircleShape).padding(8.dp, 2.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         Box(Modifier.size(8.dp), contentAlignment = Alignment.Center) {
             Box(Modifier.size(8.dp).graphicsLayer { scaleX = 1f + t; scaleY = 1f + t; alpha = 0.75f * (1f - t) }.background(P500, CircleShape))
             Box(Modifier.size(8.dp).background(P500, CircleShape))
         }
-        T("مباشر", 10f, 700, Color(0xFFBE185D))
+        T("مباشر", 10f, 700, Th.OnSurfaceSoft)
     }
 }
 
@@ -76,7 +76,7 @@ fun StatusScreen(onNavigate: (String) -> Unit, onBack: () -> Unit) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val (_, icon, color) = meta(overall)
             Row(White.padding(20.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                Box(Modifier.size(48.dp).background(color, CircleShape), contentAlignment = Alignment.Center) { Lucide(icon, 24.dp, Color.White) }
+                Box(Modifier.size(48.dp).background(color, CircleShape), contentAlignment = Alignment.Center) { Lucide(icon, 24.dp, Th.Surface) }
                 Column {
                     T(when (overall) { "degraded" -> "بعض الخدمات تعاني من بطء"; "outage" -> "هناك انقطاع في إحدى الخدمات"; else -> "كل الأنظمة تعمل بشكل مثالي" }, 16f, 800, color)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { T("تحديث مباشر", 12f, 400, color); BatchLivePill() }
@@ -88,7 +88,7 @@ fun StatusScreen(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                 else for (i in 0 until list.length()) {
                     val c = list.getJSONObject(i)
                     val (label, ic, col) = meta(c.optString("status"))
-                    Row(Modifier.fillMaxWidth().border(1.dp, Color(0xFFFCE7F3), RoundedCornerShape(16.dp)).padding(12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().border(1.dp, Th.SurfaceLine, RoundedCornerShape(16.dp)).padding(12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                         Lucide(ic, 20.dp, col)
                         Column(Modifier.weight(1f)) { T(c.optString("name"), 14f, 700, P900, maxLines = 1); T(c.optString("description"), 10f, 400, Muted, maxLines = 1) }
                         T(label, 10f, 700, col)
@@ -124,10 +124,10 @@ fun ForgotScreen(onNavigate: (String) -> Unit) {
                 } else {
                     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { Lucide("mail", 14.dp, P900); T("البريد الإلكتروني", 12f, 600, P900) }
                     BasicTextField(id, { id = it }, Modifier.fillMaxWidth(), singleLine = true,
-                        textStyle = tstyle(14f, 400, Color(0xFF1F2937), 1.4f, TextAlign.Left, 0f, false, null, null).copy(textDirection = TextDirection.Ltr),
+                        textStyle = tstyle(14f, 400, Th.OnSurface, 1.4f, TextAlign.Left, 0f, false, null, null).copy(textDirection = TextDirection.Ltr),
                         decorationBox = { inner ->
-                            Box(Modifier.border(1.dp, Color(0xFFFBCFE8), RoundedCornerShape(16.dp)).padding(16.dp, 12.dp)) {
-                                if (id.isEmpty()) T("you@gmail.com", 14f, 400, Color(0xFF9CA3AF))
+                            Box(Modifier.border(1.dp, Th.SurfaceLine, RoundedCornerShape(16.dp)).padding(16.dp, 12.dp)) {
+                                if (id.isEmpty()) T("you@gmail.com", 14f, 400, Th.OnSurfaceMuted)
                                 inner()
                             }
                         })
@@ -162,7 +162,7 @@ fun FlashScreen(onNavigate: (String) -> Unit) {
     }
     Page(onNavigate) {
         Row(Modifier.fillMaxWidth().padding(16.dp, 20.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            T("⚡ العروض السريعة", 20f, 700, Color(0xFFBE185D)); T("رجوع", 14f, 400, P500, Modifier.clickable { onNavigate("/") })
+            T("⚡ العروض السريعة", 20f, 700, Th.OnSurfaceSoft); T("رجوع", 14f, 400, P500, Modifier.clickable { onNavigate("/") })
         }
         if (sales.length() == 0) {
             T("🌸", 48f, 400, Color.Unspecified, Modifier.fillMaxWidth().padding(top = 48.dp, bottom = 12.dp), align = TextAlign.Center)
@@ -175,13 +175,13 @@ fun FlashScreen(onNavigate: (String) -> Unit) {
                 val img = if (s.isNull("imageUrl")) "" else s.optString("imageUrl").let { if (it.startsWith("/")) Api.BASE + it else it }
                 val end = runCatching { java.time.Instant.parse(s.optString("endsAt")).toEpochMilli() }.getOrDefault(now)
                 val left = ((end - now) / 1000).coerceAtLeast(0)
-                Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Color.White).clickable { onNavigate("/product/${s.optInt("productId")}") }) {
-                    Box(Modifier.fillMaxWidth().aspectRatio(1f).background(Color(0xFFFCE7F3)), contentAlignment = Alignment.Center) {
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Th.Surface).clickable { onNavigate("/product/${s.optInt("productId")}") }) {
+                    Box(Modifier.fillMaxWidth().aspectRatio(1f).background(Th.SurfaceLine), contentAlignment = Alignment.Center) {
                         if (img.isEmpty()) T("🔥", 48f) else AsyncImage(img, s.optString("productName"), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         T("-$off%", 12f, 700, Color.White, Modifier.align(Alignment.TopStart).padding(8.dp).background(P500, CircleShape).padding(8.dp, 4.dp))
                     }
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        T(s.optString("productName"), 14f, 500, Color(0xFF1F2937), maxLines = 2)
+                        T(s.optString("productName"), 14f, 500, Th.OnSurface, maxLines = 2)
                         T(usdMoney(price * (100 - off) / 100), 16f, 700, P600)
                         Struck(usdMoney(price), 12f)
                         T(String.format(java.util.Locale.US, "%02d:%02d:%02d", left / 3600, left % 3600 / 60, left % 60), 14f, 700, P600)
@@ -202,30 +202,30 @@ fun CategoryScreen(slug: String, onNavigate: (String) -> Unit, onBack: () -> Uni
         PageHeader(name, "", onBack)
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val list = products
-            if (list == null) repeat(3) { Box(Modifier.fillMaxWidth().height(112.dp).background(Color(0x80FCE7F3), RoundedCornerShape(24.dp))) }
+            if (list == null) repeat(3) { Box(Modifier.fillMaxWidth().height(112.dp).background(Th.SurfaceLine, RoundedCornerShape(24.dp))) }
             else if (list.isEmpty()) Column(Modifier.fillMaxWidth().padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Lucide("tag", 32.dp, P500)
                 T("لا توجد خدمات حالياً", 16f, 700, Color.White, Modifier.padding(top = 12.dp))
                 T("جرّب قسماً آخر أو عُد لاحقاً", 12f, 400, Th.OnSurfaceMuted)
             } else for (p in list) Column(White.clip(RoundedCornerShape(24.dp)).clickable { onNavigate("/product/${p.id}") }) {
-                Row(Modifier.fillMaxWidth().background(cssGrad(GDir.L, Color.White, Color.White, Color(0xFFFCE7F3))).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                    Box(Modifier.size(56.dp).background(Color.White, RoundedCornerShape(16.dp)).border(1.dp, Color(0xFFFBCFE8), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+                Row(Modifier.fillMaxWidth().background(cssGrad(GDir.L, Th.Surface, Th.Surface, Th.SurfaceLine)).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                    Box(Modifier.size(56.dp).background(Th.Surface, RoundedCornerShape(16.dp)).border(1.dp, Th.SurfaceLine, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
                         CATS.firstOrNull { it.slug == slug }?.let { Lucide(it.icon, 28.dp, P600) }
                     }
                     Column(Modifier.weight(1f)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            T(p.name, 14f, 800, Color(0xFF500724), Modifier.weight(1f), lh = 1.375f, maxLines = 2)
+                            T(p.name, 14f, 800, Th.OnSurfaceSoft, Modifier.weight(1f), lh = 1.375f, maxLines = 2)
                             if (p.badge.isNotEmpty()) T(p.badge, 9f, 700, Color.White, Modifier.padding(top = 2.dp).background(cssGrad(GDir.R, P500, Color(0xFFE11D48)), CircleShape).padding(8.dp, 2.dp))
                         }
-                        T(p.description, 11f, 400, Color(0xB3BE185D), Modifier.padding(top = 4.dp), lh = 1.625f, maxLines = 2)
+                        T(p.description, 11f, 400, Th.OnSurfaceSoft, Modifier.padding(top = 4.dp), lh = 1.625f, maxLines = 2)
                     }
                 }
-                Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFFDF2F8)))
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Th.SurfaceHigh))
                 Row(Modifier.fillMaxWidth().padding(16.dp, 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                     T(usdMoney(p.price), 20f, 900, P600, lh = 1f)
                     p.oldPrice?.let {
                         Struck(usdMoney(it), 11f)
-                        T("خصم", 9f, 700, Color(0xFF15803D), Modifier.background(Color(0xFFDCFCE7), CircleShape).padding(6.dp, 2.dp))
+                        T("خصم", 9f, 700, Color(0xFF15803D), Modifier.background(Th.SurfaceHigh, CircleShape).padding(6.dp, 2.dp))
                     }
                     Spacer(Modifier.weight(1f))
                     T("★★★★★", 10f, 600, Color(0xFFFBBF24))

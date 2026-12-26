@@ -72,7 +72,7 @@ fun GameScreen(g: GamePage, onNavigate: (String) -> Unit) {
     var checkout by remember { mutableStateOf(false) }
     var codeOpen by remember { mutableStateOf(false) }
     var selected by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Int?>(null) }
-    Box(Modifier.fillMaxSize().background(Color.White)) {
+    Box(Modifier.fillMaxSize().background(Th.Page)) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 96.dp)) {
             Hero(g)
             Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 40.dp)) {
@@ -81,7 +81,7 @@ fun GameScreen(g: GamePage, onNavigate: (String) -> Unit) {
                         Box(Modifier.background(cssGradDeg(135f, listOf(0f to Color(0x14DC2626), 1f to Color(0x0FBE185D))), CircleShape).border(1.5.dp, Color(0x59DC2626), CircleShape)) {
                             Row(Modifier.padding(horizontal = 16.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Lucide(icon, 14.dp, Color(0xFFDC2626))
-                                T(label, 12f, 700, Color(0xFF1F2937), maxLines = 1)
+                                T(label, 12f, 700, Th.OnSurface, maxLines = 1)
                             }
                             T("⌒", 8f, 900, Color(0xFFFCA5A5), Modifier.align(AbsoluteAlignment.CenterRight).absolutePadding(right = 10.dp))
                             T("⌒", 8f, 900, Color(0xFFFCA5A5), Modifier.align(AbsoluteAlignment.CenterLeft).absolutePadding(left = 10.dp))
@@ -90,9 +90,9 @@ fun GameScreen(g: GamePage, onNavigate: (String) -> Unit) {
                 }
                 Spacer(Modifier.height(20.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.weight(1f).height(1.dp).background(cssGrad(GDir.L, Color(0xFFFCA5A5), Color.Transparent)))
-                    T("اختر باقتك", 14f, 700, Color(0xFF1F2937), Modifier.padding(horizontal = 8.dp))
-                    Box(Modifier.weight(1f).height(1.dp).background(cssGrad(GDir.R, Color(0xFFF9A8D4), Color.Transparent)))
+                    Box(Modifier.weight(1f).height(1.dp).background(cssGrad(GDir.L, Th.SurfaceLine, Color.Transparent)))
+                    T("اختر باقتك", 14f, 700, Th.OnSurface, Modifier.padding(horizontal = 8.dp))
+                    Box(Modifier.weight(1f).height(1.dp).background(cssGrad(GDir.R, Th.SurfaceLine, Color.Transparent)))
                 }
                 Spacer(Modifier.height(16.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -100,7 +100,7 @@ fun GameScreen(g: GamePage, onNavigate: (String) -> Unit) {
                         for (amount in row) {
                             val p = packages?.find { it.amount == amount }
                             val cell = Modifier.weight(1f)
-                            if (packages == null) Box(cell.aspectRatio(1f).background(Color(0xFFFEF2F2), RoundedCornerShape(16.dp)))
+                            if (packages == null) Box(cell.aspectRatio(1f).background(Th.SurfaceHigh, RoundedCornerShape(16.dp)))
                             else PackageCell(g.emoji, amount, p, p != null && p.id == selected, cell.fillMaxHeight()) {
                                 selected = if (selected == p?.id) null else p?.id
                             }
@@ -112,10 +112,10 @@ fun GameScreen(g: GamePage, onNavigate: (String) -> Unit) {
                 val code = pick?.let { s -> codes.find { it.amount == s.amount && it.available > 0 } }
                 AnimatedVisibility(pick != null) {
                     if (pick != null) Row(
-                        Modifier.padding(top = 16.dp).fillMaxWidth().border(1.dp, Color(0xFFFECACA), RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
+                        Modifier.padding(top = 16.dp).fillMaxWidth().border(1.dp, Th.SurfaceLine, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        T("${g.emoji} ${pick.amount} ${g.currency}", 14f, 700, Color(0xFF1F2937))
+                        T("${g.emoji} ${pick.amount} ${g.currency}", 14f, 700, Th.OnSurface)
                         T("$" + String.format(Locale.US, "%,.2f", pick.price) + " USD", 18f, 900, Color(0xFFDC2626))
                     }
                 }
@@ -138,17 +138,17 @@ private fun PackageCell(emoji: String, amount: Int, p: CodePackage?, on: Boolean
         modifier.alpha(if (p == null) 0.25f else 1f)
             .then(if (p != null) Modifier.pressable(0.92f, onClick) else Modifier)
             .then(if (on) Modifier.cssShadow(0f, 16f, 4f, Color(0x73DC2626), 16f) else Modifier)
-            .background(if (on || p == null) Color(0xFFFEF2F2) else Color.White, shape)
+            .background(if (on || p == null) Th.SurfaceHigh else Th.Surface, shape)
             .border(2.dp, Color(0xFFDB2777), shape)
             .padding(horizontal = 4.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
         T(emoji, 16f, lh = 1f)
         Spacer(Modifier.height(4.dp))
-        T(num(amount.toDouble()), 12f, 900, if (on) Color(0xFFDC2626) else Color(0xFF1F2937), lh = 1f)
+        T(num(amount.toDouble()), 12f, 900, if (on) Color(0xFFDC2626) else Th.OnSurface, lh = 1f)
         if (p != null && p.price > 0) {
             Spacer(Modifier.height(4.dp))
-            BasicText("$" + num(p.price + 100), style = tstyle(8f, 600, Color(0xFF9CA3AF), 1f, TextAlign.Center, 0f, false, null, null).copy(textDecoration = TextDecoration.LineThrough))
+            BasicText("$" + num(p.price + 100), style = tstyle(8f, 600, Th.OnSurfaceMuted, 1f, TextAlign.Center, 0f, false, null, null).copy(textDecoration = TextDecoration.LineThrough))
             T("$" + num(p.price), 9f, 700, Color(0xFFEF4444), lh = 1f)
         }
     }
@@ -177,7 +177,7 @@ private fun Hero(g: GamePage) {
                     .absoluteOffset(x = w * s.left + (s.dx * t).dp, y = -(300.dp * s.bottom) - (rise * t).dp)
                     .size(s.size.dp).alpha(a.coerceIn(0f, 1f))
                     .cssShadow(0f, s.size * 2, s.size, glow, s.size)
-                    .background(listOf(Color(0xFFFFF9C4), Color(0xFFFFD6D6), Color.White)[i % 3], CircleShape)
+                    .background(listOf(Th.SurfaceHigh, Th.SurfaceHigh, Th.Surface)[i % 3], CircleShape)
             )
         }
         val card = RoundedCornerShape(16.dp)
@@ -202,12 +202,12 @@ private fun HowTo(g: GamePage) {
     val name = if (g.platform == "Free Fire") "فري فاير" else g.platform
     val item = when (g.currency) { "UC" -> "الـ UC"; "CP" -> "الـ CP"; else -> "الجواهر" }
     val steps = listOf("اختر الباقة المناسبة", "أدخل اسمك وID حسابك في $name", "أكّد الطلب من محفظتك", "ستصلك $item خلال دقائق ✅")
-    Column(Modifier.padding(top = 16.dp).fillMaxWidth().cssShadow(2f, 16f, 0f, Color(0x14DC2626), 16f).background(Color.White, shape).border(1.dp, Color(0xFFFEE2E2), shape).clip(shape)) {
-        Row(Modifier.fillMaxWidth().background(cssGrad(GDir.R, Color(0xFFFEF2F2), Color(0xFFFFF5F5))).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.padding(top = 16.dp).fillMaxWidth().cssShadow(2f, 16f, 0f, Color(0x14DC2626), 16f).background(Th.Surface, shape).border(1.dp, Th.SurfaceLine, shape).clip(shape)) {
+        Row(Modifier.fillMaxWidth().background(cssGrad(GDir.R, Th.SurfaceHigh, Th.SurfaceHigh)).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.size(24.dp).background(dot, CircleShape), contentAlignment = Alignment.Center) { T("؟", 10f, 900, Color.White) }
-            T("كيف تشحن؟", 14f, 700, Color(0xFF1F2937))
+            T("كيف تشحن؟", 14f, 700, Th.OnSurface)
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFFEE2E2)))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Th.SurfaceLine))
         steps.forEachIndexed { i, step ->
             Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.size(24.dp).background(dot, CircleShape), contentAlignment = Alignment.Center) { T("${i + 1}", 11f, 900, Color.White) }
@@ -222,7 +222,7 @@ private fun HowTo(g: GamePage) {
 private fun Checkout(g: GamePage, pick: CodePackage?, code: CodePackage?, onNavigate: (String) -> Unit, onCancel: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
     fun money(v: Double) = "$" + String.format(Locale.US, "%,.2f", v)
-    Column(Modifier.padding(top = 32.dp).fillMaxWidth().cssShadow(4f, 24f, 0f, Color(0x26DC2626), 16f).background(Color.White, shape).border(1.dp, Color(0xFFFECACA), shape).clip(shape)) {
+    Column(Modifier.padding(top = 32.dp).fillMaxWidth().cssShadow(4f, 24f, 0f, Color(0x26DC2626), 16f).background(Th.Surface, shape).border(1.dp, Th.SurfaceLine, shape).clip(shape)) {
         Row(
             Modifier.fillMaxWidth().background(cssGradDeg(135f, listOf(0f to Color(0xFFBE185D), 0.33f to Color(0xFFDB2777), 0.66f to Color(0xFFE11D48), 1f to Color(0xFF9F1239)))).padding(horizontal = 20.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween
@@ -247,7 +247,7 @@ private fun Checkout(g: GamePage, pick: CodePackage?, code: CodePackage?, onNavi
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val codeOnly = g.currency == "V-Bucks" || g.currency == "VP"
-            val off = listOf(Color(0xFFF9A8C9), Color(0xFFFCA5A5))
+            val off = listOf(Th.SurfaceHigh, Color(0xFFFCA5A5))
             val dark = listOf(Color(0xFFBE185D), Color(0xFF9D174D))
             if (!codeOnly) ActionButton("send", "اشحن الآن", if (pick != null) listOf(Color(0xFFDB2777), Color(0xFFE11D48), Color(0xFFBE185D)) else off, Modifier.weight(1f), pick != null) { onNavigate("recharge") }
             if (codeOnly || code != null) ActionButton(
@@ -317,25 +317,25 @@ private fun RechargeDialog(g: GamePage, pick: CodePackage, onClose: () -> Unit) 
     val price = "$" + String.format(Locale.US, "%.2f", pick.price) + " USD"
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         CompositionLocalProvider(LocalDensity provides density, LocalLayoutDirection provides LayoutDirection.Rtl) {
-            Box(Modifier.padding(16.dp).widthIn(max = 384.dp).fillMaxWidth().background(Color.White, RoundedCornerShape(24.dp))) {
+            Box(Modifier.padding(16.dp).widthIn(max = 384.dp).fillMaxWidth().background(Th.Surface, RoundedCornerShape(24.dp))) {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp)) {
-                    T("${g.emoji} أدخل بيانات حسابك", 18f, 900, Color(0xFF1F2937))
+                    T("${g.emoji} أدخل بيانات حسابك", 18f, 900, Th.OnSurface)
                     Spacer(Modifier.height(20.dp))
-                    Row(Modifier.fillMaxWidth().background(Color(0xFFFEF2F2), RoundedCornerShape(16.dp)).padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        T("${pick.amount} ${g.currency}", 14f, 700, Color(0xFF374151))
+                    Row(Modifier.fillMaxWidth().background(Th.SurfaceHigh, RoundedCornerShape(16.dp)).padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        T("${pick.amount} ${g.currency}", 14f, 700, Th.OnSurface)
                         T(price, 16f, 900, Color(0xFFDC2626))
                     }
                     Spacer(Modifier.height(16.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         for (f in fields) Column {
-                            T(f.label, 12f, 700, Color(0xFF374151))
+                            T(f.label, 12f, 700, Th.OnSurface)
                             Spacer(Modifier.height(4.dp))
                             if (p == "Genshin Impact" && f.key == 2) ServerSelect(values[2]) { values[2] = it }
                             else Input(values[f.key], f.hint, f.ltr) { values[f.key] = it }
                         }
                     }
                     error?.let {
-                        Box(Modifier.padding(top = 12.dp).fillMaxWidth().background(Color(0xFFFEF2F2), RoundedCornerShape(12.dp)).border(1.dp, Color(0xFFFECACA), RoundedCornerShape(12.dp)).padding(12.dp)) {
+                        Box(Modifier.padding(top = 12.dp).fillMaxWidth().background(Th.SurfaceHigh, RoundedCornerShape(12.dp)).border(1.dp, Th.SurfaceLine, RoundedCornerShape(12.dp)).padding(12.dp)) {
                             T(it, 12f, 700, Color(0xFFB91C1C))
                         }
                     }
@@ -348,7 +348,7 @@ private fun RechargeDialog(g: GamePage, pick: CodePackage, onClose: () -> Unit) 
                         contentAlignment = Alignment.Center
                     ) { T("شراء — $price", 14f, 900, Color.White) }
                 }
-                Box(Modifier.align(AbsoluteAlignment.TopRight).pressable(0.9f, onClose).padding(16.dp).alpha(0.7f)) { Lucide("x", 16.dp, Color(0xFF1F2937)) }
+                Box(Modifier.align(AbsoluteAlignment.TopRight).pressable(0.9f, onClose).padding(16.dp).alpha(0.7f)) { Lucide("x", 16.dp, Th.OnSurface) }
             }
         }
     }
@@ -357,13 +357,13 @@ private fun RechargeDialog(g: GamePage, pick: CodePackage, onClose: () -> Unit) 
 @Composable
 private fun Input(value: String, hint: String, ltr: Boolean, onChange: (String) -> Unit) {
     var focus by remember { mutableStateOf(false) }
-    val style = tstyle(14f, 400, Color(0xFF1F2937), 1.4286f, TextAlign.Start, 0f, false, null, null)
+    val style = tstyle(14f, 400, Th.OnSurface, 1.4286f, TextAlign.Start, 0f, false, null, null)
     CompositionLocalProvider(LocalLayoutDirection provides if (ltr) LayoutDirection.Ltr else LayoutDirection.Rtl) {
         BasicTextField(
             value, onChange, Modifier.fillMaxWidth().onFocusChanged { focus = it.isFocused }, singleLine = true, textStyle = style,
             decorationBox = { inner ->
-                Box(Modifier.border(1.dp, if (focus) Color(0xFFF472B6) else Color(0xFFE5E7EB), RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    if (value.isEmpty()) T(hint, 14f, 400, Color(0xFF9CA3AF), lh = 1.4286f, maxLines = 1)
+                Box(Modifier.border(1.dp, if (focus) Color(0xFFF472B6) else Th.SurfaceLine, RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    if (value.isEmpty()) T(hint, 14f, 400, Th.OnSurfaceMuted, lh = 1.4286f, maxLines = 1)
                     inner()
                 }
             }
@@ -374,12 +374,12 @@ private fun Input(value: String, hint: String, ltr: Boolean, onChange: (String) 
 @Composable
 private fun ServerSelect(value: String, onChange: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().border(1.dp, Color(0xFFE5E7EB), RoundedCornerShape(12.dp))) {
+    Column(Modifier.fillMaxWidth().border(1.dp, Th.SurfaceLine, RoundedCornerShape(12.dp))) {
         Box(Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            T(value.ifEmpty { "اختر السيرفر" }, 14f, 400, Color(0xFF1F2937))
+            T(value.ifEmpty { "اختر السيرفر" }, 14f, 400, Th.OnSurface)
         }
         if (open) for (s in listOf("Asia", "Europe", "America", "TW / HK / MO")) {
-            Box(Modifier.fillMaxWidth().clickable { onChange(s); open = false }.padding(horizontal = 16.dp, vertical = 8.dp)) { T(s, 14f, 400, Color(0xFF374151)) }
+            Box(Modifier.fillMaxWidth().clickable { onChange(s); open = false }.padding(horizontal = 16.dp, vertical = 8.dp)) { T(s, 14f, 400, Th.OnSurface) }
         }
     }
 }
@@ -391,9 +391,9 @@ private fun CodeDialog(g: GamePage, code: CodePackage, onClose: () -> Unit) {
     val name = if (g.platform == "Free Fire") "فري فاير" else g.platform
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         CompositionLocalProvider(LocalDensity provides density, LocalLayoutDirection provides LayoutDirection.Rtl) {
-            Box(Modifier.padding(16.dp).widthIn(max = 384.dp).fillMaxWidth().background(Color.White, RoundedCornerShape(24.dp))) {
+            Box(Modifier.padding(16.dp).widthIn(max = 384.dp).fillMaxWidth().background(Th.Surface, RoundedCornerShape(24.dp))) {
                 Column(Modifier.padding(24.dp)) {
-                    T("شراء كود $name مباشر", 18f, 900, Color(0xFF1F2937))
+                    T("شراء كود $name مباشر", 18f, 900, Th.OnSurface)
                     Spacer(Modifier.height(20.dp))
                     error?.let { T(it, 12f, 700, Color(0xFFB91C1C), Modifier.padding(bottom = 12.dp)) }
                     Box(
@@ -402,7 +402,7 @@ private fun CodeDialog(g: GamePage, code: CodePackage, onClose: () -> Unit) {
                         contentAlignment = Alignment.Center
                     ) { T("شراء — $" + String.format(Locale.US, "%.2f", code.price) + " USD", 14f, 900, Color.White) }
                 }
-                Box(Modifier.align(AbsoluteAlignment.TopRight).pressable(0.9f, onClose).padding(16.dp).alpha(0.7f)) { Lucide("x", 16.dp, Color(0xFF1F2937)) }
+                Box(Modifier.align(AbsoluteAlignment.TopRight).pressable(0.9f, onClose).padding(16.dp).alpha(0.7f)) { Lucide("x", 16.dp, Th.OnSurface) }
             }
         }
     }
@@ -442,8 +442,8 @@ private fun Related(g: GamePage, onNavigate: (String) -> Unit) {
     }
     Column(Modifier.padding(top = 4.dp, bottom = 24.dp)) {
         Row(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            T("منتجات ذات صلة", 16f, 900, Color(0xFF1F2937))
-            T("${items.size}", 11f, 700, Color(0xFFEC4899), Modifier.background(Color(0xFFFDF2F8), CircleShape).padding(horizontal = 8.dp, vertical = 2.dp))
+            T("منتجات ذات صلة", 16f, 900, Th.OnSurface)
+            T("${items.size}", 11f, 700, Color(0xFFEC4899), Modifier.background(Th.SurfaceHigh, CircleShape).padding(horizontal = 8.dp, vertical = 2.dp))
         }
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(Modifier.horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -457,7 +457,7 @@ private fun Related(g: GamePage, onNavigate: (String) -> Unit) {
 private fun RelatedCard(r: List<String>, onClick: () -> Unit) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         val shape = RoundedCornerShape(20.dp)
-        Column(Modifier.width(144.dp).pressable(0.95f, onClick).cssShadow(6f, 20f, -6f, Color(0x59BE185D), 20f).border(1.dp, Color(0x99FBCFE8), shape).clip(shape)) {
+        Column(Modifier.width(144.dp).pressable(0.95f, onClick).cssShadow(6f, 20f, -6f, Color(0x59BE185D), 20f).border(1.dp, Th.SurfaceLine, shape).clip(shape)) {
             Box(Modifier.fillMaxWidth().aspectRatio(3f / 4f)) {
                 AsyncImage(assetUrl(r[3]), r[1], Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 Box(Modifier.fillMaxSize().background(cssGrad(GDir.T, listOf(Color(0xCC000000), Color(0x0D000000), Color.Transparent))))
@@ -471,12 +471,12 @@ private fun RelatedCard(r: List<String>, onClick: () -> Unit) {
                     T(r[2], 9.5f, 600, Color(0xD9FFFFFF), maxLines = 1)
                 }
             }
-            Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth().background(Th.Surface).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) { repeat(5) { Lucide("star", 10.dp, Color(0xFFFBBF24), fill = Color(0xFFFBBF24)) } }
-                    T("4.5 من 5", 8f, 500, Color(0xFF9CA3AF))
+                    T("4.5 من 5", 8f, 500, Th.OnSurfaceMuted)
                 }
-                Box(Modifier.background(cssGrad(GDir.R, Th.Pink, Color(0xFFEC4899)), CircleShape).padding(6.dp)) { Lucide("chevron-left", 12.dp, Color.White) }
+                Box(Modifier.background(cssGrad(GDir.R, Th.Pink, Color(0xFFEC4899)), CircleShape).padding(6.dp)) { Lucide("chevron-left", 12.dp, Th.Surface) }
             }
         }
     }
