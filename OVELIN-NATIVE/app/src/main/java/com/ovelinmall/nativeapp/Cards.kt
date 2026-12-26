@@ -58,7 +58,6 @@ fun ServiceCard(item: ServiceItem, tag: String, tagIcon: String, inMaintenance: 
     val pressed by src.collectIsPressedAsState()
     val sc by animateFloatAsState(if (pressed) 0.97f else 1f, tween(150), label = "sc")
     val boxShape = RoundedCornerShape(28.dp)
-    val gold = Color(0xFFD9A61A)
 
     Column(
         Modifier.fillMaxWidth()
@@ -89,25 +88,15 @@ fun ServiceCard(item: ServiceItem, tag: String, tagIcon: String, inMaintenance: 
                         BrandIcon(item.brandIconPath, w * 0.6f, item.brandColor.copy(alpha = 0.38f))
                     }
                 }
-                // badge (top-right) — gold pill like "مميز"
-                Row(
-                    Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp)
-                        .background(gold, RoundedCornerShape(14.dp))
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Lucide(tagIcon, 13.dp, Color.White)
-                    T(tag, 11f, 800, Color.White, maxLines = 1)
-                }
-                // heart (top-left) — dark translucent circle
+                // heart (top-left in RTL) — dark translucent circle, pink heart
                 Box(
-                    Modifier.align(Alignment.TopStart).padding(top = 10.dp, start = 10.dp)
+                    Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp)
                         .size(34.dp)
                         .background(Color.Black.copy(alpha = 0.45f), CircleShape)
                         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { liked = !liked },
                     contentAlignment = Alignment.Center
                 ) {
-                    Lucide("heart", 17.dp, if (liked) Th.Pink else Color.White.copy(alpha = 0.85f), fill = if (liked) Th.Pink else null)
+                    Lucide("heart", 17.dp, Th.Pink, fill = if (liked) Th.Pink else null)
                 }
                 if (inMaintenance) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

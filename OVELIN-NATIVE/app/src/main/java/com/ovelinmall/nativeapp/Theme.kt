@@ -50,7 +50,7 @@ object Th {
     val OnSurfaceSoft = Color(0xFFC3C9D9)
     val OnSurfaceMuted = Color(0xFF9AA3B8)
     val SurfaceLine = Color(0xFF2A2F55)
-    val PinkTint = Color(0x2EF01F80)      // pink at ~18% on the surface
+    val PinkTint = Color(0xFF302F55)      // pink at ~18% on the surface
 }
 
 val PanelBrush: Brush = SolidColor(Th.Surface)
@@ -58,11 +58,14 @@ val PanelBrush: Brush = SolidColor(Th.Surface)
 /** the pink gradient of the reference button (left -> right) */
 fun rubyBrush(dir: GDir = GDir.BR): Brush = cssGradDeg(90f, listOf(0f to Th.PinkDark, 0.5f to Th.Pink, 1f to Th.PinkLight))
 
+/** pink -> purple, top to bottom (hero, section pills, main buttons) */
+fun heroBrush(): Brush = cssGradDeg(180f, listOf(0f to Color(0xFFE40C71), 0.5f to Color(0xFFC91B7D), 1f to Color(0xFF9B328E)))
+
 /** no reflection overlay: the pink is flat, exactly as in the reference */
 fun Modifier.gloss(): Modifier = this
 
 /** lighter-navy card with a soft pink glow and a subtle edge */
-fun Modifier.glass(corner: Float, borderWidth: Float = 1.5f, glow: Boolean = true, borderColor: Color = Th.SurfaceLine): Modifier {
+fun Modifier.glass(corner: Float, borderWidth: Float = 1.5f, glow: Boolean = false, borderColor: Color = Th.SurfaceLine): Modifier {
     val shape = if (corner >= 100f) CircleShape else RoundedCornerShape(corner.dp)
     return this
         .then(if (glow) Modifier.cssShadow(6f, 18f, -2f, Th.Pink.copy(alpha = 0.22f), corner) else Modifier)
@@ -72,7 +75,7 @@ fun Modifier.glass(corner: Float, borderWidth: Float = 1.5f, glow: Boolean = tru
 }
 
 /** pink accent surface (buttons, header, hero...) with the reference gradient and glow */
-fun Modifier.ruby(corner: Float, dir: GDir = GDir.BR, glow: Boolean = true): Modifier {
+fun Modifier.ruby(corner: Float, dir: GDir = GDir.BR, glow: Boolean = false): Modifier {
     val shape = if (corner >= 100f) CircleShape else RoundedCornerShape(corner.dp)
     return this
         .then(if (glow) Modifier.cssShadow(8f, 20f, -4f, Th.Pink.copy(alpha = 0.50f), corner) else Modifier)

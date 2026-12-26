@@ -42,7 +42,7 @@ private val MutedFg = Color.hsl(330f, 0.20f, 0.45f) // --muted-foreground
 private val DropShadowSm = Shadow(Color.Black.copy(alpha = 0.1f), Offset(0f, 1f), 2f)
 
 /** .fancy-card of index.css */
-fun Modifier.fancyCard(corner: Float): Modifier = this.glass(corner, 1.5f, true, Th.SurfaceLine)
+fun Modifier.fancyCard(corner: Float): Modifier = this.glass(corner, 1f, false, Th.SurfaceLine)
 
 @Composable
 fun HomeScreen(onNavigate: (String) -> Unit) {
@@ -140,15 +140,11 @@ private fun HomeHeader(onNavigate: (String) -> Unit) {
 private fun WelcomeCard(onNavigate: (String) -> Unit) {
     val shape = RoundedCornerShape(24.dp)
     Box(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 12.dp)) {
-        Box(
-            Modifier.fillMaxWidth().glowRect(
-                cssGrad(GDir.TR, Th.RubyLight.copy(alpha = 0.45f), Th.Ruby.copy(alpha = 0.35f), Th.RubyLight.copy(alpha = 0.45f)), 4f, 28f, 12f
-            )
-        ) {
+        Box(Modifier.fillMaxWidth()) {
             Box(
                 Modifier.fillMaxWidth()
-                    .cssShadow(20f, 45f, -15f, Th.Ruby.copy(alpha = 0.35f), 24f)
-                    .background(Th.Surface, shape).border(2.dp, Th.Pink, shape)
+                    .cssShadow(8f, 24f, -4f, Color.Black.copy(alpha = 0.40f), 24f)
+                    .background(Th.Surface, shape).border(1.dp, Th.SurfaceLine, shape)
             ) {
                 Box(
                     Modifier.align(Alignment.TopStart).padding(12.dp).size(32.dp)
@@ -167,26 +163,26 @@ private fun WelcomeCard(onNavigate: (String) -> Unit) {
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Lucide("star", 12.dp, Th.Pink, fill = Th.Pink)
-                        T("متجر فاخر للخدمات الرقمية", 10.5f, 800, Th.OnSurface)
+                        T("متجرك الرقمي الأول", 10.5f, 800, Th.OnSurface)
                     }
                     Spacer(Modifier.height(12.dp))
                     TA(
                         buildAnnotatedString {
-                            append("مرحباً بك في\u2005")
-                            withStyle(SpanStyle(color = Th.Pink)) { append("OVELIN MALL") }
-                            append("\u2005")
+                            append("كل خدماتك الرقمية في\u2005")
+                            withStyle(SpanStyle(color = Th.Pink)) { append("مكان واحد") }
                         },
                         24f, 900, Th.OnSurface, Modifier.fillMaxWidth(), lh = 1.25f, align = TextAlign.Center
                     )
+                    Spacer(Modifier.height(10.dp))
+                    T("شحن ألعاب، اشتراكات تطبيقات، وبطاقات رقمية، بأسعار منافسة وتسليم فوري.", 12.5f, 500, Th.OnSurfaceSoft, Modifier.fillMaxWidth(), lh = 1.6f, align = TextAlign.Center)
                     Spacer(Modifier.height(16.dp))
                     Row(
-                        Modifier.pressable(0.95f) { onNavigate("/posts") }
-                            .cssShadow(4f, 12f, -2f, Th.Pink.copy(alpha = 0.45f), 100f)
-                            .background(rubyBrush(GDir.R), CircleShape)
+                        Modifier.pressable(0.95f) { onNavigate("/categories") }
+                            .background(heroBrush(), CircleShape)
                             .padding(horizontal = 24.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        T("تصفح المنشورات", 13f, 800, Color.White)
+                        T("ابدأ التسوق", 13f, 800, Color.White)
                         Lucide("arrow-left", 16.dp, Color.White)
                     }
                 }
@@ -199,7 +195,6 @@ private fun WelcomeCard(onNavigate: (String) -> Unit) {
 private fun HomeSearchBar() {
     var query by remember { mutableStateOf("") }
     Box(Modifier.fillMaxWidth()) {
-        Box(Modifier.matchParentSize().cssShadow(0f, 18f, 4f, Th.Ruby.copy(alpha = 0.35f), 16f))
         Row(
             Modifier.fillMaxWidth().fancyCard(16f).padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -238,11 +233,9 @@ private fun HeroBlock(onNavigate: (String) -> Unit) {
         val shape = RoundedCornerShape(24.dp)
         Box(
             Modifier.fillMaxWidth()
-                .cssShadow(20f, 45f, -12f, Th.Ruby.copy(alpha = 0.6f), 24f)
-                .clip(shape).background(rubyBrush(GDir.BR)).gloss()
+                .cssShadow(8f, 24f, -4f, Color.Black.copy(alpha = 0.40f), 24f)
+                .clip(shape).background(heroBrush())
         ) {
-            Box(Modifier.align(Alignment.TopEnd).absoluteOffset(x = (-40).dp, y = (-40).dp).size(160.dp).orb(Color(0xFFFF4D6D).copy(alpha = 0.22f)))
-            Box(Modifier.align(Alignment.BottomStart).absoluteOffset(x = 40.dp, y = 40.dp).size(160.dp).orb(Color(0xFFFF4D6D).copy(alpha = 0.16f)))
             Column(Modifier.padding(12.dp)) {
                 InlineCarousel(onNavigate)
                 Spacer(Modifier.height(12.dp))
@@ -391,9 +384,9 @@ private fun FeaturesStrip() {
 @Composable
 private fun SectionTitle(title: String) {
     Box(Modifier.fillMaxWidth().padding(vertical = 20.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(cssGrad(GDir.R, Color.Transparent, Th.Pink.copy(alpha = 0.7f), Color.Transparent)))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(cssGrad(GDir.R, Color.Transparent, Th.Pink.copy(alpha = 0.25f), Color.Transparent)))
         Row(
-            Modifier.ruby(100f, GDir.R).border(1.dp, Color.White, CircleShape)
+            Modifier.background(heroBrush(), CircleShape)
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -533,7 +526,7 @@ private fun FollowSection() {
     Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 32.dp, bottom = 16.dp)) {
         Box(
             Modifier.fillMaxWidth()
-                .cssShadow(22f, 55f, -25f, Th.Ruby.copy(alpha = 0.35f), 28f)
+                .cssShadow(22f, 55f, -25f, Th.Ruby.copy(alpha = 0.0f), 28f)
                 .clip(sShape)
                 .background(Th.Surface)
                 .border(1.dp, Th.SurfaceLine, sShape)

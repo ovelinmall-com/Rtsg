@@ -37,7 +37,7 @@ fun BottomNav(current: String, onNavigate: (String) -> Unit, modifier: Modifier 
             val barShape = RoundedCornerShape(28.dp)
             Box(
                 Modifier.fillMaxWidth().height(70.dp)
-                    .cssShadow(8f, 24f, -4f, Th.Pink.copy(alpha = 0.25f), 28f)
+                    .cssShadow(8f, 24f, -4f, Th.Pink.copy(alpha = 0.0f), 28f)
                     .background(Th.Surface, barShape)
                     .border(1.dp, Th.SurfaceLine, barShape)
             ) {
@@ -62,7 +62,7 @@ private fun NavCell(item: NavDef, active: Boolean, modifier: Modifier, onNavigat
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             val shape = RoundedCornerShape(16.dp)
             val boxMod = if (active)
-                Modifier.cssShadow(6f, 14f, -4f, Th.Ruby.copy(alpha = 0.6f), 16f)
+                Modifier.cssShadow(6f, 14f, -4f, Th.Ruby.copy(alpha = 0.0f), 16f)
                     .background(Th.Pink, shape)
             else Modifier
             Box(boxMod.padding(8.dp)) {
@@ -93,7 +93,7 @@ private fun HomeCell(active: Boolean, modifier: Modifier, onNavigate: (String) -
             )
             Box(
                 Modifier.fillMaxSize()
-                    .cssShadow(10f, 25f, -8f, Th.Ruby.copy(alpha = 0.7f), 32f)
+                    .cssShadow(10f, 25f, -8f, Th.Ruby.copy(alpha = 0.0f), 32f)
                     .background(Th.Surface, CircleShape)
                     .padding(2.5.dp)
             ) {
@@ -115,7 +115,7 @@ private fun HomeCell(active: Boolean, modifier: Modifier, onNavigate: (String) -
 private fun SupportPill(active: Boolean, onNavigate: (String) -> Unit, modifier: Modifier) {
     val shape = CircleShape
     val m = if (active)
-        Modifier.cssShadow(8f, 20f, -4f, Th.Pink.copy(alpha = 0.5f), 100f)
+        Modifier.cssShadow(8f, 20f, -4f, Th.Pink.copy(alpha = 0.0f), 100f)
             .background(Th.Pink, shape)
     else
         Modifier.cssShadow(6f, 16f, -6f, Color.Black.copy(alpha = 0.25f), 100f)
@@ -183,7 +183,7 @@ fun Chatbot(modifier: Modifier = Modifier) {
         Box(
             Modifier.size(64.dp)
                 .pressable(0.95f) { uri.openUri("https://wa.me/249902288265") }
-                .cssShadow(0f, 20f, 4f, Th.Ruby.copy(alpha = 0.7f), 32f)
+                .cssShadow(0f, 20f, 4f, Th.Ruby.copy(alpha = 0.0f), 32f)
                 .drawBehind {
                     drawCircle(Th.RubyLight, radius = size.width / 2f + 1.5.dp.toPx(), style = Stroke(3.dp.toPx()))
                 }
