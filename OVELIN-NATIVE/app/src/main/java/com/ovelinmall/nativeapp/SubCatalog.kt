@@ -128,16 +128,16 @@ object SubCatalog {
             SubPlan("m", "Premium شهري", 1, 19.99, "zap", "حفظ القرآن بالذكاء الاصطناعي"),
             SubPlan("y", "Premium سنوي", 12, 239.99, "calendar", "12 شهراً", best = true))),
         SubPlatform("itqan-pos", "إتقان ITQAN POS", null, "", listOf(
-            SubPlan("m1", "شهر", 1, 0, "zap", "السعر عبر الدعم"),
-            SubPlan("m3", "3 شهور", 3, 0, "calendar", "السعر عبر الدعم"),
-            SubPlan("m6", "6 شهور", 6, 0, "calendar", "السعر عبر الدعم"),
-            SubPlan("y1", "سنة", 12, 0, "star", "السعر عبر الدعم", best = true),
-            SubPlan("y2", "سنتان", 24, 0, "crown", "السعر عبر الدعم"))),
+            SubPlan("m1", "شهر", 1, 0.0, "zap", "السعر عبر الدعم"),
+            SubPlan("m3", "3 شهور", 3, 0.0, "calendar", "السعر عبر الدعم"),
+            SubPlan("m6", "6 شهور", 6, 0.0, "calendar", "السعر عبر الدعم"),
+            SubPlan("y1", "سنة", 12, 0.0, "star", "السعر عبر الدعم", best = true),
+            SubPlan("y2", "سنتان", 24, 0.0, "crown", "السعر عبر الدعم"))),
         SubPlatform("scientific-papers", "الدفع للأوراق العلمية", null, "", listOf(
-            SubPlan("apc", "رسوم نشر بحث", 0, 0, "award", "السعر عبر الدعم"),
-            SubPlan("dl", "شراء/تحميل ورقة", 0, 0, "upload", "السعر عبر الدعم"),
-            SubPlan("sub", "رسوم تقديم بحث", 0, 0, "badge-check", "السعر عبر الدعم"),
-            SubPlan("jr", "اشتراك مجلة علمية", 0, 0, "star", "السعر عبر الدعم"))),
+            SubPlan("apc", "رسوم نشر بحث", 0, 0.0, "award", "السعر عبر الدعم"),
+            SubPlan("dl", "شراء/تحميل ورقة", 0, 0.0, "upload", "السعر عبر الدعم"),
+            SubPlan("sub", "رسوم تقديم بحث", 0, 0.0, "badge-check", "السعر عبر الدعم"),
+            SubPlan("jr", "اشتراك مجلة علمية", 0, 0.0, "star", "السعر عبر الدعم"))),
         SubPlatform("telegram-stars", "نجوم Telegram", null, "https://telegram.org/blog/telegram-stars", listOf(
             SubPlan("s50", "50 نجمة", 0, 0.99, "star", ""),
             SubPlan("s75", "75 نجمة", 0, 1.49, "star", ""),
@@ -212,11 +212,11 @@ object SubCatalog {
             SubPlan("v100", "$100", 0, 100.0, "tag", "رصيد للدفع على المواقع"),
             SubPlan("v200", "$200", 0, 200.0, "tag", "رصيد للدفع على المواقع"))),
         SubPlatform("telegram-fee", "رسوم دخول Telegram", null, "", listOf(
-            SubPlan("fee", "سداد رسوم دخول", 0, 0, "badge-check", "السعر عبر الدعم", best = true))),
+            SubPlan("fee", "سداد رسوم دخول", 0, 0.0, "badge-check", "السعر عبر الدعم", best = true))),
         SubPlatform("canva-edu", "Canva Edu Pro", null, "https://www.canva.com/education/", listOf(
-            SubPlan("m6", "6 شهور", 6, 0, "calendar", "السعر عبر الدعم"),
-            SubPlan("y1", "سنة", 12, 0, "star", "السعر عبر الدعم", best = true),
-            SubPlan("y2", "سنتان", 24, 0, "crown", "السعر عبر الدعم")))
+            SubPlan("m6", "6 شهور", 6, 0.0, "calendar", "السعر عبر الدعم"),
+            SubPlan("y1", "سنة", 12, 0.0, "star", "السعر عبر الدعم", best = true),
+            SubPlan("y2", "سنتان", 24, 0.0, "crown", "السعر عبر الدعم")))
     )
 
     fun get(slug: String): SubPlatform? = platforms.firstOrNull { it.slug == slug }
