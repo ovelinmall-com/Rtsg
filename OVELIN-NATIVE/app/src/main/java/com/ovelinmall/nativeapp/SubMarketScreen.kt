@@ -67,7 +67,7 @@ fun SubMarketScreen(slug: String, onNavigate: (String) -> Unit) {
                             T("${pl.name} — ${pick.name}", 14f, 800, SM_INK, maxLines = 2)
                             T(smDuration(pick.months), 11f, 600, Color(0xFF6B7280))
                         }
-                        T("$" + fmtMoney(pick.price) + " USD", 18f, 900, SM_RED)
+                        T(if (pick.price <= 0.0) "حسب الطلب" else "$" + fmtMoney(pick.price) + " USD", 18f, 900, SM_RED)
                     }
                     Row(
                         Modifier.padding(top = 12.dp).fillMaxWidth().alpha(if (busy) 0.6f else 1f).pressable(0.97f) {
@@ -95,7 +95,7 @@ fun SubMarketScreen(slug: String, onNavigate: (String) -> Unit) {
     }
 }
 
-private fun smDuration(m: Int) = if (m == 1) "اشتراك شهر واحد" else if (m == 12) "اشتراك سنة (12 شهراً)" else "اشتراك $m أشهر"
+private fun smDuration(m: Int) = if (m <= 0) "باقة واحدة" else if (m == 24) "اشتراك سنتين" else if (m == 1) "اشتراك شهر واحد" else if (m == 12) "اشتراك سنة (12 شهراً)" else "اشتراك $m أشهر"
 
 @Composable
 private fun SmPlanCell(p: SubPlan, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
@@ -117,11 +117,14 @@ private fun SmPlanCell(p: SubPlan, on: Boolean, modifier: Modifier, onClick: () 
             T(p.name, 13f, 900, if (on) SM_RED else SM_INK, align = TextAlign.Center, lh = 1.25f, maxLines = 2)
             if (p.note.isNotEmpty()) T(p.note, 10f, 500, Color(0xFF6B7280), Modifier.padding(top = 2.dp), align = TextAlign.Center, lh = 1.3f, maxLines = 2)
             Spacer(Modifier.height(8.dp))
-            T(if (p.months == 1) "شهر" else if (p.months == 12) "سنة" else "${p.months} أشهر", 10f, 700, SM_RED_DARK,
+            T(if (p.months <= 0) "باقة" else if (p.months == 1) "شهر" else if (p.months == 12) "سنة" else if (p.months == 24) "سنتان" else "${p.months} أشهر", 10f, 700, SM_RED_DARK,
                 Modifier.background(Color(0xFFFEE2E2), CircleShape).padding(horizontal = 10.dp, vertical = 2.dp))
             Spacer(Modifier.height(6.dp))
-            T("$" + fmtMoney(p.price), 20f, 900, SM_RED, lh = 1.1f)
-            T("USD", 9f, 700, Color(0xFF9CA3AF))
+            if (p.price <= 0.0) T("حسب الطلب", 15f, 900, SM_RED, lh = 1.1f)
+            else {
+                T("$" + fmtMoney(p.price), 20f, 900, SM_RED, lh = 1.1f)
+                T("USD", 9f, 700, Color(0xFF9CA3AF))
+            }
         }
         if (p.best) T("الأكثر طلباً", 9f, 900, Color.White, Modifier.align(AbsoluteAlignment.TopRight).padding(8.dp)
             .background(cssGrad(GDir.R, Color(0xFFEF4444), Color(0xFFBE185D)), CircleShape).padding(horizontal = 8.dp, vertical = 2.dp))

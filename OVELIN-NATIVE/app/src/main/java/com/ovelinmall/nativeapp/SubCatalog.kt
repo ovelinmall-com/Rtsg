@@ -75,7 +75,148 @@ object SubCatalog {
             SubPlan("std", "Standard شهري", 1, 13.34, "star", "أسعار تقريبية (AED 48.99)"),
             SubPlan("prem", "Premium شهري", 1, 17.70, "crown", "4K • Dolby Atmos (AED 64.99)", best = true),
             SubPlan("ystd", "Standard سنوي", 12, 133.4, "calendar", "شهران مجاناً"),
-            SubPlan("yprem", "Premium سنوي", 12, 177.0, "calendar", "شهران مجاناً")))
+            SubPlan("yprem", "Premium سنوي", 12, 177.0, "calendar", "شهران مجاناً"))),
+        SubPlatform("playstation-plus", "PlayStation Plus", null, "https://www.playstation.com/ps-plus/", listOf(
+            SubPlan("ess", "Essential شهري", 1, 10.99, "zap", "لعب أونلاين + ألعاب شهرية"),
+            SubPlan("ext", "Extra شهري", 1, 16.99, "star", "مكتبة ألعاب كبيرة", best = true),
+            SubPlan("pre", "Premium شهري", 1, 19.99, "crown", "ألعاب كلاسيكية + بث سحابي"),
+            SubPlan("ess3", "Essential 3 أشهر", 3, 27.99, "calendar", "3 أشهر"),
+            SubPlan("ext3", "Extra 3 أشهر", 3, 43.99, "calendar", "3 أشهر"),
+            SubPlan("pre3", "Premium 3 أشهر", 3, 54.99, "calendar", "3 أشهر"))),
+        SubPlatform("xbox-game-pass", "Xbox Game Pass", null, "https://www.xbox.com/xbox-game-pass", listOf(
+            SubPlan("ess", "Essential", 1, 9.99, "zap", "لعب أونلاين + ألعاب"),
+            SubPlan("pre", "Premium", 1, 14.99, "star", "مكتبة أكبر", best = true),
+            SubPlan("ult", "Ultimate", 1, 29.99, "crown", "ألعاب من أول يوم + سحابي"))),
+        SubPlatform("discord-nitro", "Discord Nitro", null, "https://discord.com/nitro", listOf(
+            SubPlan("basic", "Nitro Basic شهري", 1, 2.99, "zap", "إيموجي ورفع ملفات أكبر"),
+            SubPlan("nitro", "Nitro شهري", 1, 9.99, "sparkles", "كل المزايا + بث HD", best = true),
+            SubPlan("basicy", "Nitro Basic سنوي", 12, 29.99, "calendar", "12 شهراً"),
+            SubPlan("nitroy", "Nitro سنوي", 12, 99.99, "calendar", "12 شهراً"))),
+        SubPlatform("duolingo", "Duolingo", null, "https://www.duolingo.com/super", listOf(
+            SubPlan("sm", "Super شهري", 1, 13.99, "zap", "بدون إعلانات"),
+            SubPlan("sy", "Super سنوي", 12, 95.99, "calendar", "12 شهراً", best = true),
+            SubPlan("fam", "Super Family سنوي", 12, 119.99, "users", "حتى 6 أشخاص"),
+            SubPlan("max", "Max سنوي", 12, 167.99, "crown", "ميزات الذكاء الاصطناعي"))),
+        SubPlatform("crunchyroll", "Crunchyroll", null, "https://www.crunchyroll.com/welcome", listOf(
+            SubPlan("fan", "Fan", 1, 9.99, "zap", "أنمي بلا إعلانات"),
+            SubPlan("mega", "Mega Fan", 1, 13.99, "star", "أوفلاين • 4 شاشات", best = true),
+            SubPlan("ult", "Ultimate Fan", 1, 17.99, "crown", "6 شاشات + مزايا"))),
+        SubPlatform("apple-tv", "Apple TV", null, "https://tv.apple.com/", listOf(
+            SubPlan("m", "Apple TV شهري", 1, 12.99, "star", "بدون إعلانات • 4K", best = true))),
+        SubPlatform("google-ai", "Gemini (Google AI)", null, "https://gemini.google/subscriptions/", listOf(
+            SubPlan("plus", "AI Plus", 1, 4.99, "zap", "وصول أكبر لـ Gemini • 200GB"),
+            SubPlan("pro", "AI Pro", 1, 19.99, "star", "5TB • YouTube Premium Lite", best = true),
+            SubPlan("proy", "AI Pro سنوي", 12, 199.99, "calendar", "12 شهراً"),
+            SubPlan("u100", "AI Ultra 5x", 1, 99.99, "sparkles", "5 أضعاف حدود Pro"),
+            SubPlan("u200", "AI Ultra 20x", 1, 199.99, "crown", "20 ضعف حدود Pro"))),
+        SubPlatform("starzplay", "STARZPLAY", null, "https://starzplay.com/", listOf(
+            SubPlan("m", "شهري", 1, 9.99, "play", "سعر تقريبي — يختلف حسب الدولة", best = true))),
+        SubPlatform("claude", "Claude", null, "https://claude.com/pricing", listOf(
+            SubPlan("max5", "Max 5x", 1, 100.0, "sparkles", "5 أضعاف استخدام Pro", best = true),
+            SubPlan("max20", "Max 20x", 1, 200.0, "crown", "20 ضعف استخدام Pro"))),
+        SubPlatform("adobe-cc", "Adobe Creative Cloud", null, "https://www.adobe.com/creativecloud/plans.html", listOf(
+            SubPlan("ps", "Photoshop", 1, 22.99, "star", "تطبيق واحد • سنوي يُدفع شهرياً"),
+            SubPlan("photo", "Photography", 1, 19.99, "award", "Lightroom + Photoshop"),
+            SubPlan("acro", "Acrobat Pro", 1, 19.99, "badge-check", "PDF احترافي"),
+            SubPlan("pro", "Creative Cloud Pro", 1, 69.99, "crown", "أكثر من 20 تطبيقاً", best = true))),
+        SubPlatform("nordvpn", "NordVPN", null, "https://nordvpn.com/pricing/", listOf(
+            SubPlan("bm", "Basic شهري", 1, 14.99, "shield-check", "حماية VPN"),
+            SubPlan("b1", "Basic سنة", 12, 65.88, "calendar", "12 شهراً", best = true),
+            SubPlan("b2", "Basic سنتان", 24, 94.23, "calendar", "24 شهراً + أشهر مجانية"),
+            SubPlan("cm", "Complete شهري", 1, 19.99, "lock", "VPN + مدير كلمات مرور"))),
+        SubPlatform("tarteel-premium", "Tarteel Premium", null, "https://www.tarteel.ai/pricing", listOf(
+            SubPlan("m", "Premium شهري", 1, 19.99, "zap", "حفظ القرآن بالذكاء الاصطناعي"),
+            SubPlan("y", "Premium سنوي", 12, 239.99, "calendar", "12 شهراً", best = true))),
+        SubPlatform("itqan-pos", "إتقان ITQAN POS", null, "", listOf(
+            SubPlan("m1", "شهر", 1, 0, "zap", "السعر عبر الدعم"),
+            SubPlan("m3", "3 شهور", 3, 0, "calendar", "السعر عبر الدعم"),
+            SubPlan("m6", "6 شهور", 6, 0, "calendar", "السعر عبر الدعم"),
+            SubPlan("y1", "سنة", 12, 0, "star", "السعر عبر الدعم", best = true),
+            SubPlan("y2", "سنتان", 24, 0, "crown", "السعر عبر الدعم"))),
+        SubPlatform("scientific-papers", "الدفع للأوراق العلمية", null, "", listOf(
+            SubPlan("apc", "رسوم نشر بحث", 0, 0, "award", "السعر عبر الدعم"),
+            SubPlan("dl", "شراء/تحميل ورقة", 0, 0, "upload", "السعر عبر الدعم"),
+            SubPlan("sub", "رسوم تقديم بحث", 0, 0, "badge-check", "السعر عبر الدعم"),
+            SubPlan("jr", "اشتراك مجلة علمية", 0, 0, "star", "السعر عبر الدعم"))),
+        SubPlatform("telegram-stars", "نجوم Telegram", null, "https://telegram.org/blog/telegram-stars", listOf(
+            SubPlan("s50", "50 نجمة", 0, 0.99, "star", ""),
+            SubPlan("s75", "75 نجمة", 0, 1.49, "star", ""),
+            SubPlan("s100", "100 نجمة", 0, 1.99, "star", ""),
+            SubPlan("s150", "150 نجمة", 0, 2.99, "star", ""),
+            SubPlan("s250", "250 نجمة", 0, 4.99, "star", ""),
+            SubPlan("s350", "350 نجمة", 0, 6.99, "star", ""),
+            SubPlan("s500", "500 نجمة", 0, 9.99, "star", "", best = true),
+            SubPlan("s750", "750 نجمة", 0, 14.99, "star", ""),
+            SubPlan("s1000", "1000 نجمة", 0, 19.99, "star", ""),
+            SubPlan("s1500", "1500 نجمة", 0, 29.99, "star", ""))),
+        SubPlatform("freepik", "Freepik", null, "https://www.freepik.com/pricing", listOf(
+            SubPlan("pm", "Premium شهري", 1, 20.0, "zap", "ستوك + ذكاء اصطناعي"),
+            SubPlan("py", "Premium سنوي", 12, 174.0, "calendar", "12 شهراً", best = true),
+            SubPlan("lm", "Premium+ شهري", 1, 45.0, "star", "رصيد أكبر"),
+            SubPlan("ly", "Premium+ سنوي", 12, 405.0, "calendar", "12 شهراً"))),
+        SubPlatform("capcut-pro", "CapCut Pro", null, "https://www.capcut.com/pricing", listOf(
+            SubPlan("pm", "Pro شهري", 1, 19.99, "zap", "حساب جاهز"),
+            SubPlan("py", "Pro سنوي", 12, 179.99, "calendar", "12 شهراً", best = true),
+            SubPlan("um", "Ultra شهري", 1, 79.0, "crown", "رصيد ذكاء اصطناعي أعلى"))),
+        SubPlatform("perplexity-pro", "Perplexity", null, "https://www.perplexity.ai/pro", listOf(
+            SubPlan("pm", "Pro شهري", 1, 20.0, "zap", "بحث بالذكاء الاصطناعي"),
+            SubPlan("py", "Pro سنوي", 12, 200.0, "calendar", "12 شهراً", best = true),
+            SubPlan("mm", "Max شهري", 1, 200.0, "crown", "أعلى حدود"),
+            SubPlan("my", "Max سنوي", 12, 2000.0, "calendar", "12 شهراً"))),
+        SubPlatform("manus-pro", "Manus", null, "https://manus.im/pricing", listOf(
+            SubPlan("st", "Standard", 1, 20.0, "zap", "4000 رصيد شهرياً"),
+            SubPlan("pl", "Plus", 1, 40.0, "star", "8000 رصيد شهرياً", best = true),
+            SubPlan("ex", "Extended", 1, 200.0, "crown", "40000 رصيد شهرياً"))),
+        SubPlatform("envato-elements", "Envato Elements", null, "https://elements.envato.com/pricing", listOf(
+            SubPlan("cm", "Core شهري", 1, 39.0, "zap", "تحميل غير محدود"),
+            SubPlan("cy", "Core سنوي", 12, 198.0, "calendar", "12 شهراً", best = true),
+            SubPlan("pm", "Plus شهري", 1, 59.0, "star", "رصيد AI أكبر"),
+            SubPlan("py", "Plus سنوي", 12, 468.0, "calendar", "12 شهراً"))),
+        SubPlatform("zoom-pro", "Zoom", null, "https://www.zoom.com/en/pricing", listOf(
+            SubPlan("pm", "Pro شهري", 1, 16.99, "zap", "اجتماعات حتى 30 ساعة"),
+            SubPlan("py", "Pro سنوي", 12, 169.92, "calendar", "12 شهراً", best = true),
+            SubPlan("bm", "Business شهري", 1, 21.99, "star", "300 مشارك"),
+            SubPlan("by", "Business سنوي", 12, 219.96, "calendar", "12 شهراً"))),
+        SubPlatform("linkedin-premium", "LinkedIn Premium", null, "https://www.linkedin.com/premium/products/", listOf(
+            SubPlan("cm", "Career شهري", 1, 39.99, "zap", "للباحثين عن عمل"),
+            SubPlan("cy", "Career سنوي", 12, 239.88, "calendar", "12 شهراً", best = true),
+            SubPlan("bm", "Business شهري", 1, 69.99, "star", "للأعمال"),
+            SubPlan("by", "Business سنوي", 12, 539.88, "calendar", "12 شهراً"))),
+        SubPlatform("autodesk", "Autodesk", null, "https://www.autodesk.com/products", listOf(
+            SubPlan("lt", "AutoCAD LT سنوي", 12, 410.0, "zap", "رسم ثنائي الأبعاد"),
+            SubPlan("acad", "AutoCAD سنوي", 12, 1575.0, "star", "رسم 2D و3D", best = true),
+            SubPlan("aec", "AEC Collection سنوي", 12, 2260.0, "crown", "حزمة العمارة والإنشاء"))),
+        SubPlatform("notion", "Notion", null, "https://www.notion.com/pricing", listOf(
+            SubPlan("plus", "Plus شهري", 1, 10.0, "zap", "للأفراد والفرق الصغيرة"),
+            SubPlan("biz", "Business شهري", 1, 20.0, "star", "للشركات", best = true))),
+        SubPlatform("camscanner", "CamScanner", null, "https://www.camscanner.com/premium", listOf(
+            SubPlan("m", "Premium شهري", 1, 4.99, "zap", "مسح بلا علامة مائية"),
+            SubPlan("y", "Premium سنوي", 12, 49.99, "calendar", "12 شهراً", best = true))),
+        SubPlatform("ilovepdf", "iLovePDF", null, "https://www.ilovepdf.com/pricing", listOf(
+            SubPlan("m", "Premium شهري", 1, 9.0, "zap", "كل الأدوات"),
+            SubPlan("y", "Premium سنوي", 12, 60.0, "calendar", "12 شهراً", best = true))),
+        SubPlatform("starlink-bills", "سداد فواتير Starlink", null, "https://www.starlink.com/plans", listOf(
+            SubPlan("r100", "Residential 100 Mbps", 1, 50.0, "zap", "فاتورة شهرية"),
+            SubPlan("r200", "Residential 200 Mbps", 1, 80.0, "star", "فاتورة شهرية", best = true),
+            SubPlan("rmax", "Residential Max", 1, 120.0, "crown", "فاتورة شهرية"),
+            SubPlan("roam", "Roam إقليمي", 1, 150.0, "sparkles", "فاتورة شهرية"))),
+        SubPlatform("visa-payments", "الدفع عبر Visa", null, "", listOf(
+            SubPlan("v5", "$5", 0, 5.0, "tag", "رصيد للدفع على المواقع"),
+            SubPlan("v10", "$10", 0, 10.0, "tag", "رصيد للدفع على المواقع"),
+            SubPlan("v15", "$15", 0, 15.0, "tag", "رصيد للدفع على المواقع"),
+            SubPlan("v20", "$20", 0, 20.0, "tag", "رصيد للدفع على المواقع"),
+            SubPlan("v25", "$25", 0, 25.0, "tag", "رصيد للدفع على المواقع"),
+            SubPlan("v30", "$30", 0, 30.0, "tag", "رصيد للدفع على المواقع"),
+            SubPlan("v50", "$50", 0, 50.0, "tag", "رصيد للدفع على المواقع", best = true),
+            SubPlan("v75", "$75", 0, 75.0, "tag", "رصيد للدفع على المواقع"),
+            SubPlan("v100", "$100", 0, 100.0, "tag", "رصيد للدفع على المواقع"),
+            SubPlan("v200", "$200", 0, 200.0, "tag", "رصيد للدفع على المواقع"))),
+        SubPlatform("telegram-fee", "رسوم دخول Telegram", null, "", listOf(
+            SubPlan("fee", "سداد رسوم دخول", 0, 0, "badge-check", "السعر عبر الدعم", best = true))),
+        SubPlatform("canva-edu", "Canva Edu Pro", null, "https://www.canva.com/education/", listOf(
+            SubPlan("m6", "6 شهور", 6, 0, "calendar", "السعر عبر الدعم"),
+            SubPlan("y1", "سنة", 12, 0, "star", "السعر عبر الدعم", best = true),
+            SubPlan("y2", "سنتان", 24, 0, "crown", "السعر عبر الدعم")))
     )
 
     fun get(slug: String): SubPlatform? = platforms.firstOrNull { it.slug == slug }

@@ -150,6 +150,7 @@ fun DepositStepTwo(method: String, icon: String, badge: String, gradient: List<C
                 }
             }
         }
+        val account = WalletConfig.accounts?.get(WalletConfig.methodId(icon))
         if (WalletConfig.accounts != null && account == null) T("طريقة الدفع دي غير متاحة حالياً", 12f, 700, R700)
         BigButton("التالي — رفع الإيصال →", account != null && (amount.toDoubleOrNull() ?: 0.0) > 0, onNext)
     }

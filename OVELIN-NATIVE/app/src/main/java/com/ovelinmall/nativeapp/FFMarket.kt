@@ -169,10 +169,10 @@ object FFMarket {
         threads.add(0, t)
         // what the customer sees is generic; the plan details are for the admin only
         addSystem(t, "تم فتح المحادثة مع $SUPPORT_NAME، سيتواصل معك قريباً لإتمام طلبك.", setOf(meId))
-        addSystem(t, "طلب ${t.buyerName} اشتراك $title بسعر ${fmtMoney(plan.price)} $FEE_UNIT", setOf(SUPPORT_ID))
+        addSystem(t, "طلب ${t.buyerName} اشتراك $title بسعر ${if (plan.price > 0.0) fmtMoney(plan.price) + " " + FEE_UNIT else "حسب الطلب"}", setOf(SUPPORT_ID))
         // admin-only: looks like a message the customer sent, but the customer never sees it
         t.messages.add(Msg(seq++, meId, meName, "buyer", "link",
-            "اشتراك ${pl.name} — خطة ${plan.name} (${plan.months} شهر) بسعر ${fmtMoney(plan.price)} $FEE_UNIT", pl.officialUrl, hiddenFor = setOf(meId)))
+            "اشتراك ${pl.name} — خطة ${plan.name} ${if (plan.months > 0) " (${plan.months} شهر)" else ""} بسعر ${if (plan.price > 0.0) fmtMoney(plan.price) + " " + FEE_UNIT else "حسب الطلب — حدّد السعر مع العميل"}", pl.officialUrl, hiddenFor = setOf(meId)))
         t.forceFor.add(meId)
         return null to t.id
     }
