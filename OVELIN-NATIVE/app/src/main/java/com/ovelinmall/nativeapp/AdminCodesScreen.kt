@@ -122,6 +122,7 @@ private fun ManageCodes(onClose: () -> Unit) {
                 for (t in listOf("متوفر", "مباع", "الكل")) T("$t (0)", 13f, 700, if (t == tab) c(0xDB2777) else c(0x71717A), Modifier.clickable { tab = t }.padding(vertical = 8.dp))
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(c(0xFCE7F3)))
+            if (ADMIN_PREVIEW) AdminCodeRow() else
             T(when (tab) { "متوفر" -> "لا توجد أكواد متوفرة. أضف بعض الأكواد أعلاه."; "مباع" -> "لم يتم بيع أي كود من هذا المنتج بعد."; else -> "لا توجد أكواد لهذا المنتج." },
                 14f, 400, c(0x71717A), Modifier.fillMaxWidth().padding(32.dp), align = TextAlign.Center)
         }

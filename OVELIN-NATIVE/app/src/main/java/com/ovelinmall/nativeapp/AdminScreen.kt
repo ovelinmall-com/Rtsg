@@ -21,7 +21,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 /** true = show the admin button without a session (review builds only). Set false before publishing. */
-const val ADMIN_PREVIEW = true
+const val ADMIN_PREVIEW = false
 
 private fun c(v: Long) = Color(0xFF000000 or v)
 private val r8 = RoundedCornerShape(8.dp)
@@ -85,7 +85,7 @@ system|settings|الاتصالات الخارجية
 """.trim().lines().map { it.split('|') }
 
 private val LINKS = listOf(
-    "/admin/freefire-accounts" to "🎮 حسابات FF", "/admin/codes" to "🔑 أكواد FF", "/admin/codes?platform=PUBG+Codes" to "🎮 أكواد PUBG",
+    "/admin/freefire-accounts" to "🎮 حسابات FF", "/admin/subs-market" to "💳 خطط الاشتراكات", "/admin/codes" to "🔑 أكواد FF", "/admin/codes?platform=PUBG+Codes" to "🎮 أكواد PUBG",
     "/admin/smm-services" to "📣 خدمات الرشق", "/admin/smm-services-2" to "📣 خدمات الرشق 2", "/admin/profits" to "💰 أرباحي",
     "/admin/analytics" to "📊 تحليلات", "/admin/fraud" to "🛡️ الاحتيال", "/admin/flash-sales" to "⚡ عروض سريعة",
     "/admin/subscriptions" to "🔁 اشتراكات", "/admin/spin" to "🎡 عجلة الحظ", "/admin/abtests" to "🧪 A/B"
@@ -125,8 +125,34 @@ fun AdminScreen(onNavigate: (String) -> Unit) {
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 40.dp)) {
             val mode = when (tab) { "ff-direct-codes" -> "freefire"; "fortnite-codes" -> "fortnite"; "valorant-codes" -> "valorant"; "pubg-codes" -> "pubg"; else -> null }
+            if (mode == null && !tab.endsWith("-pricing") && tab.removeSuffix("-orders") !in GAME_PLATFORMS && tab !in listOf("analytics", "activity", "db-usage", "system-alerts", "system", "transactions", "active-users", "posts", "status", "achievements", "prizes", "travel", "giftcards", "limited-admins", "faq", "service-maintenance", "support", "notify", "stats", "deposit-requests", "orders", "users", "products", "referral-withdrawals", "payment-methods", "settings")) T("⚠️ القسم ده لسه ما مربوط بالسيرفر: القوائم الفاضية والأصفار ما حقيقية، والأزرار ما بتحفظ", 12f, 700, androidx.compose.ui.graphics.Color(0xFFB45309))
             val pricing = if (tab.endsWith("-pricing")) PRICING[tab.removeSuffix("-pricing")] else null
-            if (mode != null) key(mode) { DirectCodesTab(mode) }
+            if (mode != null) key(mode) { AdminCodesLive(mode) }
+            else if (tab.endsWith("-orders") && tab.removeSuffix("-orders") in GAME_PLATFORMS) key(tab) { AdminGameOrdersLive(tab.removeSuffix("-orders")) }
+            else if (pricing != null) key(tab) { AdminPricingLive(pricing[1], pricing[3]) }
+            else if (tab == "analytics") AdminAnalyticsLive()
+            else if (tab == "activity") AdminActivityLive()
+            else if (tab == "db-usage") AdminDbLive()
+            else if (tab == "system-alerts") AdminAlertsLive()
+            else if (tab == "transactions") AdminTransactionsLive()
+            else if (tab == "active-users") AdminActiveUsersLive()
+            else if (tab == "posts") AdminPostsLive()
+            else if (tab == "status") AdminStatusLive()
+            else if (tab == "achievements") AdminAchievementsLive()
+            else if (tab == "prizes") AdminPrizesLive()
+            else if (tab == "travel") AdminTravelLive()
+            else if (tab == "giftcards") AdminGiftLive()
+            else if (tab == "limited-admins") AdminLimitedLive()
+            else if (tab == "faq") AdminFaqLive()
+            else if (tab == "service-maintenance") AdminMaintenanceLive()
+            else if (tab == "support") AdminSupportLive()
+            else if (tab == "notify") AdminNotifyLive()
+            else if (tab == "orders") AdminOrdersLive()
+            else if (tab == "users") { AdminTopupLive(); AdminUsersLive() }
+            else if (tab == "referral-withdrawals") AdminWithdrawalsLive()
+            else if (tab == "payment-methods") AdminPaymentsLive()
+            else if (tab == "settings") { AdminSettingsLive(); AdminMoreSettings() }
+            else if (tab == "products") { AdminAddProduct(); AdminProductsLive() }
             else if (tab in listOf("orders", "transactions", "service-maintenance", "achievements")) key(tab) { AdminBatchTab2(tab) }
             else if (tab in listOf("stats", "active-users", "referral-withdrawals")) key(tab) { AdminBatchTab3(tab) { tab = it } }
             else if (tab == "payment-methods") AdminPaymentMethodsTab()
@@ -135,7 +161,7 @@ fun AdminScreen(onNavigate: (String) -> Unit) {
             else if (tab in BATCH6_TABS) key(tab) { AdminBatchTab6(tab) }
             else if (tab in BATCH7_TABS) key(tab) { AdminBatchTab7(tab) }
             else if (tab == "settings") AdminSettingsTab()
-            else if (tab in BATCH_TABS) key(tab) { AdminBatchTab(tab); if (ADMIN_PREVIEW) AdminSavedRow(tab) }
+            else if (tab in BATCH_TABS) key(tab) { AdminBatchTab(tab); if (ADMIN_PREVIEW) when (tab) { "status" -> AdminStatusRow(); "giftcards" -> AdminGiftRow(); else -> AdminSavedRow(tab) } }
             else if (pricing != null) key(tab) { PricingTab(pricing) }
             else if (tab.endsWith("-orders") && tab.removeSuffix("-orders") in ORDER_GAMES) key(tab) { GameOrdersTab(tab.removeSuffix("-orders")) }
             else T("الصفحة دي لسه ما اتحوّلت", 14f, 400, Th.OnSurfaceMuted, Modifier.fillMaxWidth().padding(vertical = 48.dp), align = TextAlign.Center)

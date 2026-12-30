@@ -68,6 +68,7 @@ fun AdminSubscriptionsScreen(onNavigate: (String) -> Unit) {
                     Spacer(Modifier.weight(1f))
                     Box(Modifier.line(Color.White, 0xFBCFE8, CircleShape).padding(6.dp)) { Lucide("refresh-cw", 14.dp, c(0xEC4899)) }
                 }
+                if (ADMIN_PREVIEW) AdminCustomerSubCard() else
                 Empty("users", "لا توجد اشتراكات", null)
             }
         }

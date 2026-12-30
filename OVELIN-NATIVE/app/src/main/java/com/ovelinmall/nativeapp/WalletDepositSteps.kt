@@ -6,6 +6,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,7 +30,7 @@ private val R900 = Color(0xFF7F1D1D)
 private fun w(a: Float) = Color.White.copy(alpha = a)
 
 /** القيمة الافتراضية لسعر الصرف في كود الموقع */
-private fun usdAmount(amount: String, binance: Boolean): Double = (amount.toDoubleOrNull() ?: 0.0) / (if (binance) 1.0 else 800.0)
+private fun usdAmount(amount: String, binance: Boolean): Double = (amount.toDoubleOrNull() ?: 0.0) / (if (binance) 1.0 else WalletConfig.rate ?: Double.POSITIVE_INFINITY)
 private fun dollars(v: Double) = "$" + String.format(java.util.Locale.US, "%,.2f", v)
 
 @Composable
@@ -94,9 +95,11 @@ fun DepositStepTwo(method: String, icon: String, badge: String, gradient: List<C
                 Box(Modifier.background(w(0.22f), RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 4.dp)) { T(badge, 10f, 900, w(0.9f)) }
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(cssGrad(GDir.R, Color.Transparent, w(0.3f), Color.Transparent)))
-            GlassPanel("اسم الحساب", "—")
-            GlassPanel(if (binance) "ايدي الحساب" else "رقم الحساب", "—") {
-                Row(Modifier.background(w(0.2f), RoundedCornerShape(12.dp)).border(1.dp, w(0.3f), RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val account = WalletConfig.accounts?.get(WalletConfig.methodId(icon))
+            val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+            GlassPanel("اسم الحساب", account?.name ?: "—")
+            GlassPanel(if (binance) "ايدي الحساب" else "رقم الحساب", account?.number ?: "—") {
+                Row(Modifier.clickable { account?.let { clipboard.setText(androidx.compose.ui.text.AnnotatedString(it.number)) } }.background(w(0.2f), RoundedCornerShape(12.dp)).border(1.dp, w(0.3f), RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     T("نسخ", 11f, 900, Color.White)
                 }
             }
@@ -143,16 +146,24 @@ fun DepositStepTwo(method: String, icon: String, badge: String, gradient: List<C
                 }
                 Column(Modifier.background(Color.White, RoundedCornerShape(12.dp)).border(1.dp, Color(0xFFFFE4E6), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp)) {
                     T("سعر الصرف المعتمد", 9f, 600, Color(0xFF64748B))
-                    T("\u20661 USD = 800 SDG\u2069", 12f, 900, Color(0xFF9F1239))
+                    T("\u20661 USD = " + (WalletConfig.rate?.toLong() ?: "—") + " SDG\u2069", 12f, 900, Color(0xFF9F1239))
                 }
             }
         }
-        BigButton("التالي — رفع الإيصال →", (amount.toDoubleOrNull() ?: 0.0) > 0, onNext)
+        if (WalletConfig.accounts != null && account == null) T("طريقة الدفع دي غير متاحة حالياً", 12f, 700, R700)
+        BigButton("التالي — رفع الإيصال →", account != null && (amount.toDoubleOrNull() ?: 0.0) > 0, onNext)
     }
 }
 
 @Composable
 fun DepositStepThree(method: String, icon: String, amount: String, onBack: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    var picked by remember { mutableStateOf<android.net.Uri?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var sent by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val picker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { if (it != null) { picked = it; error = null } }
     val box = RoundedCornerShape(16.dp)
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         BackLink(onBack)
@@ -163,23 +174,38 @@ fun DepositStepThree(method: String, icon: String, amount: String, onBack: () ->
                 AsyncImage("file:///android_asset/payment/$icon.jpg", null, Modifier.size(48.dp).clip(box).border(2.dp, R100, box), contentScale = ContentScale.Crop)
                 Column(Modifier.weight(1f)) {
                     T(method, 14f, 900, R900)
-                    T("اسم الحساب: —", 10f, 600, Color(0xFF475569))
-                    T("—", 11f, 400, R700)
+                    T("اسم الحساب: " + (WalletConfig.accounts?.get(WalletConfig.methodId(icon))?.name ?: "—"), 10f, 600, Color(0xFF475569))
+                    T(WalletConfig.accounts?.get(WalletConfig.methodId(icon))?.number ?: "—", 11f, 400, R700)
                 }
                 T(dollars(usdAmount(amount, icon == "binance")) + " USD", 24f, 400, R900)
             }
         }
         T("صورة الإيصال", 14f, 900, R900)
         Column(
-            Modifier.fillMaxWidth().border(2.dp, R200, box).padding(vertical = 32.dp),
+            Modifier.fillMaxWidth().clickable(enabled = !busy && !sent) { picker.launch("image/*") }.border(2.dp, R200, box).padding(vertical = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Lucide("image-up", 32.dp, R400)
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                T("اضغط لرفع صورة الإيصال", 14f, 700, R700)
+                if (picked != null) AsyncImage(picked, null, Modifier.height(160.dp))
+                T(if (picked != null) "تم اختيار الصورة — اضغط لتغييرها" else "اضغط لرفع صورة الإيصال", 14f, 700, R700)
                 T("PNG أو JPG · حتى 20 ميجا", 11f, 400, R400)
             }
         }
-        BigButton("تأكيد طلب الشحن", false) {}
+        error?.let { T(it, 12f, 700, R700) }
+        if (sent) T("طلبك قيد المراجعة", 16f, 900, Color(0xFF15803D))
+        BigButton(if (busy) "جاري الإرسال…" else "تأكيد طلب الشحن", picked != null && !busy && !sent) {
+            val uri = picked ?: return@BigButton
+            busy = true; error = null
+            scope.launch {
+                val path = runCatching { Session.uploadReceipt(receiptJpeg(context, uri)) }.getOrNull()
+                error = if (path == null) "فشل رفع الصورة" else Session.send("/api/wallet/deposit", org.json.JSONObject()
+                    .put("method", WalletConfig.methodId(icon))
+                    .put("amount", String.format(java.util.Locale.US, "%.2f", amount.toDouble()))
+                    .put("receiptPath", path))
+                busy = false
+                if (error == null) { sent = true; WalletConfig.version++ }
+            }
+        }
     }
 }

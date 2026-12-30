@@ -193,9 +193,15 @@ fun ProductScreen(id: Int, onNavigate: (String) -> Unit, onBack: () -> Unit) {
                     Field(target, "مثال: @ovelin أو https://...") { target = it }
                     T("ملاحظات (اختياري)", 12f, 600, Deep)
                     Field(notes, "أي تفاصيل إضافية تساعدنا", 3) { notes = it }
-                    T("سجّل الدخول للطلب", 16f, 700, Color.White, Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Grad).clickable { onNavigate("/login") }.padding(vertical = 12.dp), align = TextAlign.Center)
+                    BuyButton(id, price ?: p.price, target, notes, onNavigate)
+                    AddToCartButton(id, target, notes, onNavigate)
                 }
             }
         }
     }
+}
+
+@Composable
+fun PurchaseButton(label: String, onClick: () -> Unit) {
+    T(label, 16f, 700, Color.White, Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Grad).clickable(onClick = onClick).padding(vertical = 12.dp), align = TextAlign.Center)
 }

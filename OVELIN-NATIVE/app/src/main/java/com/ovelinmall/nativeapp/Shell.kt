@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 
 private class NavDef(val href: String, val icon: String, val label: String)
 
-private val NAV_LEFT = listOf(NavDef("/posts", "newspaper", "المنشورات"), NavDef("/orders", "shopping-bag", "طلباتي"))
+private val NAV_LEFT = listOf(NavDef("/cart", "shopping-cart", "السلة"), NavDef("/orders", "shopping-bag", "طلباتي"))
 private val NAV_RIGHT = listOf(NavDef("/wallet", "wallet", "المحفظة"), NavDef("/account", "user", "حسابي"))
 
 /** components/layout/BottomNav.tsx (badges need login → added with the Auth stage) */

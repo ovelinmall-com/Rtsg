@@ -1,5 +1,6 @@
 package com.ovelinmall.nativeapp
 
+import kotlinx.coroutines.launch
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -288,6 +289,7 @@ private fun Leaderboard(list: List<Leader>) {
 
 @Composable
 private fun LogoutDialog(onClose: () -> Unit) {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     Dialog(onDismissRequest = onClose) {
         CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
         Column(Modifier.fillMaxWidth().background(Color.White, r24).border(1.dp, P200, r24).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -296,7 +298,7 @@ private fun LogoutDialog(onClose: () -> Unit) {
             T("هل أنت متأكد من رغبتك في تسجيل الخروج من حسابك؟\nستحتاج إلى إعادة تسجيل الدخول للوصول إلى حسابك مرة أخرى.", 14f, 400, P700.copy(alpha = 0.8f), Modifier.padding(vertical = 8.dp), align = TextAlign.Center)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.weight(1f).clickable(onClick = onClose).border(1.dp, P200, r16).padding(vertical = 12.dp), contentAlignment = Alignment.Center) { T("إلغاء", 14f, 700, c(0x9D174D)) }
-                Box(Modifier.weight(1f).clickable(onClick = onClose).background(cssGrad(GDir.L, P600, R600), r16).padding(vertical = 12.dp), contentAlignment = Alignment.Center) { T("تسجيل الخروج", 14f, 700, Color.White) }
+                Box(Modifier.weight(1f).clickable { scope.launch { Session.logout(); onClose() } }.background(cssGrad(GDir.L, P600, R600), r16).padding(vertical = 12.dp), contentAlignment = Alignment.Center) { T("تسجيل الخروج", 14f, 700, Color.White) }
             }
         }
         }

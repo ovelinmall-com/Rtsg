@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -42,12 +43,7 @@ fun AdminFfAccountsScreen(onNavigate: (String) -> Unit) {
             }
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) {
-            if (form) AccountForm { form = false }
-            else if (ADMIN_PREVIEW) AccountRow { form = true }
-            else Column(Modifier.fillMaxWidth().padding(vertical = 80.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Lucide("image-plus", 48.dp, c(0x9CA3AF), Modifier.alpha(0.3f).padding(bottom = 12.dp))
-                T("لا توجد حسابات — اضغط «إضافة حساب»", 14f, 400, c(0x9CA3AF), align = TextAlign.Center)
-            }
+            AdminFfMarketPanels(onNavigate)
         }
     }
 }
@@ -137,5 +133,138 @@ private fun Field(label: String, values: MutableMap<String, String>, hint: Strin
                     f()
                 }
             })
+    }
+}
+
+
+/** the 10 offer squares: upload fee (0 = free) and how many accounts each one holds. SERVER: PUT /api/admin/ff-market/slots */
+@Composable
+private fun OffersPanel(game: String) {
+    val r16 = RoundedCornerShape(16.dp)
+    Column(Modifier.fillMaxWidth().background(Color.White, r16).border(1.dp, c(0xF3F4F6), r16).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        T("مربعات العروض (10) — ${FFMarket.gameName(game)}", 14f, 900, c(0x1F2937))
+        T("سعر الرفع يُخصم من محفظة العميل (0 = مجاني). المربع 1 يعرض حساباته بالتبديل كل ثانيتين.", 11f, 400, c(0x6B7280), lh = 1.5f)
+        for (sl in FFMarket.slotsOf(game)) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            T("${sl.index}", 13f, 900, Color.White, Modifier.size(28.dp).background(PRIMARY, RoundedCornerShape(8.dp)).wrapContentSize(Alignment.Center))
+            SlotNum("$game-${sl.index}-p", "السعر", fmtMoney(sl.price), Modifier.weight(1f)) { sl.price = it.toDoubleOrNull() ?: 0.0 }
+            SlotNum("$game-${sl.index}-c", "عدد الحسابات", sl.capacity.toString(), Modifier.weight(1f)) { sl.capacity = it.filter(Char::isDigit).toIntOrNull() ?: 0 }
+        }
+    }
+}
+
+@Composable
+private fun SlotNum(id: String, label: String, value: String, modifier: Modifier, onChange: (String) -> Unit) {
+    var text by remember(id) { mutableStateOf(value) }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        T(label, 10f, 700, c(0x6B7280))
+        BasicTextField(text, { text = it; onChange(it) }, Modifier.fillMaxWidth(), singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            textStyle = tstyle(14f, 600, c(0x111827), 1.4f, TextAlign.Start, 0f, false, null, null),
+            decorationBox = { f -> Box(Modifier.background(c(0xF9FAFB), r12).border(1.dp, c(0xE5E7EB), r12).padding(horizontal = 10.dp, vertical = 7.dp)) { f() } })
+    }
+}
+
+/** purchase chats, one "مراسلة حسابات <اللعبة>" button per game; each opens that game's chats, "مراسلة" joins as الدعم الفني */
+@Composable
+private fun ChatsPanel(onNavigate: (String) -> Unit) {
+    val r16 = RoundedCornerShape(16.dp)
+    var open by remember { mutableStateOf<String?>(null) }
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp).background(Color.White, r16).border(1.dp, c(0xF3F4F6), r16).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        T("محادثات الشراء", 14f, 900, c(0x1F2937))
+        for (g in FFMarket.gameKeys()) {
+            val list = FFMarket.threads.filter { it.game == g && it.type == "acct" }
+            val unread = list.sumOf { FFMarket.unread(it, 0, true) }
+            val isOpen = open == g
+            Row(Modifier.fillMaxWidth().pressable(0.98f) { open = if (isOpen) null else g }.background(if (isOpen) c(0xFDF2F8) else c(0xF9FAFB), r12).padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Lucide("message-square", 16.dp, PRIMARY)
+                T("مراسلة حسابات ${FFMarket.gameName(g)}", 13f, 800, c(0x111827), Modifier.weight(1f), maxLines = 1)
+                if (unread > 0) T("$unread", 11f, 800, Color.White, Modifier.background(PRIMARY, RoundedCornerShape(50)).padding(horizontal = 7.dp, vertical = 2.dp))
+                T("${list.size}", 12f, 700, c(0x6B7280))
+                Lucide("chevron-down", 16.dp, c(0x6B7280))
+            }
+            if (isOpen) {
+                if (list.isEmpty()) T("لا توجد محادثات في هذه اللعبة", 12f, 400, c(0x9CA3AF), Modifier.padding(start = 12.dp))
+                for (t in list) Row(Modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        T(t.accountName, 14f, 700, c(0x111827), maxLines = 1)
+                        T("${t.buyerName} ⇄ ${t.sellerName}" + if (t.sold) " · مباع" else "", 11f, 400, c(0x6B7280), maxLines = 1)
+                    }
+                    T("مراسلة", 12f, 800, Color.White, Modifier.pressable { FFMarket.joinSupport(t); onNavigate("/admin/ff-chat/${t.id}") }.background(PRIMARY, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 7.dp))
+                }
+            }
+        }
+    }
+}
+
+/** uploads from customers wait here; nothing is listed before the admin approves */
+@Composable
+private fun ApprovalPanel() {
+    val pend = FFMarket.pending()
+    if (pend.isEmpty()) return
+    val r16 = RoundedCornerShape(16.dp)
+    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).background(c(0xFFFBEB), r16).border(1.dp, c(0xFDE68A), r16).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            T("بانتظار الموافقة", 14f, 900, c(0x92400E))
+            T("${pend.size}", 11f, 800, Color.White, Modifier.background(c(0xF59E0B), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 2.dp))
+        }
+        for (a in pend) Row(Modifier.fillMaxWidth().background(Color.White, r12).padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.size(52.dp).clip(r12).background(c(0xFDF2F8))) {
+                a.images.firstOrNull()?.let { coil.compose.AsyncImage(it, a.name, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }
+            }
+            Column(Modifier.weight(1f)) {
+                T(a.name, 14f, 800, c(0x111827), maxLines = 1)
+                T("${FFMarket.gameName(a.game)} · ${fmtMoney(a.price)} USD · مربع ${a.slot}", 11f, 600, PRIMARY, maxLines = 1)
+                T("من: ${a.ownerName}" + if (a.fee > 0) " · رسوم ${fmtMoney(a.fee)}" else "", 11f, 400, c(0x6B7280), maxLines = 1)
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                T("موافقة", 12f, 800, Color.White, Modifier.pressable(0.95f) { FFMarket.approve(a) }.background(c(0x16A34A), RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 6.dp), align = TextAlign.Center)
+                T("رفض", 12f, 800, Color.White, Modifier.pressable(0.95f) { FFMarket.reject(a) }.background(c(0xDC2626), RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 6.dp), align = TextAlign.Center)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MarketRow(acc: MarketAccount) {
+    val r16 = RoundedCornerShape(16.dp)
+    Row(Modifier.fillMaxWidth().background(Color.White, r16).border(1.dp, c(0xF3F4F6), r16).padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f)) {
+            T(acc.name, 15f, 700, c(0x111827), maxLines = 1)
+            T("${FFMarket.gameName(acc.game)} · ${fmtMoney(acc.price)} USD · مربع ${acc.slot} · ${acc.ownerName}", 12f, 600, PRIMARY, maxLines = 1)
+            T(if (!acc.approved) "بانتظار الموافقة" else when (acc.status) { "reserved" -> "محجوز"; "sold" -> "مباع"; else -> "متوفر" }, 12f, 700, c(0x15803D), Modifier.padding(top = 2.dp).background(c(0xDCFCE7), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 2.dp))
+        }
+        Box(Modifier.clickable { FFMarket.accounts.remove(acc) }.background(c(0xFEF2F2), r12).padding(8.dp)) { Lucide("trash-2", 16.dp, c(0xEF4444)) }
+    }
+}
+
+
+/** market panels shown on top of the live admin page: game picker, upload form, offer squares, purchase chats, listed accounts */
+@Composable
+fun AdminFfMarketPanels(onNavigate: (String) -> Unit) {
+    var form by remember { mutableStateOf(false) }
+    var game by remember { mutableStateOf("free-fire") }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (form) FFUploadForm(game, true, { form = false }, { form = false })
+        else {
+            ApprovalPanel()
+            T("اللعبة", 12f, 700, c(0x6B7280))
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (g in FFMarket.gameKeys()) {
+                    val sel = g == game
+                    T(FFMarket.gameName(g), 12f, 700, if (sel) Color.White else c(0x374151),
+                        Modifier.pressable(0.95f) { game = g }.background(if (sel) PRIMARY else c(0xF3F4F6), RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 6.dp), maxLines = 1)
+                }
+            }
+            T("+ رفع حساب ${FFMarket.gameName(game)} (أدمن)", 14f, 800, Color.White, Modifier.fillMaxWidth().padding(top = 4.dp).pressable { form = true }.background(PRIMARY, r12).padding(vertical = 12.dp), align = TextAlign.Center)
+            Spacer(Modifier.height(8.dp))
+            OffersPanel(game)
+            ChatsPanel(onNavigate)
+            val mine = FFMarket.accounts.filter { it.game == game }
+            if (mine.isNotEmpty()) {
+                T("حسابات ${FFMarket.gameName(game)} المحلية", 14f, 900, c(0x1F2937), Modifier.padding(top = 12.dp, bottom = 4.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { for (acc in mine) MarketRow(acc) }
+            }
+        }
     }
 }

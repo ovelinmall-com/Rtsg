@@ -116,6 +116,7 @@ private fun Ticket(onBack: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Pill("🤖 ردّ آلي للعميل", 0xBE185D, 0xFCE7F3); Pill("🧠 لخّص", 0xBE185D, 0xFCE7F3) }
             T("لا يوجد ملخّص — اضغط لخّص لتوليد ملخّص ذكي للمحادثة.", 11f, 400, Muted)
         }
+        if (ADMIN_PREVIEW) AdminSupportMessages() else
         T("لا توجد رسائل", 12f, 400, Muted, Modifier.fillMaxWidth().padding(vertical = 24.dp), align = TextAlign.Center)
         Column(Modifier.fancy(R24).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             T("ملاحظات داخلية (0)", 12f, 800, c(0x831843))

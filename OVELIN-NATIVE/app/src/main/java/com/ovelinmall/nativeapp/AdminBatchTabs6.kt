@@ -81,6 +81,7 @@ private fun Posts() {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { Tick("منشور (مرئي للعملاء)", true); Tick("مثبّت", false) }
         Wide("نشر")
     }
+    if (ADMIN_PREVIEW) AdminPostRow() else
     T("لا توجد منشورات بعد", 12f, 400, Muted, Modifier.fillMaxWidth().padding(vertical = 48.dp), align = TextAlign.Center)
 }
 
@@ -110,6 +111,7 @@ private fun DbUsage() {
             T("تفريغ الآن", 11f, 700, Color.White, Modifier.background(c(0xE11D48), R12).padding(horizontal = 16.dp, vertical = 8.dp))
         }
         T("لا تُحذف الطلبات تلقائياً. التفريغ اليدوي يحذف الطلبات العادية فقط، ويحفظ الطلبات المعلقة والجارية وكل طلبات الخدمة المتكررة مرتين أو أكثر لكل عميل.", 11f, 400, Muted, lh = 1.82f)
+        if (ADMIN_PREVIEW) AdminPurgeResult()
     }
 }
 
@@ -138,6 +140,11 @@ private fun Alerts() {
         Amount("الحد الأدنى للشحن العادي", "SDG · ج.س", "يطبق على طرق الشحن العادية، ولا يطبق على Binance Pay. أدخل 0 للسماح بأي مبلغ موجب.")
         T("فحص أرصدة الموردين يتم كل 5 دقائق عند تفعيل حد الرصيد.", 12f, 400, c(0x64748B))
         Wide("حفظ الإعدادات")
+    }
+    if (ADMIN_PREVIEW) AdminAlertRow() else Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Lucide("bell-ring", 28.dp, c(0xFDA4AF), Modifier.padding(bottom = 8.dp))
+        T("لا توجد تنبيهات مسجلة حالياً", 16f, 700, c(0x334155))
+        T("ستظهر هنا تأكيدات الدفع والتسجيل وتنبيهات الموردين الجديدة.", 12f, 400, c(0x64748B), Modifier.padding(top = 4.dp), align = TextAlign.Center)
     }
 }
 
@@ -179,7 +186,8 @@ private fun Analytics() {
         Column(Modifier.card(0xE4E4E7)) {
             T(title, 14f, 900, c(0x831843))
             T(sub, 10f, 400, Muted)
-            Box(Modifier.fillMaxWidth().height(h.dp), contentAlignment = Alignment.Center) { T("جاري التحميل…", 14f, 400, c(0xF9A8D4)) }
+            if (ADMIN_PREVIEW) AdminZeroBars(days, h)
+            else Box(Modifier.fillMaxWidth().height(h.dp), contentAlignment = Alignment.Center) { T("جاري التحميل…", 14f, 400, c(0xF9A8D4)) }
         }
     }
 }

@@ -40,7 +40,7 @@ object Api {
             val o = a.getJSONObject(i)
             fun s(k: String) = if (o.isNull(k)) "" else o.optString(k)
             val img = s("imageUrl").let { if (it.startsWith("/")) BASE + it else it }
-            Plan(s("name"), s("productName"), o.optInt("intervalDays"), o.optString("price").toDoubleOrNull() ?: 0.0, img, s("description"))
+            Plan(s("name"), s("productName"), o.optInt("intervalDays"), o.optString("price").toDoubleOrNull() ?: 0.0, img, s("description"), o.optInt("id"))
         }
     }
 

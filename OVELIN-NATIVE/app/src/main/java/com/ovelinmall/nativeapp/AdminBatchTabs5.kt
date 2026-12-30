@@ -26,7 +26,8 @@ fun AdminBatchTab5(id: String) {
     Column(Modifier.fillMaxWidth().background(Color.White, R16).padding(8.dp), verticalArrangement = Arrangement.spacedBy(if (id == "limited-admins") 24.dp else 12.dp)) {
         when (id) {
             "limited-admins" -> LimitedAdmins()
-            "deposit-requests" -> {
+            "deposit-requests" -> AdminDepositsLive()
+            "deposit-requests-old" -> {
                 Title("wallet", "طلبات الشحن", "0 بانتظار المراجعة")
                 if (ADMIN_PREVIEW) AdminDepositCard() else
                 Box(Modifier.fillMaxWidth().background(Color.White, R16).border(2.dp, c(0xE4E4E7), R16).padding(24.dp)) {
@@ -94,6 +95,7 @@ private fun LimitedAdmins() {
     Column(Modifier.fillMaxWidth().border(1.dp, c(0xE4E4E7), R16)) {
         T("الحسابات الحالية (0)", 16f, 600, c(0x111827), Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
         Box(Modifier.fillMaxWidth().height(1.dp).background(c(0xE4E4E7)))
+        if (ADMIN_PREVIEW) AdminLimitedRow() else
         Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Lucide("shield-check", 40.dp, Muted.copy(alpha = 0.5f), Modifier.padding(bottom = 8.dp))
             T("لا يوجد مشرفون محدودون بعد", 16f, 500, c(0x111827), align = TextAlign.Center)
@@ -118,6 +120,7 @@ private fun Travel() {
     }
     if (ADMIN_PREVIEW) AdminSavedRow("travel")
     Title("plane", "الحجوزات", "0")
+    if (ADMIN_PREVIEW) AdminBookingRow() else
     T("لا توجد حجوزات", 12f, 400, Muted, Modifier.fillMaxWidth().padding(vertical = 16.dp), align = TextAlign.Center)
 }
 
@@ -131,6 +134,7 @@ private fun SystemInfo() {
             T("مفيش مكان جوّا الموقع تكتب فيه أرقام أو مفاتيح. كل القيم بتتدخل من خزنة Replit الآمنة (Secrets) برّا، والموقع بيقرأها مباشرة. الجدول التالي بيوريك حالة كل خدمة.", 11f, 400, Color.White.copy(alpha = 0.9f), Modifier.padding(top = 4.dp), lh = 1.625f)
         }
     }
+    if (ADMIN_PREVIEW) AdminServiceRow() else
     T("لا توجد خدمات", 12f, 400, Muted, Modifier.fillMaxWidth().padding(vertical = 24.dp), align = TextAlign.Center)
     T("💡 لتعديل أي قيمة: افتح Secrets في شريط Replit الجانبي، أضف أو عدّل المفتاح، ثم أعد تشغيل سيرفر API.", 11f, 400, c(0x9D174D),
         Modifier.fillMaxWidth().border(1.dp, c(0xFCE7F3), R16).padding(12.dp), lh = 1.625f)

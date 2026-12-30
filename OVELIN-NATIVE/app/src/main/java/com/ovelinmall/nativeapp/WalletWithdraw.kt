@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,6 +65,11 @@ private fun PinkIcon(name: String) {
 /** wallet.tsx — تبويب السحب */
 @Composable
 fun WithdrawPanel() {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    val available = WalletConfig.referral?.optString("available")?.toDoubleOrNull()
+    val min = WalletConfig.minWithdraw?.let { maxOf(1.0, it) }
+    fun usd(v: Double?) = v?.let { "$" + String.format(java.util.Locale.US, "%,.2f", it) } ?: "—"
     var step by rememberSaveable { mutableStateOf(1) }
     var method by rememberSaveable { mutableStateOf("") }
     var phone by rememberSaveable { mutableStateOf("") }
@@ -84,12 +90,11 @@ fun WithdrawPanel() {
                 for ((label, color) in listOf("إجمالي الإحالات" to Color(0xFF15803D), "تم السحب" to Color(0xFFB45309), "المتاح للسحب" to Color(0xFFBE123C))) {
                     Column(Modifier.weight(1f).background(if (color == Color(0xFF15803D)) Color(0xFFF0FDF4) else if (color == Color(0xFFB45309)) Color(0xFFFFFBEB) else Color.White, box).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         T(label, 10f, 600, color)
-                        T("$0.00", 14f, 900, color)
+                        T(when (label) { "المتاح للسحب" -> usd(available); "تم السحب" -> "—"; else -> "—" }, 14f, 900, color)
                     }
                 }
             }
-            // 2000 SDG / 800 (القيم الافتراضية في كود الموقع)
-            T("الحد الأدنى للسحب $2.50 USD • يُسمح فقط بسحب رصيد الإحالة", 10f, 400, Color(0xCCDB2777), Modifier.fillMaxWidth(), align = TextAlign.Center)
+            T("الحد الأدنى للسحب ${usd(min)} USD • يُسمح فقط بسحب رصيد الإحالة", 10f, 400, Color(0xCCDB2777), Modifier.fillMaxWidth(), align = TextAlign.Center)
         }
         Column(Modifier.whiteCard(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when (step) {
@@ -137,14 +142,13 @@ fun WithdrawPanel() {
                 }
                 else -> {
                     StepHead("الخطوة 3 من 3 — المبلغ والتأكيد") { step = 2; error = null }
-                    Field("المبلغ — الحد الأدنى $2.50 USD", amount, "") { v -> if (v.all { it.isDigit() || it == '.' }) amount = v }
+                    Field("المبلغ — الحد الأدنى ${usd(min)} USD", amount, "") { v -> if (v.all { it.isDigit() || it == '.' }) amount = v }
                     val value = amount.toDoubleOrNull() ?: 0.0
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        T("المتاح: $0.00", 10f, 400, P700.copy(alpha = 0.8f))
-                        if (value > 0) T("≈ $" + String.format(java.util.Locale.US, "%,.2f", value / 800) + " USD", 10f, 400, Color(0xCCDB2777))
+                        T("المتاح: ${usd(available)}", 10f, 400, P700.copy(alpha = 0.8f))
                     }
-                    if (value > 0 && value < 2000) T("أقل من الحد الأدنى", 10f, 600, Color(0xFFDC2626))
-                    if (value > 0) T("يتجاوز رصيدك", 10f, 600, Color(0xFFDC2626))
+                    if (value > 0 && min != null && value < min) T("أقل من الحد الأدنى", 10f, 600, Color(0xFFDC2626))
+                    if (available != null && value > available) T("يتجاوز رصيدك", 10f, 600, Color(0xFFDC2626))
                     Column(Modifier.fillMaxWidth().background(Color(0xFFFEF2F2), box).padding(12.dp)) {
                         T("تنبيه مهم — اقرأ قبل الإرسال", 11f, 700, Color(0xFF991B1B))
                         for (l in listOf("تأكد من صحة رقم الحساب / الهاتف قبل الإرسال", "في حالة خطأ في البيانات لا يمكن استرجاع المبلغ بأي حال", "يُسمح فقط بسحب رصيد الإحالة، ويُعالَج الطلب خلال 24 ساعة"))
@@ -156,7 +160,21 @@ fun WithdrawPanel() {
                         }
                         T("أؤكد أن جميع البيانات صحيحة وأتحمل المسؤولية الكاملة في حالة الخطأ", 11f, 600, P900, Modifier.weight(1f))
                     }
-                    PinkButton("إرسال طلب السحب ✓", false) {}
+                    val ok = agreed && !busy && min != null && available != null && value >= min && value <= available
+                    PinkButton(if (busy) "جاري الإرسال…" else "إرسال طلب السحب ✓", ok) {
+                        busy = true; error = null
+                        scope.launch {
+                            val body = org.json.JSONObject().put("method", method).put("amount", String.format(java.util.Locale.US, "%.2f", value))
+                            if (mobile) body.put("phoneNumber", phone.trim()) else body.put("accountNumber", number.trim()).put("accountName", name.trim())
+                            error = Session.send("/api/wallet/referral-withdraw", body)
+                            busy = false
+                            if (error == null) {
+                                step = 1; method = ""; phone = ""; number = ""; name = ""; amount = ""; agreed = false
+                                error = "تم إرسال طلب السحب"
+                                WalletConfig.version++
+                            }
+                        }
+                    }
                 }
             }
             error?.let { T(it, 12f, 600, Color(0xFFDC2626)) }

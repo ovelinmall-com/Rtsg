@@ -79,7 +79,8 @@ fun OrdersScreen(
     loading: Boolean = false,
     reorderPending: Boolean = false,
     onRefresh: () -> Unit = {},
-    onReorder: (Int) -> Unit = {}
+    onReorder: (Int) -> Unit = {},
+    onCancel: (Int) -> Unit = {}
 ) {
     var tab by rememberSaveable { mutableStateOf("all") }
     var search by rememberSaveable { mutableStateOf("") }
@@ -107,7 +108,10 @@ fun OrdersScreen(
                     Tabs(tab, orders) { tab = it }
                     if (loading) Skeletons()
                     else if (filtered.isEmpty()) Empty(search.isNotEmpty() || tab != "all", search.isEmpty() && tab == "all") { onNavigate("/categories") }
-                    for (o in filtered) OrderCard(o, reorderPending, { openId = o.id }) { onReorder(o.id) }
+                    for (o in filtered) {
+                        OrderCard(o, reorderPending, { openId = o.id }) { onReorder(o.id) }
+                        if (o.status == "pending") CancelOrderLink { onCancel(o.id) }
+                    }
                 }
                 Spacer(Modifier.height(8.dp))
                 FooterBlock()
@@ -455,4 +459,11 @@ private fun DrawerEvents(events: List<OrderEventItem>) {
             }
         }
     }
+}
+
+@Composable
+private fun CancelOrderLink(onConfirm: () -> Unit) {
+    var armed by remember { mutableStateOf(false) }
+    T(if (armed) "تأكيد إلغاء الطلب" else "إلغاء الطلب", 12f, 700, Color(0xFFDC2626),
+        Modifier.pressable(0.95f) { if (armed) { armed = false; onConfirm() } else armed = true }.padding(horizontal = 12.dp, vertical = 4.dp))
 }

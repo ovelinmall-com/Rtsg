@@ -6,6 +6,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,6 +37,23 @@ private val Pink200 = Color(0xFFFBCFE8)
 fun LoginScreen(onNavigate: (String) -> Unit) {
     var identifier by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val activity = androidx.compose.ui.platform.LocalContext.current
+    val submit: () -> Unit = {
+        if (!busy) {
+            if (identifier.isBlank() || password.isEmpty()) error = "اسم المستخدم وكلمة السر مطلوبان"
+            else {
+                busy = true; error = null
+                scope.launch {
+                    error = Session.login(identifier.trim(), password)
+                    busy = false
+                    if (error == null) onNavigate("/account")
+                }
+            }
+        }
+    }
     Box(Modifier.fillMaxSize().background(Color.White)) {
         BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
             Column(
@@ -75,11 +93,12 @@ fun LoginScreen(onNavigate: (String) -> Unit) {
                         Input(password, { password = it }, "••••••", secret = true)
                     }
                     Box(
-                        Modifier.fillMaxWidth().pressable(0.95f) {}
+                        Modifier.fillMaxWidth().pressable(0.95f, submit)
                             .cssShadow(10f, 15f, -3f, Color.Black.copy(alpha = 0.1f), 16f)
                             .background(cssGrad(GDir.R, Color(0xFFEC4899), Color(0xFFE11D48)), RoundedCornerShape(16.dp))
                             .padding(vertical = 14.dp), contentAlignment = Alignment.Center
-                    ) { T("تسجيل الدخول", 16f, 700, Color.White) }
+                    ) { T(if (busy) "…" else "تسجيل الدخول", 16f, 700, Color.White) }
+                    error?.let { T(it, 12f, 600, Color(0xFFDC2626), Modifier.fillMaxWidth(), align = TextAlign.Center) }
 
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         val line = cssGrad(GDir.R, Color.Transparent, Pink200, Color.Transparent)
@@ -89,7 +108,16 @@ fun LoginScreen(onNavigate: (String) -> Unit) {
                     }
                     val g = RoundedCornerShape(16.dp)
                     Row(
-                        Modifier.fillMaxWidth().pressable(0.97f) {}
+                        Modifier.fillMaxWidth().pressable(0.97f) {
+                            if (!busy) {
+                                busy = true; error = null
+                                scope.launch {
+                                    error = googleLogin(activity)
+                                    busy = false
+                                    if (error == null && Session.user != null) onNavigate("/account")
+                                }
+                            }
+                        }
                             .cssShadow(2f, 16f, -4f, Color(0x2E4285F4), 16f)
                             .background(Color.White, g).border(1.dp, Color(0xFFE5E7EB), g)
                             .padding(horizontal = 16.dp, vertical = 15.dp),

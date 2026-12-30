@@ -143,6 +143,7 @@ private fun Notify() {
         Title("📱 حالة هذا الجهاز")
         Go("🔍 فحص حالة الجهاز")
         Go("🔬 إرسال تتبع شامل (كل القنوات)")
+        if (ADMIN_PREVIEW) AdminTraceResult()
     }
     Box24 {
         Title("🧪 اختبار فوري — إشعار طلب شحن")

@@ -27,12 +27,33 @@ private fun usd(v: Double) = "$" + String.format(Locale.US, "%,.2f", v)
 /** pages/wallet.tsx */
 @Composable
 fun WalletScreen(onNavigate: (String) -> Unit, onBack: () -> Unit) {
+    var loaded by remember { mutableStateOf<Pair<WalletData, List<Tx>>?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    var reload by remember { mutableStateOf(0) }
+    val signedIn = Session.user != null
+    LaunchedEffect(signedIn, reload, WalletConfig.version) {
+        if (signedIn) WalletConfig.load()
+        if (signedIn) runCatching { loadWallet() }.onSuccess { loaded = it; failed = false }.onFailure { failed = true }
+        else loaded = null
+    }
     Box(Modifier.fillMaxSize().background(Color.White)) {
         Column(Modifier.fillMaxSize()) {
             PageHeader("المحفظة", "رصيدك ومعاملاتك", onBack, light = true)
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    BalanceCard(WalletData()) {}
+                    if (!signedIn) {
+                        Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Lucide("wallet", 48.dp, Color(0xFFF472B6))
+                            T("سجّل دخولك لرؤية محفظتك", 16f, 700, Color(0xFF831843))
+                            TabButton("تسجيل الدخول", "wallet", true, Modifier.fillMaxWidth()) { onNavigate("/login") }
+                        }
+                        return@Column
+                    }
+                    if (failed) T("تعذر تحديث المحفظة — اضغط زر التحديث", 12f, 600, Color(0xFFDC2626))
+                    // "—" until the first answer arrives, never a fake zero balance
+                    val data = loaded?.first
+                    if (data != null) BalanceCard(data) { reload++ }
+                    else TabButton(if (failed) "إعادة المحاولة" else "جاري التحميل…", "refresh-ccw", false, Modifier.fillMaxWidth()) { reload++ }
                     val health = WalletHealth()
                     HealthAndForecast(health)
                     DistributionCard(health)
@@ -42,7 +63,7 @@ fun WalletScreen(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                         TabButton("سحب", "banknote", tab == "withdraw", Modifier.weight(1f)) { tab = "withdraw" }
                     }
                     if (tab == "deposit") DepositStepOne() else WithdrawPanel()
-                    TransactionHistory(onSupport = { onNavigate("/support/new") })
+                    TransactionHistory(loaded?.second ?: emptyList(), onSupport = { onNavigate("/support/new") })
                     WalletExtras()
                 }
                 FooterBlock()

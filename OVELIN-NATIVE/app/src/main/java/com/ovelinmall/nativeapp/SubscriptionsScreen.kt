@@ -15,11 +15,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 
-class Plan(val name: String, val product: String, val days: Int, val price: Double, val image: String, val description: String)
+class Plan(val name: String, val product: String, val days: Int, val price: Double, val image: String, val description: String, val id: Int = 0)
 
 /** pages/subscriptions.tsx ("my subscriptions" needs sign-in, so it stays empty) */
 @Composable
 fun SubscriptionsScreen(onNavigate: (String) -> Unit) {
+    var chosen by remember { mutableStateOf<Plan?>(null) }
+    chosen?.let { SubscribeDialog(it, { chosen = null }, onNavigate) }
     val plans by produceState(emptyList<Plan>()) { runCatching { Api.plans() }.onSuccess { value = it } }
     var mine by remember { mutableStateOf(false) }
     var target by remember { mutableStateOf("") }
@@ -37,7 +39,8 @@ fun SubscriptionsScreen(onNavigate: (String) -> Unit) {
                 }
             }
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (mine || plans.isEmpty()) T(if (mine) "لا توجد اشتراكات" else "لا توجد خطط متاحة حالياً", 16f, 400, Color(0xFF71717A), Modifier.fillMaxWidth().padding(vertical = 32.dp), align = TextAlign.Center)
+                if (mine) MySubscriptionsList()
+                else if (plans.isEmpty()) T(if (mine) "لا توجد اشتراكات" else "لا توجد خطط متاحة حالياً", 16f, 400, Color(0xFF71717A), Modifier.fillMaxWidth().padding(vertical = 32.dp), align = TextAlign.Center)
                 else for (p in plans) Column(Modifier.fillMaxWidth().fancyCard(16f).padding(16.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         val pic = Modifier.size(64.dp).clip(RoundedCornerShape(12.dp))
@@ -60,7 +63,7 @@ fun SubscriptionsScreen(onNavigate: (String) -> Unit) {
                             }
                         })
                     // the site sends signed-out visitors to /login
-                    Box(Modifier.padding(top = 8.dp).fillMaxWidth().background(Color(0xFFEC4899), CircleShape).clickable { onNavigate("/login") }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.padding(top = 8.dp).fillMaxWidth().background(Color(0xFFEC4899), CircleShape).clickable { if (Session.user == null) onNavigate("/login") else chosen = p }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
                         T("اشترك الآن", 14f, 700, Color.White)
                     }
                 }

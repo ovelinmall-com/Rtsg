@@ -105,6 +105,7 @@ fun AdminProfitsScreen(onNavigate: (String) -> Unit) {
             Box(Modifier.clickable { onNavigate("/admin") }.padding(6.dp)) { Lucide("arrow-left", 20.dp, c(0xEC4899)) }
         }
         Card("الدورة انتهت — جاهز لكشف الأرباح", "الدورة الجديدة تبدأ فور الضغط") { Go("📊 اكشف أرباحي") }
+        if (ADMIN_PREVIEW) AdminProfitResult() else
         T("الدورة انتهت — اضغط «اكشف أرباحي» لعرض النتائج", 14f, 400, Muted, Modifier.fillMaxWidth().padding(vertical = 32.dp), align = TextAlign.Center)
     }
 }

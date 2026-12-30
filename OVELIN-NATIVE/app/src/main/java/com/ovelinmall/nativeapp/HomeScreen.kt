@@ -192,13 +192,13 @@ private fun WelcomeCard(onNavigate: (String) -> Unit) {
                     )
                     Spacer(Modifier.height(16.dp))
                     Row(
-                        Modifier.pressable(0.95f) { onNavigate("/posts") }
+                        Modifier.pressable(0.95f) { onNavigate("/cart") }
                             .cssShadow(4f, 12f, -2f, Th.Pink.copy(alpha = 0.45f), 100f)
                             .background(rubyBrush(GDir.R), CircleShape)
                             .padding(horizontal = 24.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        T("تصفح المنشورات", 13f, 800, Color.White)
+                        T("سلة التسوق", 13f, 800, Color.White)
                         Lucide("arrow-left", 16.dp, Color.White)
                     }
                 }

@@ -1,0 +1,67 @@
+{
+  "project_info": {
+    "project_number": "786618250840",
+    "project_id": "ovelin-7a26d",
+    "storage_bucket": "ovelin-7a26d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:786618250840:android:6b65989fac84fab2b3bc2d",
+        "android_client_info": {
+          "package_name": "com.ovelin.admin"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCweTZYtj3UQxipKjzZvpscneHRSV30Dws"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:786618250840:android:f2d1b20510c2d12eb3bc2d",
+        "android_client_info": {
+          "package_name": "com.ovelinmall.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCweTZYtj3UQxipKjzZvpscneHRSV30Dws"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:786618250840:android:2945d106fa11db9fb3bc2d",
+        "android_client_info": {
+          "package_name": "com.ovelinmall.nativeapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCweTZYtj3UQxipKjzZvpscneHRSV30Dws"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

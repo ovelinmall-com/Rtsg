@@ -29,7 +29,7 @@ data class Hub(
     val second: Hub? = null, val vignette: Boolean = false, val bgAlpha: Float = 0.35f
 )
 
-val HUBS: Map<String, Hub> = mapOf(
+private val HUBS_RAW: Map<String, Hub> = mapOf(
     "/bs" to Hub("games/brawl-stars.jpg", "BRAWL STARS", "/game/brawl-stars",
         "gem", Color(0xFFFCD34D), "جواهر", "جواهر Brawl Stars", "شحن مباشر على حسابك",
         listOf(Color(0xFF92400E), Color(0xFF7C2D12), Color(0xFF000000)), Color(217, 119, 6, 89), Color(0x66FDE68A),
@@ -169,13 +169,21 @@ private fun HubCard(h: Hub, modifier: Modifier, onClick: () -> Unit) {
     }
 }
 
+/** every game hub gets the same "حسابات <اللعبة>" card next to the charge card (the Free Fire model, copied to all games) */
+val HUBS: Map<String, Hub> = HUBS_RAW.mapValues { (_, h) ->
+    val key = h.href.removePrefix("/game/")
+    val name = GAMES[key]?.platform ?: h.heading
+    h.copy(second = h.copy(href = "/accounts/$key", icon = "shopping-bag", iconTint = Color(0xFFC4B5FD), badge = "حسابات",
+        title = "حسابات $name", subtitle = "Premium أصلية", second = null))
+}
+
 // pages/freefire-hub.tsx: both cards share the pink accent (accentFrom/To are unused there)
 val FREEFIRE_HUB: Hub = HUBS.getValue("/pubg").copy(
     image = "games/free-fire.webp", heading = "FREE FIRE", href = "/game/free-fire", icon = "flame", badge = "شحن فوري",
     title = "جواهر Free Fire", subtitle = "شحن مباشر على حسابك",
     accent = listOf(Color(0xFF831843), Color(0xFF9F1239), Color(0xFF500724)), mid = Color(0x1A000000),
     veil = listOf(Color(0xCC4C0519), Color(0xB34C0519), Color(0xFF4C0519)), vignette = true, bgAlpha = 0.30f
-).let { a -> a.copy(second = a.copy(href = "/freefire-accounts", icon = "shopping-bag", iconTint = Color(0xFFC4B5FD), badge = "حسابات",
+).let { a -> a.copy(second = a.copy(href = "/accounts/free-fire", icon = "shopping-bag", iconTint = Color(0xFFC4B5FD), badge = "حسابات",
     title = "حسابات Free Fire", subtitle = "Premium أصلية")) }
 
 /** radial-gradient(ellipse at 50% 50%, ...) sized to the farthest corner */

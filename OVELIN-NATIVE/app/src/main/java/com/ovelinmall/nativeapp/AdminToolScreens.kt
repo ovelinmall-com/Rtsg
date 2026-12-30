@@ -64,6 +64,7 @@ private fun Submit(label: String) = Box(Modifier.fillMaxWidth().background(Pink5
 /** pages/admin/fraud.tsx — empty state */
 @Composable
 fun AdminFraudScreen(onNavigate: (String) -> Unit) = Page("🛡️ كشف الاحتيال", onNavigate) {
+    if (ADMIN_PREVIEW) AdminFraudRow() else
     T("لا توجد إنذارات", 16f, 400, Zinc500, Modifier.fillMaxWidth().padding(vertical = 32.dp), align = TextAlign.Center)
 }
 
@@ -83,6 +84,7 @@ fun AdminFlashSalesScreen(onNavigate: (String) -> Unit) = Page("⚡ العروض
         }
         Submit("إنشاء")
     }
+    if (ADMIN_PREVIEW) AdminFlashRow()
 }
 
 /** pages/admin/abtests.tsx */
@@ -97,6 +99,7 @@ fun AdminAbTestsScreen(onNavigate: (String) -> Unit) = Page("🧪 اختبارا
         Input(variants, { variants = it }, "المتغيرات (مفصولة بفاصلة)")
         Submit("إنشاء اختبار")
     }
+    if (ADMIN_PREVIEW) AdminAbRow()
 }
 
 private val SPIN_COLORS = listOf(0xFFEC4899, 0xFFEC4899, 0xFFEC4899, 0xFF8B5CF6, 0xFF06B6D4, 0xFF10B981, 0xFFF59E0B, 0xFFEF4444)
@@ -139,6 +142,7 @@ fun AdminSpinScreen(onNavigate: (String) -> Unit) = Page("🎡 جوائز عجل
         }
         Submit("إضافة")
     }
+    if (ADMIN_PREVIEW) AdminSpinRow()
 }
 
 /** pages/admin/analytics.tsx — funnel and lists appear only with data */
@@ -158,4 +162,5 @@ fun AdminAnalyticsScreen(onNavigate: (String) -> Unit) = Page("📊 التحلي
             }
         }
     }
+    if (ADMIN_PREVIEW) AdminFunnelPreview()
 }

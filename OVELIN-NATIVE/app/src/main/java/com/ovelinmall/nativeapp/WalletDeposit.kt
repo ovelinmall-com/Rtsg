@@ -79,6 +79,7 @@ fun DepositStepOne() {
                 Method("أوكاش", "لكل الناس", "ocash", "لكل الناس", Color(0xFF00B488), Color(0x8C00B488), Color(0x1A00B488))
             )) MethodCard(m) { pick(m.icon) }
             Crypto { pick("binance") }
+            CryptoAutoDeposit()
             } else {
                 val (name, badge, grad) = when (picked) {
                     "cashi" -> Triple("ماي كاشي", "دفع إلكتروني", listOf(Color(0xFF6D28D9), Color(0xFF9333EA), Color(0xFFC084FC)))

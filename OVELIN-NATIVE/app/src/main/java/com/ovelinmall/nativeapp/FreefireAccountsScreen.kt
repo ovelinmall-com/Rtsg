@@ -8,7 +8,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,16 +31,26 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 
 class FFAccount(val name: String, val price: Double, val status: String, val cover: String, val tags: List<Pair<String, String>>,
-    val images: List<String>, val stats: Map<String, String>, val description: String, val features: List<String>)
+    val images: List<String>, val stats: Map<String, String>, val description: String, val features: List<String>,
+    val id: String = "", val slot: Int = 0, val ownerId: Int = 0)
 
 private val PINK500 = Color(0xFFEC4899)
 
 /** pages/freefire-accounts.tsx: list and detail sheet */
 @Composable
-fun FreefireAccountsScreen(onNavigate: (String) -> Unit) {
-    val accounts by produceState<List<FFAccount>?>(null) {
-        value = runCatching { Api.ffAccounts() }.getOrDefault(emptyList())
+fun GameAccountsScreen(game: String, onNavigate: (String) -> Unit) {
+    val gameName = FFMarket.gameName(game)
+    val backRoute = if (game == "free-fire") "/freefire" else HUBS.entries.firstOrNull { it.value.href == "/game/$game" }?.key ?: "/"
+    val serverAccounts by produceState<List<FFAccount>?>(null) {
+        // the existing server list belongs to Free Fire only; other games start with the local market
+        value = if (game == "free-fire") runCatching { Api.ffAccounts() }.getOrDefault(emptyList()) else emptyList()
     }
+    // accounts uploaded by customers/admin (local store, see FFMarket) are listed with the server ones
+    val market = FFMarket.listed(game).map { it.toFF() }
+    val accounts = serverAccounts?.let { market + it }
+    val featured = market.filter { it.slot == 1 }
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
     val uri = LocalUriHandler.current
     var selected by remember { mutableStateOf<FFAccount?>(null) }
     Box(Modifier.fillMaxSize().background(cssGrad(GDir.B, Color(0xFFFEF7FA), Color.White, Color(0xFFFEF9FB)))) {
@@ -44,12 +63,20 @@ fun FreefireAccountsScreen(onNavigate: (String) -> Unit) {
                     }
                     Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 40.dp)) {
                         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            T("حسابات Free Fire", 30f, 800, Color.White, lh = 1.2f)
+                            T("حسابات $gameName", 30f, 800, Color.White, lh = 1.2f)
                             T("حسابات Premium أصلية بأفضل الأسعار وتسليم فوري", 14f, 500, Color.White.copy(alpha = 0.9f), Modifier.padding(top = 4.dp), align = TextAlign.Center)
                         }
-                        Row(Modifier.clickable { onNavigate("/freefire") }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(Modifier.clickable { onNavigate(backRoute) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             Lucide("arrow-right", 16.dp, Color.White.copy(alpha = 0.8f))
                             T("رجوع", 14f, 500, Color.White.copy(alpha = 0.8f))
+                        }
+                        Row(
+                            Modifier.align(Alignment.TopEnd).pressable(0.95f) { onNavigate("/chats") }.background(Color.White.copy(alpha = 0.22f), CircleShape)
+                                .border(1.dp, Color.White.copy(alpha = 0.45f), CircleShape).padding(horizontal = 12.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Lucide("message-square", 14.dp, Color.White)
+                            T("محادثاتي", 13f, 700, Color.White)
                         }
                     }
                 }
@@ -61,6 +88,7 @@ fun FreefireAccountsScreen(onNavigate: (String) -> Unit) {
                     Lucide("star", 20.dp, Th.Pink, fill = Th.Pink)
                 }
             }
+            if (featured.isNotEmpty()) item { FeaturedSlot(featured) { selected = it } }
             val list = accounts
             if (list == null) items(8) { Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(380.dp).background(Color(0xFFE5E7EB), RoundedCornerShape(32.dp))) }
             else if (list.isEmpty()) item {
@@ -72,14 +100,22 @@ fun FreefireAccountsScreen(onNavigate: (String) -> Unit) {
             else items(list) { AccountCard(it) { selected = it } }
         }
         Row(
-            Modifier.align(AbsoluteAlignment.BottomLeft).padding(16.dp).pressable(0.95f) { uri.openUri("https://wa.me/1234567890") }
+            Modifier.align(AbsoluteAlignment.BottomLeft).padding(16.dp).pressable(0.95f) { onNavigate("/accounts/$game/upload") }
                 .cssShadow(8f, 24f, -4f, Th.Pink.copy(alpha = 0.1f), 100f).background(Color.White, CircleShape).border(1.dp, Color(0xFFFCE7F3), CircleShape).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Box(Modifier.size(32.dp).background(cssGrad(GDir.BR, Th.Pink, PINK500), CircleShape), contentAlignment = Alignment.Center) { Lucide("headphones", 16.dp, Color.White) }
-            T("الدعم", 14f, 700, Color(0xFF374151))
+            Box(Modifier.size(32.dp).background(cssGrad(GDir.BR, Th.Pink, PINK500), CircleShape), contentAlignment = Alignment.Center) { Lucide("upload", 16.dp, Color.White) }
+            T("رفع حساب", 14f, 700, Color(0xFF374151))
         }
-        selected?.let { a -> DetailSheet(a) { selected = null } }
+        selected?.let { a ->
+            DetailSheet(a, gameName, onBuy = {
+                scope.launch {
+                    val (err, tid) = FFMarket.buy(a.id)
+                    if (err != null) Toast.makeText(ctx, err, Toast.LENGTH_LONG).show()
+                    else if (tid != null) { selected = null; onNavigate("/chat/$tid") }
+                }
+            }) { selected = null }
+        }
     }
 }
 
@@ -123,7 +159,7 @@ private fun AccountCard(a: FFAccount, onClick: () -> Unit) {
 }
 
 @Composable
-private fun DetailSheet(a: FFAccount, onClose: () -> Unit) {
+private fun DetailSheet(a: FFAccount, gameName: String, onBuy: () -> Unit, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     val uri = LocalUriHandler.current
     var index by remember { mutableStateOf(0) }
@@ -220,8 +256,14 @@ private fun DetailSheet(a: FFAccount, onClose: () -> Unit) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { Lucide(icon, 16.dp, Th.Pink); T(label, 12f, 600, Color(0xFF6B7280)) }
                         }
                     }
-                    Row(Modifier.padding(top = 24.dp).fillMaxWidth().pressable(0.95f) {
-                        val msg = "مرحباً، أريد شراء حساب Free Fire: ${a.name} بسعر $" + String.format(java.util.Locale.US, "%.2f", a.price) + " USD"
+                    val market = a.id.isNotEmpty()
+                    if (market && a.status == "available") Row(Modifier.padding(top = 24.dp).fillMaxWidth().pressable(0.95f, onBuy)
+                        .background(cssGrad(GDir.R, Th.Pink, Color(0xFFEC4899)), CircleShape).padding(vertical = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                        Lucide("message-circle", 20.dp, Color.White); T("شراء الآن", 16f, 700, Color.White)
+                    }
+                    else if (!market) Row(Modifier.padding(top = 24.dp).fillMaxWidth().pressable(0.95f) {
+                        val msg = "مرحباً، أريد شراء حساب $gameName: ${a.name} بسعر $" + String.format(java.util.Locale.US, "%.2f", a.price) + " USD"
                         uri.openUri("https://wa.me/1234567890?text=" + java.net.URLEncoder.encode(msg, "UTF-8").replace("+", "%20"))
                     }.background(cssGrad(GDir.R, Th.Pink, Color(0xFFEC4899)), CircleShape).padding(vertical = 16.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
@@ -247,4 +289,25 @@ private fun Title(text: String) {
 @Composable
 private fun Arrow(icon: String, modifier: Modifier, onClick: () -> Unit) {
     Box(modifier.padding(horizontal = 12.dp).pressable(0.9f, onClick).background(Color(0xE6FFFFFF), CircleShape).padding(10.dp)) { Lucide(icon, 20.dp, Color(0xFF374151)) }
+}
+
+
+/** offer square #1: rotates its accounts every 2 seconds, sliding left to right */
+@Composable
+private fun FeaturedSlot(items: List<FFAccount>, onClick: (FFAccount) -> Unit) {
+    var i by remember { mutableStateOf(0) }
+    LaunchedEffect(items.size) {
+        while (items.size > 1) { delay(2000); i = (i + 1) % items.size }
+    }
+    val cur = items[i.coerceIn(0, items.size - 1)]
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Lucide("sparkles", 14.dp, Th.Pink); T("عروض مميزة", 14f, 800, Color(0xFF1F2937))
+        }
+        AnimatedContent(
+            targetState = cur,
+            transitionSpec = { slideInHorizontally(tween(450)) { -it } togetherWith slideOutHorizontally(tween(450)) { it } },
+            label = "ffslot1"
+        ) { a -> AccountCard(a) { onClick(a) } }
+    }
 }

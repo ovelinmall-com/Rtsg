@@ -1,5 +1,6 @@
 package com.ovelinmall.nativeapp
 
+import kotlinx.coroutines.launch
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -163,7 +164,7 @@ private class Spark(val left: Float, val bottom: Float, val delay: Float, val du
 private val SPARKS = listOf(Spark(0.06f, 0.08f, 0f, 4.2f, 5f, 3f), Spark(0.15f, 0.2f, 1.1f, 5.0f, -7f, 2f), Spark(0.26f, 0.05f, 0.5f, 3.8f, 9f, 4f), Spark(0.38f, 0.3f, 2.0f, 5.5f, -4f, 2f), Spark(0.5f, 0.12f, 0.3f, 4.6f, 6f, 3f), Spark(0.62f, 0.4f, 1.5f, 5.2f, -8f, 2f), Spark(0.73f, 0.07f, 0.8f, 4.0f, 5f, 4f), Spark(0.84f, 0.25f, 2.3f, 5.8f, -6f, 2f), Spark(0.91f, 0.1f, 0.6f, 4.4f, 7f, 3f), Spark(0.2f, 0.55f, 1.8f, 6.0f, -5f, 2f), Spark(0.44f, 0.6f, 0.9f, 5.4f, 4f, 2f), Spark(0.68f, 0.5f, 2.6f, 4.8f, -9f, 3f))
 
 @Composable
-private fun Hero(g: GamePage) {
+internal fun Hero(g: GamePage) {
     // the game art is its own raised, rounded square, away from the screen edges
     val tile = RoundedCornerShape(28.dp)
     Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)) {
@@ -296,6 +297,9 @@ private fun RechargeDialog(g: GamePage, pick: CodePackage, onClose: () -> Unit) 
     val density = LocalDensity.current
     // 0 = player name, 1 = player id, 2 = server
     val values = remember { mutableStateListOf("", "", "") }
+    var busy by remember { mutableStateOf(false) }
+    var done by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<String?>(null) }
     val p = g.platform
     val name = if (p == "Free Fire") "فري فاير" else p
@@ -356,12 +360,27 @@ private fun RechargeDialog(g: GamePage, pick: CodePackage, onClose: () -> Unit) 
                     Box(
                         Modifier.padding(top = 16.dp).fillMaxWidth()
                             // ordering needs the signed-in POST, which is not wired yet
-                            .pressable(1f) { error = validate() ?: "الشراء لسه ما مربوط في التطبيق" }
+                            .pressable(1f) {
+                                if (busy || done) return@pressable
+                                error = validate()
+                                if (error == null && Session.user == null) error = "سجّل الدخول للطلب"
+                                if (error == null) {
+                                    busy = true
+                                    // same format as the website: "name | id"
+                                    val target = values.map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" | ")
+                                    scope.launch {
+                                        error = Session.send("/api/orders", org.json.JSONObject().put("productId", pick.id).put("targetInfo", target))
+                                        busy = false
+                                        done = error == null
+                                    }
+                                }
+                            }
                             .background(cssGradDeg(135f, listOf(0f to Color(0xFFDB2777), 0.5f to Color(0xFFE11D48), 1f to Color(0xFFBE185D))), RoundedCornerShape(12.dp))
                             .padding(vertical = 14.dp),
                         contentAlignment = Alignment.Center
-                    ) { T("شراء — $price", 14f, 900, Color.White) }
+                    ) { T(if (busy) "جارٍ..." else if (done) "✅ تم إرسال الطلب — تابعه في طلباتي" else "شراء — $price", 14f, 900, Color.White) }
                 }
+                    AddToCartButton(pick.id, values.map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" | "), "") { onClose(); Push.route = it }
                 Box(Modifier.align(AbsoluteAlignment.TopRight).pressable(0.9f, onClose).padding(16.dp).alpha(0.7f)) { Lucide("x", 16.dp, Color(0xFF1F2937)) }
             }
         }
@@ -410,11 +429,7 @@ private fun CodeDialog(g: GamePage, code: CodePackage, onClose: () -> Unit) {
                     T("شراء كود $name مباشر", 18f, 900, Color(0xFF1F2937))
                     Spacer(Modifier.height(20.dp))
                     error?.let { T(it, 12f, 700, Color(0xFFB91C1C), Modifier.padding(bottom = 12.dp)) }
-                    Box(
-                        Modifier.fillMaxWidth().pressable(1f) { error = "الشراء لسه ما مربوط في التطبيق" }
-                            .background(cssGradDeg(135f, listOf(0f to Color(0xFFBE185D), 1f to Color(0xFF9D174D))), RoundedCornerShape(12.dp)).padding(vertical = 14.dp),
-                        contentAlignment = Alignment.Center
-                    ) { T("شراء — $" + String.format(Locale.US, "%.2f", code.price) + " USD", 14f, 900, Color.White) }
+                    InstantBuy(code)
                 }
                 Box(Modifier.align(AbsoluteAlignment.TopRight).pressable(0.9f, onClose).padding(16.dp).alpha(0.7f)) { Lucide("x", 16.dp, Color(0xFF1F2937)) }
             }

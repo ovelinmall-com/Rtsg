@@ -43,23 +43,30 @@ private fun Gradient(k: Card, modifier: Modifier, small: Boolean) {
 
 @Composable
 private fun Stats(onTab: (String) -> Unit) {
+    var live by remember { mutableStateOf<org.json.JSONObject?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { runCatching { org.json.JSONObject(Session.get("/api/admin/stats")) }.onSuccess { live = it }.onFailure { failed = true } }
+    // "—" until the server answers, never a fake zero
+    fun n(k: String) = live?.optString(k) ?: "—"
+    if (failed) T("تعذر تحميل الإحصائيات", 12f, 700, c(0xDC2626))
     Column(Modifier.fancy(24, 0xFEF3C7).padding(16.dp)) {
         T("● تتطلب اهتمامك", 14f, 900, c(0x92400E), Modifier.padding(bottom = 12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (k in listOf(
-                Card("shopping-bag", "طلبات معلقة", "0", 0xF59E0B, 0xF97316),
-                Card("wallet", "إيداعات بانتظار", "0", 0x3B82F6, 0x6366F1),
-                Card("life-buoy", "تذاكر مفتوحة", "0", 0xEC4899, 0xDB2777)
+                Card("shopping-bag", "طلبات معلقة", n("pendingOrders"), 0xF59E0B, 0xF97316),
+                Card("wallet", "إيداعات بانتظار", n("pendingDeposits"), 0x3B82F6, 0x6366F1),
+                Card("life-buoy", "تذاكر مفتوحة", "—", 0xEC4899, 0xDB2777)
             )) Gradient(k, Modifier.weight(1f), true)
         }
     }
+    if (ADMIN_PREVIEW) AdminDayStats()
     val cards = listOf(
-        Card("users", "المستخدمون", "0", 0xEC4899, 0xEC4899),
-        Card("shopping-bag", "إجمالي الطلبات", "0", 0xEC4899, 0xDB2777),
-        Card("clock", "قيد التنفيذ", "0", 0xF59E0B, 0xF97316),
-        Card("check-circle-2", "مكتملة", "0", 0x22C55E, 0x059669),
-        Card("dollar-sign", "الإيرادات", "$0.00 USD", 0xEC4899, 0xBE185D),
-        Card("trending-up", "إيداعات معلقة", "0", 0xEC4899, 0xE11D48)
+        Card("users", "المستخدمون", n("totalUsers"), 0xEC4899, 0xEC4899),
+        Card("shopping-bag", "إجمالي الطلبات", n("totalOrders"), 0xEC4899, 0xDB2777),
+        Card("clock", "قيد التنفيذ", n("pendingOrders"), 0xF59E0B, 0xF97316),
+        Card("check-circle-2", "مكتملة", n("completedOrders"), 0x22C55E, 0x059669),
+        Card("dollar-sign", "الإيرادات", "$" + n("totalRevenue") + " USD", 0xEC4899, 0xBE185D),
+        Card("trending-up", "إيداعات معلقة", n("pendingDeposits"), 0xEC4899, 0xE11D48)
     )
     for (row in cards.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         for (k in row) Gradient(k, Modifier.weight(1f), false)
@@ -68,7 +75,7 @@ private fun Stats(onTab: (String) -> Unit) {
         Shortcut("trending-up", "التحليلات", "رسوم بيانية • إيرادات", 0xA855F7, 0x4F46E5, Modifier.weight(1f)) { onTab("analytics") }
         Shortcut("activity", "النشاط المباشر", "طلبات • إيداعات • مستخدمون", 0x10B981, 0x0D9488, Modifier.weight(1f)) { onTab("activity") }
     }
-    Column(Modifier.fancy(24).padding(16.dp)) { T("آخر الطلبات", 16f, 700, c(0x831843)) }
+    Column(Modifier.fancy(24).padding(16.dp)) { T("آخر الطلبات", 16f, 700, c(0x831843)); if (ADMIN_PREVIEW) AdminRecentOrderRow() }
 }
 
 @Composable
@@ -103,6 +110,7 @@ private fun ActiveUsers() {
             }
         }
     }
+    if (ADMIN_PREVIEW) AdminActiveRow() else
     Column(Modifier.fillMaxWidth().padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Lucide("wifi", 40.dp, c(0xFBCFE8))
         T("لا يوجد مستخدمون متصلون الآن", 14f, 600, c(0xF472B6))
