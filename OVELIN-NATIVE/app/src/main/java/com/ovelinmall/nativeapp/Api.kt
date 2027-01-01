@@ -11,6 +11,11 @@ object Api {
     const val BASE = "https://ovelinmall.com"
 
     private suspend fun get(path: String): String = withContext(Dispatchers.IO) {
+        if (Demo.enabled) {
+            val (code, text) = Demo.handle("GET", path, null)
+            if (code !in 200..299) throw IOException("HTTP $code")
+            return@withContext text
+        }
         val c = URL(BASE + path).openConnection() as HttpURLConnection
         c.connectTimeout = 15000
         c.readTimeout = 20000
@@ -79,6 +84,10 @@ object Api {
 
     /** POST json -> (ok, error message) */
     suspend fun post(path: String, body: JSONObject): Pair<Boolean, String> = withContext(Dispatchers.IO) {
+        if (Demo.enabled) {
+            val (code, text) = Demo.handle("POST", path, body)
+            return@withContext (code in 200..299) to (runCatching { JSONObject(text).getString("error") }.getOrDefault(""))
+        }
         val c = URL(BASE + path).openConnection() as HttpURLConnection
         c.connectTimeout = 15000
         c.readTimeout = 20000

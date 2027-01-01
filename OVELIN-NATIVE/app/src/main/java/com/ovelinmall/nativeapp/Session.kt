@@ -25,6 +25,8 @@ object Session {
 
     /** Call once before any request: restores the saved cookies (app-private storage). */
     fun init(context: Context) {
+        Demo.init(context)
+        if (Demo.enabled) user = Demo.userJson()
         val prefs = context.applicationContext.getSharedPreferences("session", Context.MODE_PRIVATE)
         val uri = URI(Api.BASE)
         runCatching {
@@ -51,6 +53,7 @@ object Session {
     }
 
     private suspend fun call(method: String, path: String, body: JSONObject? = null): Pair<Int, String> = withContext(Dispatchers.IO) {
+        if (Demo.enabled) return@withContext Demo.handle(method, path, body)
         val c = URL(Api.BASE + path).openConnection() as HttpURLConnection
         c.connectTimeout = 15000
         c.readTimeout = 20000
@@ -93,6 +96,7 @@ object Session {
     suspend fun uploadReceipt(jpeg: ByteArray): String = upload("/api/receipts/upload", "file", "receiptPath", jpeg)
 
     suspend fun upload(path: String, field: String, resultKey: String, jpeg: ByteArray): String = withContext(Dispatchers.IO) {
+        if (Demo.enabled) return@withContext "demo-receipt"
         val boundary = "ovelin" + System.currentTimeMillis()
         val c = URL(Api.BASE + path).openConnection() as HttpURLConnection
         c.connectTimeout = 15000
@@ -167,7 +171,14 @@ object Session {
         }
     }
 
+    /** Offline demo: no server, answers come from memory. */
+    fun enterDemo() {
+        Demo.enable()
+        user = Demo.userJson()
+    }
+
     suspend fun logout() {
+        if (Demo.enabled) { Demo.disable(); user = null; return }
         Push.unregister()
         runCatching { call("POST", "/api/auth/logout") }
         jar.cookieStore.removeAll()

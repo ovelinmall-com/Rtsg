@@ -132,6 +132,9 @@ fun LoginScreen(onNavigate: (String) -> Unit) {
                         T("ليس لديك حساب؟ ", 12f, 400, Color(0xFF8A5C73))
                         T("أنشئ حساب جديد", 12f, 700, Pink600, Modifier.clickable { onNavigate("/register") })
                     }
+                    Box(Modifier.fillMaxWidth().border(1.dp, Pink200, RoundedCornerShape(16.dp)).clickable { Session.enterDemo(); onNavigate("/account") }.padding(12.dp), contentAlignment = Alignment.Center) {
+                        T("🧪 تجربة بدون سيرفر", 13f, 700, Pink700)
+                    }
                     Link("العودة للرئيسية", 11f, 400, Pink700.copy(alpha = 0.8f)) { onNavigate("/") }
                 }
             }

@@ -55,9 +55,9 @@ fun SubMarketScreen(slug: String, onNavigate: (String) -> Unit) {
                 }
                 Spacer(Modifier.height(16.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    for (row in pl.plans.chunked(2)) Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    for (row in pl.plans.chunked(3)) Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (p in row) SmPlanCell(p, p.id == selected, Modifier.weight(1f).fillMaxHeight()) { selected = if (selected == p.id) null else p.id }
-                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
                 if (pick != null) {
@@ -99,34 +99,27 @@ private fun smDuration(m: Int) = if (m <= 0) "باقة واحدة" else if (m ==
 
 @Composable
 private fun SmPlanCell(p: SubPlan, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(16.dp)
     Box(
         modifier.pressable(0.95f, onClick)
-            .then(if (on) Modifier.cssShadow(0f, 16f, 4f, Color(0x73DC2626), 20f) else Modifier)
+            .then(if (on) Modifier.cssShadow(0f, 10f, 3f, Color(0x73DC2626), 16f) else Modifier)
             .background(if (on) Color(0xFFFEF2F2) else Color.White, shape)
-            .border(2.dp, if (on) SM_RED else SM_RED_LINE, shape)
+            .border(1.5.dp, if (on) SM_RED else SM_RED_LINE, shape)
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            // red badge with a soft ring, instead of the gem
-            Box(Modifier.size(52.dp).background(Color(0x1ADC2626), CircleShape), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(40.dp).background(cssGrad(GDir.BR, Color(0xFFEF4444), Color(0xFFBE123C)), CircleShape).border(1.5.dp, Color(0x66FFFFFF), CircleShape), contentAlignment = Alignment.Center) {
-                    Lucide(p.icon, 20.dp, Color.White)
-                }
+        Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(36.dp).background(cssGrad(GDir.BR, Color(0xFFEF4444), Color(0xFFBE123C)), CircleShape).border(1.dp, Color(0x66FFFFFF), CircleShape), contentAlignment = Alignment.Center) {
+                Lucide(p.icon, 17.dp, Color.White)
             }
-            Spacer(Modifier.height(8.dp))
-            T(p.name, 13f, 900, if (on) SM_RED else SM_INK, align = TextAlign.Center, lh = 1.25f, maxLines = 2)
-            if (p.note.isNotEmpty()) T(p.note, 10f, 500, Color(0xFF6B7280), Modifier.padding(top = 2.dp), align = TextAlign.Center, lh = 1.3f, maxLines = 2)
-            Spacer(Modifier.height(8.dp))
-            T(if (p.months <= 0) "باقة" else if (p.months == 1) "شهر" else if (p.months == 12) "سنة" else if (p.months == 24) "سنتان" else "${p.months} أشهر", 10f, 700, SM_RED_DARK,
-                Modifier.background(Color(0xFFFEE2E2), CircleShape).padding(horizontal = 10.dp, vertical = 2.dp))
             Spacer(Modifier.height(6.dp))
-            if (p.price <= 0.0) T("حسب الطلب", 15f, 900, SM_RED, lh = 1.1f)
-            else {
-                T("$" + fmtMoney(p.price), 20f, 900, SM_RED, lh = 1.1f)
-                T("USD", 9f, 700, Color(0xFF9CA3AF))
-            }
+            T(p.name, 11f, 900, if (on) SM_RED else SM_INK, align = TextAlign.Center, lh = 1.2f, maxLines = 2)
+            Spacer(Modifier.height(5.dp))
+            T(if (p.months <= 0) "باقة" else if (p.months == 1) "شهر" else if (p.months == 12) "سنة" else if (p.months == 24) "سنتان" else "${p.months} أشهر", 9f, 700, SM_RED_DARK,
+                Modifier.background(Color(0xFFFEE2E2), CircleShape).padding(horizontal = 8.dp, vertical = 1.dp))
+            Spacer(Modifier.height(5.dp))
+            if (p.price <= 0.0) T("حسب الطلب", 12f, 900, SM_RED, lh = 1.1f)
+            else T("$" + fmtMoney(p.price), 16f, 900, SM_RED, lh = 1.1f)
         }
-        if (p.best) T("الأكثر طلباً", 9f, 900, Color.White, Modifier.align(AbsoluteAlignment.TopRight).padding(8.dp)
+        if (p.best) T("★", 9f, 900, Color.White, Modifier.align(AbsoluteAlignment.TopRight).padding(5.dp)
             .background(cssGrad(GDir.R, Color(0xFFEF4444), Color(0xFFBE185D)), CircleShape).padding(horizontal = 8.dp, vertical = 2.dp))
     }
 }
