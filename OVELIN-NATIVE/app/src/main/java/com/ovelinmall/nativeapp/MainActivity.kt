@@ -50,7 +50,9 @@ class MainActivity : ComponentActivity() {
                         "/" -> stack = listOf("/")
                         // back arrow of support/new and support/:id returns to the list without stacking it again
                         "/support" -> stack = stack.takeWhile { it != "/support" } + "/support"
-                        "/categories", "/wallet", "/account", "/login", "/register", "/orders", "/support/new", "/freefire", "/freefire-accounts", "/freefire-accounts/upload", "/chats", "/subscriptions", in HUBS.keys -> stack = stack - route + route
+                        // chat -> chats list: the chat screens leave the stack so the next back goes out of the chats
+                        "/chats" -> stack = stack.filterNot { it.startsWith("/chat/") || it == "/chats" } + "/chats"
+                        "/categories", "/wallet", "/account", "/login", "/register", "/orders", "/support/new", "/freefire", "/freefire-accounts", "/freefire-accounts/upload", "/subscriptions", in HUBS.keys -> stack = stack - route + route
                         "/security", "/referrals", "/transfers", "/gift-cards", "/cart", "/wishlist", "/notifications", "/crypto", "/prizes", "/posts", "/status", "/help", "/forgot-password", "/flash" -> stack = stack - route + route
                         "/admin", "/admin/profits", "/admin/spin", "/admin/analytics", "/admin/fraud", "/admin/flash-sales", "/admin/abtests", "/admin/subscriptions", "/admin/freefire-accounts", "/admin/subs-market", "/admin/sub-chats", "/admin/codes", "/admin/codes?platform=PUBG+Codes", "/404", "/spin", "/my-codes", "/lounge" -> stack = stack - route + route
                         else -> if (route.substringBefore('?') in setOf("/reset-password", "/verify-email") || route.startsWith("/cart-success/") || route.startsWith("/category/") || route.startsWith("/support/") || route.startsWith("/chat/") || route.startsWith("/accounts/") || route.startsWith("/admin/ff-chat/") || route.removePrefix("/game/") in GAMES || route.removePrefix("/game/") in SUB_PLATFORMS || route.startsWith("/product/")) stack = stack - route + route

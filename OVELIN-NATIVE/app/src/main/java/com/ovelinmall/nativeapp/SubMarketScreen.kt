@@ -88,6 +88,8 @@ fun SubMarketScreen(slug: String, onNavigate: (String) -> Unit) {
                     }
                     T("يتم فحص رصيد محفظتك ثم تُفتح محادثة مع الدعم الفني لإتمام التفعيل.", 11f, 400, Color(0xFF6B7280), Modifier.padding(top = 8.dp).fillMaxWidth(), align = TextAlign.Center)
                 }
+                SubAbout(pl)
+                SubReviewsSection(slug, onNavigate)
             }
         }
         BottomNav("", onNavigate, Modifier.align(Alignment.BottomCenter))

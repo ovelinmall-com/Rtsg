@@ -58,7 +58,8 @@ fun MarketAccount.toFF(): FFAccount {
 class Msg(
     val id: Long, val senderId: Int, val senderName: String, val role: String, val kind: String, val text: String,
     val uri: String = "", val durMs: Long = 0L, val time: Long = System.currentTimeMillis(),
-    val hiddenFor: Set<Int> = emptySet(), val onlyFor: Set<Int>? = null
+    val hiddenFor: Set<Int> = emptySet(), val onlyFor: Set<Int>? = null,
+    val amps: List<Float> = emptyList()
 ) {
     val readBy = mutableStateListOf<Int>()
 }
@@ -79,6 +80,8 @@ class ChatThread(
     val forceFor = mutableStateListOf<Int>()
     var supportJoined by mutableStateOf(false)
     var sold by mutableStateOf(false)
+    /** the automatic "support will contact you soon" reply was already shown to the buyer */
+    var autoDone by mutableStateOf(false)
 }
 
 object FFMarket {
@@ -177,6 +180,24 @@ object FFMarket {
         return null to t.id
     }
 
+    /** "التواصل مع الدعم لشراء الحساب" on a listed (non-market) account: opens (or reuses) the purchase chat. Returns the thread id. */
+    fun contactSupport(a: FFAccount, game: String): String? {
+        if (meId == 0) return null
+        threads.firstOrNull { it.type == "acct" && it.accountId.isEmpty() && it.accountName == a.name && it.game == game && it.buyerId == meId }?.let { return it.id }
+        val t = ChatThread("t${seq++}", "", a.name, a.price, meId, meName, meId, meName, game)
+        threads.add(0, t)
+        addSystem(t, "طلب $meName شراء الحساب «${a.name}» بسعر ${fmtMoney(a.price)} $FEE_UNIT")
+        return t.id
+    }
+
+    /** the automatic reply shown 3 seconds after the buyer opens the chat */
+    fun autoReply(t: ChatThread) {
+        if (t.autoDone) return
+        t.autoDone = true
+        if (t.supportJoined) return
+        t.messages.add(Msg(seq++, SUPPORT_ID, SUPPORT_NAME, "support", "text", "هذا رد آلي، وسيتواصل معك الدعم الفني قريباً.", onlyFor = setOf(t.buyerId)))
+    }
+
     fun thread(id: String): ChatThread? = threads.firstOrNull { it.id == id }
     fun account(id: String): MarketAccount? = accounts.firstOrNull { it.id == id }
 
@@ -200,11 +221,11 @@ object FFMarket {
     }
 
     /** SERVER: POST /api/ff-market/threads/:id/messages */
-    fun send(t: ChatThread, role: String, kind: String, text: String, uri: String = "", durMs: Long = 0L): Msg {
+    fun send(t: ChatThread, role: String, kind: String, text: String, uri: String = "", durMs: Long = 0L, amps: List<Float> = emptyList()): Msg {
         val senderId = when (role) { "support" -> SUPPORT_ID; "buyer" -> t.buyerId; else -> t.sellerId }
         val customers = setOf(t.buyerId, t.sellerId)
         val hiddenFor = if (role != "support" && senderId in t.hidden) customers - senderId else emptySet()
-        val m = Msg(seq++, senderId, nameOf(t, senderId), role, kind, text, uri, durMs, hiddenFor = hiddenFor)
+        val m = Msg(seq++, senderId, nameOf(t, senderId), role, kind, text, uri, durMs, hiddenFor = hiddenFor, amps = amps)
         t.messages.add(m)
         t.typing[senderId] = false
         // a message from the other side pushes the customers who are outside the chat back into it

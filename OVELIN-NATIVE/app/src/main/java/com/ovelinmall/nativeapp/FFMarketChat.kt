@@ -8,6 +8,7 @@ import android.media.MediaRecorder
 import android.net.Uri
 import android.os.Build
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.LinearEasing
@@ -43,14 +44,15 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.sqrt
 
-private val CPINK = Color(0xFFFF0066)
-private val CPINK2 = Color(0xFFEC4899)
+private val CPINK = Color(0xFFDC2626)
+private val CPINK2 = Color(0xFFEF4444)
 private val CINK = Color(0xFF111827)
 private val CMUTED = Color(0xFF6B7280)
 private val BLUE = Color(0xFF1D9BF0)      // verified badge
 private val TICK_READ = Color(0xFF38BDF8)
-private val CHAT_BG = Color(0xFFF7F4F8)
+private val CHAT_BG = Color(0xFFFBF5F5)
 
 private fun timeText(t: Long) = SimpleDateFormat("hh:mm a", Locale("ar")).format(Date(t))
 private fun durText(ms: Long): String { val s = (ms / 1000).toInt(); return "%d:%02d".format(s / 60, s % 60) }
@@ -70,6 +72,28 @@ private class VoiceRecorder(val ctx: Context) {
     private var rec: MediaRecorder? = null
     private var file: File? = null
     private var startAt = 0L
+    private val amps = mutableListOf<Float>()
+
+    /** called every ~80ms while recording: real microphone level 0..1 */
+    fun sample(): Float {
+        val r = rec ?: return 0f
+        val a = runCatching { r.maxAmplitude }.getOrDefault(0)
+        val v = sqrt(a / 32767f).coerceIn(0f, 1f)
+        amps.add(v)
+        return v
+    }
+
+    fun bars(n: Int = 32): List<Float> {
+        if (amps.isEmpty()) return List(n) { 0.15f }
+        val src = amps.toList()
+        return List(n) { i ->
+            val a = (i * src.size) / n
+            val b = minOf(src.size, maxOf(a + 1, ((i + 1) * src.size) / n))
+            var sum = 0f
+            for (k in a until b) sum += src[k]
+            (sum / (b - a).coerceAtLeast(1)).coerceIn(0.08f, 1f)
+        }
+    }
 
     @Suppress("DEPRECATION")
     fun start(): Boolean = runCatching {
@@ -84,7 +108,7 @@ private class VoiceRecorder(val ctx: Context) {
         r.setOutputFile(f.absolutePath)
         r.prepare()
         r.start()
-        rec = r; file = f; startAt = System.currentTimeMillis()
+        rec = r; file = f; startAt = System.currentTimeMillis(); amps.clear()
         true
     }.getOrDefault(false)
 
@@ -104,6 +128,8 @@ private class VoiceRecorder(val ctx: Context) {
 private object VoicePlayer {
     private var player: MediaPlayer? = null
     var playingId by mutableStateOf(-1L)
+
+    fun position(): Long = runCatching { player?.currentPosition?.toLong() ?: 0L }.getOrDefault(0L)
 
     fun stop() {
         runCatching { player?.stop() }
@@ -130,17 +156,27 @@ private object VoicePlayer {
 @Composable
 private fun VoiceBubble(m: Msg, tint: Color) {
     val playing = VoicePlayer.playingId == m.id
-    Row(Modifier.widthIn(min = 170.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    var pos by remember { mutableStateOf(0L) }
+    LaunchedEffect(playing) {
+        while (playing) { pos = VoicePlayer.position(); kotlinx.coroutines.delay(80) }
+        pos = 0L
+    }
+    val n = 32
+    val bars = if (m.amps.size == n) m.amps else List(n) { i -> 0.2f + ((m.id * 7 + i * 13) % 17).toInt() / 24f }
+    val progress = if (playing && m.durMs > 0) (pos.toFloat() / m.durMs).coerceIn(0f, 1f) else 0f
+    val left = if (playing) (m.durMs - pos).coerceAtLeast(0L) else m.durMs
+    Row(Modifier.widthIn(min = 200.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.size(34.dp).clickable { VoicePlayer.toggle(m) }.background(tint.copy(alpha = 0.18f), CircleShape), contentAlignment = Alignment.Center) {
             Lucide(if (playing) "pause" else "play", 16.dp, tint, fill = tint)
         }
-        Row(Modifier.weight(1f).height(26.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-            for (i in 0 until 22) {
-                val h = 6 + ((m.id * 7 + i * 13) % 17).toInt()
-                Box(Modifier.width(2.5.dp).height(h.dp).background(tint.copy(alpha = if (playing) 1f else 0.55f), CircleShape))
+        Row(Modifier.weight(1f).height(30.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+            for (i in 0 until n) {
+                val h = 4f + bars[i] * 22f
+                val active = playing && i.toFloat() / n <= progress
+                Box(Modifier.width(2.5.dp).height(h.dp).background(tint.copy(alpha = if (active) 1f else 0.4f), CircleShape))
             }
         }
-        T(durText(m.durMs), 11f, 600, tint)
+        T(if (playing) durText(left + 999) else durText(m.durMs), 11f, 600, tint)
     }
 }
 
@@ -187,15 +223,30 @@ fun FFChatScreen(threadId: String, admin: Boolean, onNavigate: (String) -> Unit)
         FFMarket.enter(t, me)
         onDispose { FFMarket.openThreadId = null; FFMarket.setTyping(t, viewerId, false); VoicePlayer.stop(); if (recording) recorder.stop(false) }
     }
+    // automatic reply: 3 animated dots for 3 seconds, then "this is an automated reply"
+    LaunchedEffect(t.id) {
+        if (!admin && me == t.buyerId && !t.autoDone) {
+            t.typing[SUPPORT_ID] = true
+            try { kotlinx.coroutines.delay(3000) } finally { t.typing[SUPPORT_ID] = false }
+            FFMarket.autoReply(t)
+        }
+    }
+    // back: chat -> chats list -> out of the chats
+    BackHandler(enabled = !admin) { onNavigate("/chats") }
     val visible = t.messages.filter { it.visibleTo(me, admin) }
     LaunchedEffect(visible.size) { FFMarket.markRead(t, me, admin) }
     LaunchedEffect(text, recording) { FFMarket.setTyping(t, viewerId, text.isNotBlank() || recording) }
     LaunchedEffect(recording) {
         val start = System.currentTimeMillis()
-        while (recording) { elapsed = System.currentTimeMillis() - start; kotlinx.coroutines.delay(200) }
+        while (recording) { elapsed = System.currentTimeMillis() - start; recorder.sample(); kotlinx.coroutines.delay(80) }
     }
     val listState = rememberLazyListState()
-    LaunchedEffect(visible.size) { listState.animateScrollToItem(visible.size) }
+    val typingNow = t.typing.any { it.value && it.key != viewerId && (admin || it.key !in t.hidden) }
+    LaunchedEffect(visible.size, typingNow) {
+        kotlinx.coroutines.delay(40)
+        val n = listState.layoutInfo.totalItemsCount
+        if (n > 0) listState.animateScrollToItem(n - 1)
+    }
 
     fun startRec() { if (recorder.start()) recording = true else Toast.makeText(ctx, "تعذر تشغيل الميكروفون", Toast.LENGTH_SHORT).show() }
     val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
@@ -208,7 +259,7 @@ fun FFChatScreen(threadId: String, admin: Boolean, onNavigate: (String) -> Unit)
     fun finishRec(send: Boolean) {
         recording = false
         val r = recorder.stop(send)
-        if (send) { if (r != null) FFMarket.send(t, role, "voice", "", r.first, r.second) else Toast.makeText(ctx, "التسجيل قصير جداً", Toast.LENGTH_SHORT).show() }
+        if (send) { if (r != null) FFMarket.send(t, role, "voice", "", r.first, r.second, recorder.bars()) else Toast.makeText(ctx, "التسجيل قصير جداً", Toast.LENGTH_SHORT).show() }
     }
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) copyToCache(ctx, uri, "img")?.let { FFMarket.send(t, role, "image", "", it) }
@@ -225,14 +276,14 @@ fun FFChatScreen(threadId: String, admin: Boolean, onNavigate: (String) -> Unit)
         Column(Modifier.fillMaxWidth().background(cssGrad(GDir.R, CPINK, CPINK2)).padding(start = 16.dp, end = 16.dp, top = 40.dp, bottom = 12.dp)) {
             Row(Modifier.clickable { onNavigate(home) }.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Lucide("arrow-right", 16.dp, Color.White.copy(alpha = 0.85f))
-                T(if (admin) "لوحة الحسابات" else "محادثاتي", 14f, 400, Color.White.copy(alpha = 0.85f))
+                T(if (admin) "لوحة الحسابات" else "المحادثات", 14f, 400, Color.White.copy(alpha = 0.85f))
             }
             T(if (t.type == "sub" && !admin) SUPPORT_NAME else (if (t.type == "sub") "اشتراك: " else "محادثة شراء: ") + t.accountName, 17f, 900, Color.White, maxLines = 1)
             if (!(t.type == "sub" && !admin)) T(if (t.type == "sub") "اشتراكات ${FFMarket.gameName(t.game)}" else "حسابات ${FFMarket.gameName(t.game)}", 11f, 600, Color.White.copy(alpha = 0.85f))
             if (!(t.type == "sub" && !admin)) T("السعر ${fmtMoney(t.accountPrice)} $FEE_UNIT", 12f, 600, Color.White.copy(alpha = 0.9f))
         }
-        // participants
-        Column(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // participants (support side only; customers see no names and no "online" line)
+        if (admin) Column(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.size(30.dp).background(Color(0xFFE8F4FE), CircleShape), contentAlignment = Alignment.Center) { Lucide("shield-check", 16.dp, BLUE) }
                 Column(Modifier.weight(1f)) {
@@ -247,7 +298,7 @@ fun FFChatScreen(threadId: String, admin: Boolean, onNavigate: (String) -> Unit)
                 val name = FFMarket.nameOf(t, uid)
                 val hid = uid in t.hidden
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.size(30.dp).background(Color(0xFFFDF2F8), CircleShape), contentAlignment = Alignment.Center) { T(name.take(1).uppercase(), 13f, 800, CPINK) }
+                    Box(Modifier.size(30.dp).background(Color(0xFFFEF2F2), CircleShape), contentAlignment = Alignment.Center) { T(name.take(1).uppercase(), 13f, 800, CPINK) }
                     Column(Modifier.weight(1f)) {
                         T(name, 13f, 700, CINK, maxLines = 1)
                         T(if (t.type != "sub" && uid == t.buyerId && uid == t.sellerId) "المشتري والبائع" else label, 11f, 500, CMUTED)
@@ -279,12 +330,15 @@ fun FFChatScreen(threadId: String, admin: Boolean, onNavigate: (String) -> Unit)
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState, contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!(t.type == "sub" && !admin)) item { ChatAccountCard(t) }
             items(visible, key = { it.id }) { m -> MessageRow(m, viewerId) }
-        }
-        // typing
-        val typers = t.typing.filter { it.value && it.key != viewerId && (admin || it.key !in t.hidden) }.keys.map { FFMarket.nameOf(t, it) }
-        if (typers.isNotEmpty()) Row(Modifier.padding(horizontal = 16.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            TypingDots(CPINK)
-            T(typers.joinToString("، ") + " يكتب", 11f, 600, CMUTED)
+            if (typingNow) item(key = "typing") {
+                val who = t.typing.filter { it.value && it.key != viewerId && (admin || it.key !in t.hidden) }.keys.map { FFMarket.nameOf(t, it) }
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+                    if (admin) T(who.joinToString("، ") + " يكتب", 11f, 600, CMUTED, Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                    Box(Modifier.background(Color.White, RoundedCornerShape(18.dp)).border(1.dp, Color(0xFFEDE9EE), RoundedCornerShape(18.dp)).padding(horizontal = 16.dp, vertical = 14.dp)) {
+                        TypingDots(Color(0xFF9CA3AF))
+                    }
+                }
+            }
         }
         // input
         Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -334,8 +388,8 @@ private fun ChatAccountCard(t: ChatThread) {
     val a = FFMarket.account(t.accountId)
     val shape = RoundedCornerShape(18.dp)
     if (t.type == "sub") {
-        Row(Modifier.fillMaxWidth().background(Color.White, shape).border(1.dp, Color(0xFFFBCFE8), shape).padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(64.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFFFDF2F8)), contentAlignment = Alignment.Center) {
+        Row(Modifier.fillMaxWidth().background(Color.White, shape).border(1.dp, Color(0xFFFECACA), shape).padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(64.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFFFEF2F2)), contentAlignment = Alignment.Center) {
                 val img = SubCatalog.get(t.game)?.image
                 if (img != null) AsyncImage(assetUrl(img), t.accountName, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 else Lucide("crown", 26.dp, CPINK)
@@ -349,8 +403,8 @@ private fun ChatAccountCard(t: ChatThread) {
         }
         return
     }
-    Row(Modifier.fillMaxWidth().background(Color.White, shape).border(1.dp, Color(0xFFFBCFE8), shape).padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(64.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFFFDF2F8))) {
+    Row(Modifier.fillMaxWidth().background(Color.White, shape).border(1.dp, Color(0xFFFECACA), shape).padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(64.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFFFEF2F2))) {
             val cover = a?.images?.firstOrNull()
             if (cover != null) AsyncImage(cover, t.accountName, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
@@ -434,7 +488,7 @@ fun FFChatsScreen(admin: Boolean, onNavigate: (String) -> Unit, onBack: () -> Un
         Column(Modifier.fillMaxWidth().background(cssGrad(GDir.R, CPINK, CPINK2)).padding(start = 16.dp, end = 16.dp, top = 40.dp, bottom = 20.dp)) {
             Row(Modifier.clickable { if (admin) onNavigate(if (filter == "sub") "/admin/subs-market" else "/admin/freefire-accounts") else onBack() }.padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Lucide("arrow-right", 16.dp, Color.White.copy(alpha = 0.8f))
-                T("حسابات الألعاب", 14f, 400, Color.White.copy(alpha = 0.8f))
+                T("رجوع", 14f, 400, Color.White.copy(alpha = 0.8f))
             }
             T(if (admin) (if (filter == "sub") "محادثات الاشتراكات" else "محادثات الشراء") else "محادثاتي", 20f, 900, Color.White)
         }
@@ -449,10 +503,10 @@ fun FFChatsScreen(admin: Boolean, onNavigate: (String) -> Unit, onBack: () -> Un
                 Row(
                     Modifier.fillMaxWidth().pressable(0.98f) {
                         if (admin) { FFMarket.joinSupport(t); onNavigate("/admin/ff-chat/${t.id}") } else onNavigate("/chat/${t.id}")
-                    }.background(Color.White, shape).border(1.dp, Color(0xFFFBCFE8), shape).padding(12.dp),
+                    }.background(Color.White, shape).border(1.dp, Color(0xFFFECACA), shape).padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Box(Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFFFDF2F8))) {
+                    Box(Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFFFEF2F2))) {
                         val cover = if (t.type == "sub") (if (admin) SubCatalog.get(t.game)?.image?.let { assetUrl(it) } else null)
                                     else FFMarket.account(t.accountId)?.images?.firstOrNull()
                         if (cover != null) AsyncImage(cover, t.accountName, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -467,7 +521,7 @@ fun FFChatsScreen(admin: Boolean, onNavigate: (String) -> Unit, onBack: () -> Un
                         )
                     }
                     if (unread > 0) T("$unread", 11f, 800, Color.White, Modifier.background(CPINK, CircleShape).padding(horizontal = 8.dp, vertical = 3.dp))
-                    else if (admin) T("مراسلة", 12f, 800, CPINK, Modifier.background(Color(0xFFFDF2F8), CircleShape).padding(horizontal = 12.dp, vertical = 6.dp))
+                    else if (admin) T("مراسلة", 12f, 800, CPINK, Modifier.background(Color(0xFFFEF2F2), CircleShape).padding(horizontal = 12.dp, vertical = 6.dp))
                 }
             }
         }
