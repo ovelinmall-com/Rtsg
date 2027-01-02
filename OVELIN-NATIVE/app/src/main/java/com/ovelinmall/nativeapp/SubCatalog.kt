@@ -103,40 +103,40 @@ object SubCatalog {
             SubPlan("ess12", "Essential 12 شهراً", 12, 79.99, "calendar", "12 شهراً"),
             SubPlan("ext12", "Extra 12 شهراً", 12, 134.99, "calendar", "12 شهراً"),
             SubPlan("pre12", "Premium 12 شهراً", 12, 159.99, "calendar", "12 شهراً"))),
-        SubPlatform("xbox-game-pass", "Xbox Game Pass", null, "https://www.xbox.com/xbox-game-pass", listOf(
+        SubPlatform("xbox-game-pass", "Xbox Game Pass", "subs/xbox.jpg", "https://www.xbox.com/xbox-game-pass", listOf(
             SubPlan("ess", "Essential", 1, 9.99, "zap", "لعب أونلاين + ألعاب"),
             SubPlan("pre", "Premium", 1, 14.99, "star", "مكتبة أكبر", best = true),
             SubPlan("pc", "PC Game Pass", 1, 13.99, "play", "ألعاب الكمبيوتر"),
             SubPlan("ult", "Ultimate", 1, 22.99, "crown", "ألعاب من أول يوم + سحابي"),
             SubPlan("ess3", "Essential 3 أشهر", 3, 24.99, "calendar", "3 أشهر"))),
-        SubPlatform("discord-nitro", "Discord Nitro", null, "https://discord.com/nitro", listOf(
+        SubPlatform("discord-nitro", "Discord Nitro", "subs/discord.jpg", "https://discord.com/nitro", listOf(
             SubPlan("basic", "Nitro Basic شهري", 1, 2.99, "zap", "إيموجي ورفع ملفات أكبر"),
             SubPlan("nitro", "Nitro شهري", 1, 9.99, "sparkles", "كل المزايا + بث HD", best = true),
             SubPlan("basicy", "Nitro Basic سنوي", 12, 29.99, "calendar", "12 شهراً"),
             SubPlan("nitroy", "Nitro سنوي", 12, 99.99, "calendar", "12 شهراً"))),
-        SubPlatform("duolingo", "Duolingo", null, "https://www.duolingo.com/super", listOf(
+        SubPlatform("duolingo", "Duolingo", "subs/duolingo.jpg", "https://www.duolingo.com/super", listOf(
             SubPlan("sm", "Super شهري", 1, 13.99, "zap", "بدون إعلانات"),
             SubPlan("sy", "Super سنوي", 12, 95.99, "calendar", "12 شهراً", best = true),
             SubPlan("fam", "Super Family سنوي", 12, 119.99, "users", "حتى 6 أشخاص"),
             SubPlan("maxm", "Max شهري", 1, 29.99, "crown", "ميزات الذكاء الاصطناعي"),
             SubPlan("max", "Max سنوي", 12, 167.99, "crown", "ميزات الذكاء الاصطناعي"),
             SubPlan("maxf", "Max Family سنوي", 12, 239.99, "users", "حتى 6 أشخاص"))),
-        SubPlatform("crunchyroll", "Crunchyroll", null, "https://www.crunchyroll.com/welcome", listOf(
+        SubPlatform("crunchyroll", "Crunchyroll", "subs/crunchyroll.jpg", "https://www.crunchyroll.com/welcome", listOf(
             SubPlan("fan", "Fan", 1, 9.99, "zap", "أنمي بلا إعلانات"),
             SubPlan("fany", "Fan سنوي", 12, 99.99, "calendar", "12 شهراً"),
             SubPlan("mega", "Mega Fan", 1, 13.99, "star", "أوفلاين • 4 شاشات", best = true),
             SubPlan("megay", "Mega Fan سنوي", 12, 139.99, "calendar", "12 شهراً"),
             SubPlan("ult", "Ultimate Fan", 1, 17.99, "crown", "6 شاشات + مزايا"),
             SubPlan("ulty", "Ultimate Fan سنوي", 12, 179.99, "calendar", "12 شهراً"))),
-        SubPlatform("apple-tv", "Apple TV", null, "https://tv.apple.com/", listOf(
+        SubPlatform("apple-tv", "Apple TV", "subs/appletv.jpg", "https://tv.apple.com/", listOf(
             SubPlan("m", "Apple TV شهري", 1, 14.99, "star", "بدون إعلانات • 4K", best = true))),
-        SubPlatform("google-ai", "Gemini (Google AI)", null, "https://gemini.google/subscriptions/", listOf(
+        SubPlatform("google-ai", "Gemini (Google AI)", "subs/gemini.jpg", "https://gemini.google/subscriptions/", listOf(
             SubPlan("plus", "AI Plus", 1, 4.99, "zap", "وصول أكبر لـ Gemini • 200GB"),
             SubPlan("pro", "AI Pro", 1, 19.99, "star", "5TB • YouTube Premium Lite", best = true),
             SubPlan("proy", "AI Pro سنوي", 12, 199.99, "calendar", "12 شهراً"),
             SubPlan("u100", "AI Ultra 5x", 1, 99.99, "sparkles", "5 أضعاف حدود Pro"),
             SubPlan("u200", "AI Ultra 20x", 1, 199.99, "crown", "20 ضعف حدود Pro"))),
-        SubPlatform("starzplay", "STARZPLAY", null, "https://starzplay.com/", listOf(
+        SubPlatform("starzplay", "STARZPLAY", "subs/starz.jpg", "https://starzplay.com/", listOf(
             SubPlan("m", "STARZPLAY شهري", 1, 8.17, "play", "سعر الإمارات", best = true),
             SubPlan("m2", "STARZPLAY شهري (أعلى)", 1, 10.89, "play", "سعر الإمارات"),
             SubPlan("plus", "STARZPLAY PLUS", 1, 9.53, "star", "سعر الإمارات"),
@@ -145,17 +145,17 @@ object SubCatalog {
             SubPlan("sp2", "STARZPLAY Sports (أعلى)", 1, 13.61, "play", "سعر الإمارات"),
             SubPlan("ad", "AD Sports", 1, 4.08, "play", "سعر الإمارات"),
             SubPlan("cri", "Cricket", 1, 11.98, "play", "سعر الإمارات"))),
-        SubPlatform("claude", "Claude", null, "https://claude.com/pricing", listOf(
+        SubPlatform("claude", "Claude", "subs/claude.jpg", "https://claude.com/pricing", listOf(
             SubPlan("pro", "Pro شهري", 1, 20.0, "zap", "استخدام أكثر من المجاني"),
             SubPlan("proy", "Pro سنوي", 12, 200.0, "calendar", "12 شهراً • أوفر"),
             SubPlan("max5", "Max", 1, 100.0, "sparkles", "استخدام أعلى من Pro", best = true),
             SubPlan("max20", "Ultra", 1, 200.0, "crown", "أعلى استخدام"))),
-        SubPlatform("adobe-cc", "Adobe Creative Cloud", null, "https://www.adobe.com/creativecloud/plans.html", listOf(
+        SubPlatform("adobe-cc", "Adobe Creative Cloud", "subs/adobe.jpg", "https://www.adobe.com/creativecloud/plans.html", listOf(
             SubPlan("ps", "Photoshop", 1, 22.99, "star", "تطبيق واحد • سنوي يُدفع شهرياً"),
             SubPlan("photo", "Photography", 1, 19.99, "award", "Lightroom + Photoshop"),
             SubPlan("acro", "Acrobat Pro", 1, 19.99, "badge-check", "PDF احترافي"),
             SubPlan("pro", "Creative Cloud Pro", 1, 69.99, "crown", "أكثر من 20 تطبيقاً", best = true))),
-        SubPlatform("nordvpn", "NordVPN", null, "https://nordvpn.com/pricing/", listOf(
+        SubPlatform("nordvpn", "NordVPN", "subs/nord.jpg", "https://nordvpn.com/pricing/", listOf(
             SubPlan("bm", "Basic شهري", 1, 12.77, "shield-check", "حماية VPN"),
             SubPlan("b1", "Basic سنة", 12, 64.4, "calendar", "12 شهراً + 3 أشهر إضافية", best = true),
             SubPlan("b2", "Basic سنتان", 24, 68.7, "calendar", "24 شهراً + 3 أشهر إضافية"),

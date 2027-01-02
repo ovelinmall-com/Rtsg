@@ -58,7 +58,7 @@ private val DropShadowSm = Shadow(Color.Black.copy(alpha = 0.1f), Offset(0f, 1f)
 fun StoreCard(
     title: String, hint: String, modifier: Modifier = Modifier,
     inMaintenance: Boolean = false, compact: Boolean = false, onClick: () -> Unit,
-    from: String? = null,
+    from: String? = null, heartBottom: Boolean = false,
     art: @Composable BoxScope.() -> Unit
 ) {
     var liked by remember { mutableStateOf(false) }
@@ -81,7 +81,7 @@ fun StoreCard(
             art()
             // red heart (physical left in RTL = End)
             Box(
-                Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp).size(if (compact) 28.dp else 34.dp)
+                Modifier.align(if (heartBottom) Alignment.BottomEnd else Alignment.TopEnd).padding(top = 8.dp, bottom = 8.dp, end = 8.dp).size(if (compact) 28.dp else 34.dp)
                     .background(Color.White.copy(alpha = 0.92f), CircleShape)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { liked = !liked },
                 contentAlignment = Alignment.Center
