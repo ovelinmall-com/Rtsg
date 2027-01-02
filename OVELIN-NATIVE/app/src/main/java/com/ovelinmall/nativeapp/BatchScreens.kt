@@ -26,7 +26,7 @@ private val P600 = Color(0xFFDB2777)
 private val P900 = Color(0xFF831843)
 private val Muted = Color(0xFF71717A)
 private val White = Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(24.dp))
-private fun usdMoney(v: Double) = "$" + String.format(java.util.Locale.US, "%,.2f", v) + " USD"
+private fun usdMoney(v: Double) = Sdg.withUnit(v)
 
 @Composable
 private fun Page(onNavigate: (String) -> Unit, content: @Composable ColumnScope.() -> Unit) {

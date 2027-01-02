@@ -78,7 +78,7 @@ fun AdminRecentOrderRow() = Row(Modifier.fillMaxWidth().padding(top = 12.dp).bac
         T("@— • #—", 10f, 400, Muted)
     }
     Column(horizontalAlignment = Alignment.End) {
-        T("$—", 14f, 800, c(0xDB2777))
+        T("— ج.س", 14f, 800, c(0xDB2777))
         T("PENDING", 9f, 700, c(0xEC4899))
     }
 }
@@ -102,7 +102,7 @@ fun AdminBookingRow() {
             }
         }
         T("المستخدم #— • الوجهة #— • —", 11f, 400, Muted, Modifier.padding(top = 4.dp))
-        T("$— USD • —", 10f, 400, c(0xDB2777), Modifier.padding(top = 4.dp))
+        T("— ج.س • —", 10f, 400, c(0xDB2777), Modifier.padding(top = 4.dp))
     }
 }
 

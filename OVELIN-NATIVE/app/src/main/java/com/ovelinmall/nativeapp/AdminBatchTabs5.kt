@@ -113,7 +113,7 @@ private fun Travel() {
         }
         Entry("الوصف", lines = 2)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (h in listOf("السعر $", "نقاط VIP", "أيام")) Entry(h, Modifier.weight(1f))
+            for (h in listOf("السعر ج.س", "نقاط VIP", "أيام")) Entry(h, Modifier.weight(1f))
         }
         Entry("رابط صورة"); Entry("أبرز المعالم (مفصول بفواصل)")
         Box(Modifier.fillMaxWidth().background(cssGrad(GDir.R, c(0xEC4899), c(0xE11D48)), R16).padding(vertical = 10.dp), contentAlignment = Alignment.Center) { T("إضافة وجهة", 14f, 700, Color.White) }

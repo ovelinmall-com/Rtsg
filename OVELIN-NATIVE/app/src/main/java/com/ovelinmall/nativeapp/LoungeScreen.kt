@@ -64,7 +64,7 @@ fun LoungeScreen(go: (String) -> Unit) {
                             T("نقطة • تُكسب من كل طلب", 10f, 400, Color.White.copy(alpha = 0.8f), Modifier.padding(top = 2.dp))
                         }
                         Row(Modifier.pressable(0.95f) {}.background(GoldGrad, R16).padding(12.dp, 8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-                            Lucide("crown", 14.dp, GoldInk); T("اشترك PRIME \$9.99", 12f, 800, GoldInk)
+                            Lucide("crown", 14.dp, GoldInk); T("اشترك PRIME ${Sdg.withUnit(9.99)}", 12f, 800, GoldInk)
                         }
                     }
                 }
@@ -86,7 +86,7 @@ fun LoungeScreen(go: (String) -> Unit) {
                     when (tab) {
                         "rewards" -> Rewards()
                         "draws" -> {
-                            Banner("💎 كل \$100 من المشتريات = تذكرة سحب واحدة. أعضاء PRIME يحصلون على ضعف التذاكر!", Color.White.copy(alpha = 0.6f))
+                            Banner("💎 كل ${Sdg.withUnit(100.0)} من المشتريات = تذكرة سحب واحدة. أعضاء PRIME يحصلون على ضعف التذاكر!", Color.White.copy(alpha = 0.6f))
                             Empty("لا توجد سحوبات نشطة حالياً", 48)
                         }
                         "leaderboard" -> Column(Modifier.fancyCard()) { Title("users", "أعلى المتسوقين", Modifier.padding(bottom = 12.dp)) }
@@ -130,7 +130,7 @@ private fun Rewards() {
             for (s in listOf("نقاط ولاء مضاعفة (×2) على كل طلب", "أولوية في الدعم الفني (رد خلال دقائق)", "تذاكر سحوبات إضافية لرحلات دبي والجوائز", "شارة ذهبية مميزة في كل مكان"))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Lucide("check", 14.dp, c(0x009966), Modifier.padding(top = 2.dp)); T(s, 12f, 400, P900) }
         }
-        T("فعّل PRIME الآن \$9.99/شهر", 16f, 700, GoldInk, Modifier.padding(top = 12.dp).fillMaxWidth().pressable(0.95f) {}
+        T("فعّل PRIME الآن ${Sdg.withUnit(9.99)}/شهر", 16f, 700, GoldInk, Modifier.padding(top = 12.dp).fillMaxWidth().pressable(0.95f) {}
             .background(cssGrad(GDir.R, c(0xFFB900), c(0xE17100)), R16).padding(vertical = 10.dp), align = TextAlign.Center)
     }
 }

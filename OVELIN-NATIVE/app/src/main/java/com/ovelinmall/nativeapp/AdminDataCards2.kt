@@ -54,10 +54,10 @@ fun AdminProductCard() {
                 T("—", 10f, 400, Muted, maxLines = 2)
                 Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) { Pill("—", 0xBE185D); Pill(if (active) "نشط" else "موقوف", 0xBE185D) }
             }
-            T("$—", 14f, 800, c(0xDB2777))
+            T("— ج.س", 14f, 800, c(0xDB2777))
         }
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Pill("✎ السعر (USD)", 0xBE185D) { edit = if (edit == "p") null else "p" }
+            Pill("✎ السعر (ج.س)", 0xBE185D) { edit = if (edit == "p") null else "p" }
             Pill("✎ الوصف", 0x6D28D9, 0xF5F3FF) { edit = if (edit == "d") null else "d" }
             Pill(if (active) "إيقاف" else "تفعيل", 0xBE123C) { active = !active }
             Pill("حذف", 0xDC2626, 0xFEF2F2)
@@ -106,7 +106,7 @@ private fun Ticket(onBack: () -> Unit) {
         T("← العودة", 12f, 700, c(0xDB2777), Modifier.clickable(onClick = onBack))
         Column(Modifier.fancy(R24).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             T("—", 14f, 800, c(0x831843))
-            T("رصيد العميل: $— • أُنشئت: —", 10f, 400, Muted)
+            T("رصيد العميل: — ج.س • أُنشئت: —", 10f, 400, Muted)
             for (label in listOf("الحالة", "الأولوية", "تعيين موظف", "الوسوم")) Row {
                 T(label, 12f, 700, c(0x9D174D), Modifier.weight(1f)); T("— ▾", 12f, 400, c(0x111827))
             }

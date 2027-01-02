@@ -39,7 +39,7 @@ fun AdminCustomerSubCard() {
                 T("—", 12f, 800, c(0x831843))
                 T("—", 10f, 400, c(0xDB2777))
             }
-            T("$— USD", 12f, 900, c(0xBE185D))
+            T("— ج.س", 12f, 900, c(0xBE185D))
             T("نشط", 10f, 700, c(0x047857), Modifier.background(c(0xD1FAE5), Full).padding(horizontal = 8.dp, vertical = 2.dp))
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(c(0xFCE7F3)))

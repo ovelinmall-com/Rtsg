@@ -10,6 +10,8 @@ import androidx.compose.runtime.setValue
  * SERVER: GET /api/subs-market/plans, PUT /api/admin/subs-market/plans (prices are kept locally until then).
  */
 class SubPlan(val id: String, val name: String, val months: Int, officialPrice: Double, val icon: String, val note: String = "", val best: Boolean = false) {
+    /** display name: the voucher plans ("$5") show their face value in ج.س */
+    val label: String get() = if (name.startsWith("$")) Sdg.withUnit(official) else name
     /** the price charged to the customer (starts at the official price; the admin edits it) */
     var price by mutableStateOf(officialPrice)
     val official = officialPrice
@@ -163,22 +165,22 @@ object SubCatalog {
             SubPlan("um", "Ultra شهري", 1, 19.94, "crown", "كل المزايا"),
             SubPlan("u1", "Ultra سنة", 12, 101.69, "calendar", "12 شهراً + 3 أشهر إضافية"),
             SubPlan("u2", "Ultra سنتان", 24, 137.55, "calendar", "24 شهراً + 3 أشهر إضافية"))),
-        SubPlatform("tarteel-premium", "Tarteel Premium", null, "https://www.tarteel.ai/pricing", listOf(
+        SubPlatform("tarteel-premium", "Tarteel Premium", "subs/tarteel.jpg", "https://www.tarteel.ai/pricing", listOf(
             SubPlan("m", "Premium شهري", 1, 19.99, "zap", "حفظ القرآن بالذكاء الاصطناعي"),
             SubPlan("y", "Premium سنوي", 12, 239.99, "calendar", "12 شهراً", best = true),
             SubPlan("fam", "Family سنوي", 12, 156.0, "users", "حتى 5 حسابات"))),
-        SubPlatform("itqan-pos", "إتقان ITQAN POS", null, "", listOf(
+        SubPlatform("itqan-pos", "إتقان ITQAN POS", "subs/itqan.jpg", "", listOf(
             SubPlan("m1", "شهر", 1, 0.0, "zap", "السعر عبر الدعم"),
             SubPlan("m3", "3 شهور", 3, 0.0, "calendar", "السعر عبر الدعم"),
             SubPlan("m6", "6 شهور", 6, 0.0, "calendar", "السعر عبر الدعم"),
             SubPlan("y1", "سنة", 12, 0.0, "star", "السعر عبر الدعم", best = true),
             SubPlan("y2", "سنتان", 24, 0.0, "crown", "السعر عبر الدعم"))),
-        SubPlatform("scientific-papers", "الدفع للأوراق العلمية", null, "", listOf(
+        SubPlatform("scientific-papers", "الدفع للأوراق العلمية", "subs/papers.jpg", "", listOf(
             SubPlan("apc", "رسوم نشر بحث", 0, 0.0, "award", "السعر عبر الدعم"),
             SubPlan("dl", "شراء/تحميل ورقة", 0, 0.0, "upload", "السعر عبر الدعم"),
             SubPlan("sub", "رسوم تقديم بحث", 0, 0.0, "badge-check", "السعر عبر الدعم"),
             SubPlan("jr", "اشتراك مجلة علمية", 0, 0.0, "star", "السعر عبر الدعم"))),
-        SubPlatform("telegram-stars", "نجوم Telegram", null, "https://telegram.org/blog/telegram-stars", listOf(
+        SubPlatform("telegram-stars", "نجوم Telegram", "subs/tgstars.jpg", "https://telegram.org/blog/telegram-stars", listOf(
             SubPlan("s50", "50 نجمة", 0, 0.99, "star", ""),
             SubPlan("s75", "75 نجمة", 0, 1.49, "star", ""),
             SubPlan("s100", "100 نجمة", 0, 1.99, "star", ""),

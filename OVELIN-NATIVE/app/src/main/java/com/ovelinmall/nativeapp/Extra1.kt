@@ -39,9 +39,10 @@ fun EditFields(item: JSONObject, path: String, fields: List<Pair<String, String>
     var message by remember { mutableStateOf<String?>(null) }
     val values = remember { mutableStateMapOf<String, String>() }
     val scope = rememberCoroutineScope()
+    fun orig(k: String): String = if (item.isNull(k)) "" else if (k in Sdg.MONEY_KEYS) Sdg.editText(item.optString(k).toDoubleOrNull()) else item.optString(k)
     Press(if (open) "إغلاق التعديل" else "✎ تعديل") {
         open = !open
-        if (open) for ((k, _) in fields) values[k] = if (item.isNull(k)) "" else item.optString(k)
+        if (open) for ((k, _) in fields) values[k] = orig(k)
     }
     if (open) {
         for ((k, label) in fields) { T(label, 11f, 700, Muted); Entry(values[k] ?: "", "") { values[k] = it } }
@@ -51,8 +52,8 @@ fun EditFields(item: JSONObject, path: String, fields: List<Pair<String, String>
             val body = if (put) JSONObject(item.toString()).apply { remove("id"); remove("createdAt"); remove("updatedAt") } else JSONObject()
             for ((k, _) in fields) {
                 val text = values[k] ?: ""
-                if (text != (if (item.isNull(k)) "" else item.optString(k)))
-                    body.put(k, if (item.opt(k) is Number) text.toDoubleOrNull()?.let { if (it % 1 == 0.0) it.toLong() else it } ?: item.get(k) else text)
+                if (text != orig(k))
+                    body.put(k, if (item.opt(k) is Number) text.toDoubleOrNull()?.let { if (k in Sdg.MONEY_KEYS) Sdg.toUsd(it) else it }?.let { if (it % 1 == 0.0) it.toLong() else it } ?: item.get(k) else if (k in Sdg.MONEY_KEYS) Sdg.usdStr(text) else text)
             }
             scope.launch {
                 message = if (put) Session.put(path, body) ?: "تم الحفظ — اضغط تحديث" else Session.patch(path, body) ?: "تم الحفظ — اضغط تحديث"
@@ -63,10 +64,12 @@ fun EditFields(item: JSONObject, path: String, fields: List<Pair<String, String>
     message?.let { T(it, 12f, 700, Ink) }
 }
 
+private val SET_MONEY = setOf("referralSignupBonus", "minWithdraw", "minReferralWithdraw")
+
 private val SETTING_LABELS = listOf(
-    "referralEnabled" to "نظام الإحالة مفعّل", "referralSignupBonus" to "مكافأة تسجيل المُحال (USD)", "referralCommissionPct" to "نسبة عمولة المشتريات (%)",
-    "referralNotificationTemplate" to "نص إشعار الإحالة", "cashbackPct" to "نسبة الكاش باك (%)", "minWithdraw" to "الحد الأدنى للسحب المعتاد (USD)",
-    "minReferralWithdraw" to "الحد الأدنى لسحب رصيد الإحالة (USD)", "callVerifyNumber" to "رقم التحقق بالاتصال", "vipBronzeMin" to "VIP برونزي",
+    "referralEnabled" to "نظام الإحالة مفعّل", "referralSignupBonus" to "مكافأة تسجيل المُحال (ج.س)", "referralCommissionPct" to "نسبة عمولة المشتريات (%)",
+    "referralNotificationTemplate" to "نص إشعار الإحالة", "cashbackPct" to "نسبة الكاش باك (%)", "minWithdraw" to "الحد الأدنى للسحب المعتاد (ج.س)",
+    "minReferralWithdraw" to "الحد الأدنى لسحب رصيد الإحالة (ج.س)", "callVerifyNumber" to "رقم التحقق بالاتصال", "vipBronzeMin" to "VIP برونزي",
     "vipSilverMin" to "VIP فضي", "vipGoldMin" to "VIP ذهبي", "vipDiamondMin" to "VIP ماسي", "appInstallEnabled" to "شاشة تحميل التطبيق",
     "appInstallForced" to "إجبار تحميل التطبيق", "appInstallDesc" to "وصف تحت زر التحميل", "googleLoginEnabled" to "تسجيل الدخول بـ Google",
     "supportWhatsapp" to "واتساب الدعم", "supportTelegram" to "تيليجرام الدعم", "siteName" to "اسم الموقع",
@@ -86,7 +89,7 @@ fun AdminMoreSettings() {
     LaunchedEffect(reload) {
         runCatching { JSONObject(Session.get("/api/admin/settings")) }.onSuccess { o ->
             values.clear()
-            for ((k, _) in SETTING_LABELS) if (o.has(k) && !o.isNull(k)) values[k] = o.get(k).toString()
+            for ((k, _) in SETTING_LABELS) if (o.has(k) && !o.isNull(k)) values[k] = if (k in SET_MONEY) Sdg.editText(o.get(k).toString().toDoubleOrNull()) else o.get(k).toString()
             loaded = o
         }.onFailure { message = "تعذر التحميل" }
     }
@@ -98,8 +101,8 @@ fun AdminMoreSettings() {
         else { T(label, 12f, 700, Ink); Entry(values[k] ?: "", "") { values[k] = it; confirm = false } }
     }
     val body = JSONObject()
-    for ((k, v) in values) if (v != (if (old.isNull(k)) "" else old.opt(k)?.toString() ?: ""))
-        body.put(k, when (old.opt(k)) { is Boolean -> v == "true"; is Number -> v.toDoubleOrNull() ?: old.get(k); else -> v })
+    for ((k, v) in values) if (v != (if (old.isNull(k)) "" else if (k in SET_MONEY) Sdg.editText(old.opt(k)?.toString()?.toDoubleOrNull()) else old.opt(k)?.toString() ?: ""))
+        body.put(k, when (old.opt(k)) { is Boolean -> v == "true"; is Number -> v.toDoubleOrNull()?.let { if (k in SET_MONEY) Sdg.toUsd(it) else it } ?: old.get(k); else -> if (k in SET_MONEY) Sdg.usdStr(v) else v })
     Press(if (confirm) "تأكيد الحفظ (${body.length()})" else "💾 حفظ باقي الإعدادات", !busy && body.length() > 0) {
         if (!confirm) confirm = true
         else {

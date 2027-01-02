@@ -141,7 +141,7 @@ fun Creator(title: String, fields: List<Pair<String, String>>, path: String, num
     Press("إضافة", enabled = !busy && ok) {
         busy = true
         val body = JSONObject()
-        for ((k, v) in values) if (v.isNotBlank()) body.put(k, if (k in numbers) v.trim().toDouble().let { if (it % 1 == 0.0) it.toLong() else it } else v.trim())
+        for ((k, v) in values) if (v.isNotBlank()) body.put(k, if (k in numbers) v.trim().toDouble().let { if (k in Sdg.MONEY_KEYS) Sdg.toUsd(it) else it }.let { if (it % 1 == 0.0) it.toLong() else it } else v.trim())
         extra(body)
         scope.launch {
             message = Session.send(path, body)
@@ -213,7 +213,7 @@ fun AdminPage(onNavigate: (String) -> Unit, content: @Composable () -> Unit) {
 fun AdminAddProduct() {
     var version by remember { mutableStateOf(0) }
     Creator("➕ إضافة منتج جديد", listOf("category" to "الفئة: social_followers / game_cards / app_subscriptions ...", "platform" to "مثال: instagram أو pubg",
-        "name" to "اسم المنتج", "description" to "الوصف", "price" to "السعر (USD)", "oldPrice" to "السعر القديم", "quantity" to "الكمية", "deliveryTime" to "مدة التسليم", "badge" to "شارة تظهر على الكرت"),
+        "name" to "اسم المنتج", "description" to "الوصف", "price" to "السعر (ج.س)", "oldPrice" to "السعر القديم", "quantity" to "الكمية", "deliveryTime" to "مدة التسليم", "badge" to "شارة تظهر على الكرت"),
         "/api/admin/products", emptySet(), setOf("category", "platform", "name", "description", "price")) { version++ }
     if (version > 0) T("أضيف المنتج — اضغط تحديث في القائمة", 12f, 700, Ink)
 }

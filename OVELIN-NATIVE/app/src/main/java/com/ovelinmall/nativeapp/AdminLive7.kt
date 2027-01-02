@@ -32,7 +32,7 @@ fun AdminTransactionsLive() = LiveList("المعاملات", "/api/admin/transac
     val id = t.getInt("id")
     val status = t.text("status")
     T("#$id • @" + t.text("username") + " • " + t.text("type"), 13f, 800, Ink)
-    T("$" + t.text("amount") + " • " + status, 13f, 700, Color(0xFFDB2777))
+    T(Sdg.str(t.text("amount")) + " • " + status, 13f, 700, Color(0xFFDB2777))
     T(t.text("method") + " " + t.text("reference") + " • " + t.text("createdAt").take(10), 11f, 400, Muted)
     // changing a status can move money, so only pending rows are editable and each asks twice
     if (status == "pending") Row {
@@ -89,13 +89,13 @@ fun AdminFfAccountsLive() {
         runCatching { Session.upload("/api/admin/freefire-accounts/upload-image", "image", "url", receiptJpeg(context, uri)) }
             .onSuccess { images.add(it) }.isSuccess
     }
-    Creator("إضافة حساب جديد", listOf("account_name" to "اسم الحساب *", "price" to "السعر (USD) *", "level" to "المستوى", "rank" to "الرتبة",
+    Creator("إضافة حساب جديد", listOf("account_name" to "اسم الحساب *", "price" to "السعر (ج.س) *", "level" to "المستوى", "rank" to "الرتبة",
         "server" to "السيرفر", "description" to "وصف الحساب"), "/api/admin/freefire-accounts", setOf("price", "level"), setOf("account_name", "price"),
         extra = { b -> if (images.isNotEmpty()) b.put("images", org.json.JSONArray(images)).put("cover_image", images.first()) }) { images.clear(); version++ }
     key(version) {
         // the public list; the admin route has no GET of its own
         LiveList("حسابات Free Fire", "/api/freefire-accounts", listOf("account_name")) { a, act, busy ->
-            T(a.text("account_name") + " • $" + a.text("price"), 13f, 800, Ink)
+            T(a.text("account_name") + " • " + Sdg.str(a.text("price")), 13f, 800, Ink)
             Twice("حذف", enabled = !busy) { act { remove("/api/admin/freefire-accounts/" + a.getInt("id")) } }
         }
     }

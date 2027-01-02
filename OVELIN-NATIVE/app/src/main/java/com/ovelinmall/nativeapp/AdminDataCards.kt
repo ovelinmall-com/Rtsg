@@ -61,8 +61,8 @@ fun AdminUserCard() {
             Box(Modifier.size(32.dp).background(Color.White.copy(alpha = 0.25f), RoundedCornerShape(50)), contentAlignment = Alignment.Center) { T("—", 14f, 900, Color.White) }
             T("@—", 14f, 800, Color.White, Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.End) {
-                T("$— USD", 14f, 900, Color.White)
-                T("إحالة: $— USD", 10f, 400, Color.White.copy(alpha = 0.7f))
+                T("— ج.س", 14f, 900, Color.White)
+                T("إحالة: — ج.س", 10f, 400, Color.White.copy(alpha = 0.7f))
             }
         }
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -110,7 +110,7 @@ fun AdminDepositCard() {
                 }
                 T("—", 10f, 400, Muted)
                 Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    T("$— USD", 12f, 700, c(0x831843)); T("—", 11f, 400, c(0xDB2777))
+                    T("— ج.س", 12f, 700, c(0x831843)); T("—", 11f, 400, c(0xDB2777))
                 }
             }
         }
@@ -141,12 +141,12 @@ fun AdminWithdrawCard() {
                 T("@—", 16f, 700, c(0x831843)); T("—", 10f, 400, Muted)
             }
             Column(horizontalAlignment = Alignment.End) {
-                T("$— USD", 14f, 800, c(0xE11D48))
+                T("— ج.س", 14f, 800, c(0xE11D48))
                 T("قيد الانتظار", 10f, 700, c(0xB45309), Modifier.background(c(0xFEF3C7), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 2.dp))
             }
         }
         Column(Modifier.fillMaxWidth().border(1.dp, c(0xFCE7F3), R12).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Line("طريقة الدفع"); Line("رقم الحساب"); Line("اسم الحساب"); Line("رصيد الإحالة وقت الطلب", "$— USD", 0x15803D)
+            Line("طريقة الدفع"); Line("رقم الحساب"); Line("اسم الحساب"); Line("رصيد الإحالة وقت الطلب", "— ج.س", 0x15803D)
         }
         Field("ملاحظات الأدمن (اختياري — تُرسل للمستخدم عند الرفض)")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

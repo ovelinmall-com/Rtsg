@@ -59,7 +59,7 @@ fun CartRoute(onNavigate: (String) -> Unit) {
     val list = items
     val ready = list?.filter { it.optBoolean("active", true) }.orEmpty()
     val total = ready.sumOf { it.optString("price").toDoubleOrNull() ?: 0.0 }
-    fun money(v: Double) = "$" + String.format(java.util.Locale.US, "%,.2f", v)
+    fun money(v: Double) = Sdg.fmt(v)
 
     fun checkout() {
         busy = true; confirm = false; message = null
@@ -103,7 +103,7 @@ fun CartRoute(onNavigate: (String) -> Unit) {
                     Column(Modifier.weight(1f)) {
                         T(item.optString("productName"), 14f, 800, Ink)
                         T(item.optString("targetInfo"), 11f, 400, Muted, maxLines = 1)
-                        T(money(item.optString("price").toDoubleOrNull() ?: 0.0), 14f, 900, Color(0xFFDB2777))
+                        T(money(item.optString("price").toDoubleOrNull() ?: 0.0) + " ج.س", 14f, 900, Color(0xFFDB2777))
                         if (!item.optBoolean("active", true)) T("غير متاح حالياً", 11f, 700, Red)
                     }
                     Box(Modifier.clickable(enabled = !busy) {
@@ -111,10 +111,10 @@ fun CartRoute(onNavigate: (String) -> Unit) {
                     }.background(Color(0xFFFEF2F2), R16).padding(10.dp)) { Lucide("trash-2", 16.dp, Red) }
                 }
                 if (ready.isNotEmpty()) Column(Modifier.fillMaxWidth().background(Color(0xFFFDF2F8), R16).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row { T("الإجمالي", 14f, 700, Ink, Modifier.weight(1f)); T(money(total) + " USD", 18f, 900, Ink) }
-                    T("رصيدك: $" + (balance ?: "—"), 12f, 400, Muted)
+                    Row { T("الإجمالي", 14f, 700, Ink, Modifier.weight(1f)); T(money(total) + " ج.س", 18f, 900, Ink) }
+                    T("رصيدك: " + (balance?.let { Sdg.str(it.toString()) } ?: "—"), 12f, 400, Muted)
                     Entry(coupon, "كود الخصم (اختياري)") { coupon = it }
-                    Action(if (busy) "جارٍ الشراء…" else if (confirm) "تأكيد: خصم ${money(total)} من رصيدك" else "إتمام الشراء", !busy) {
+                    Action(if (busy) "جارٍ الشراء…" else if (confirm) "تأكيد: خصم ${money(total)} ج.س من رصيدك" else "إتمام الشراء", !busy) {
                         if (confirm) checkout() else confirm = true
                     }
                 }
@@ -166,7 +166,7 @@ fun SubscribeDialog(plan: Plan, onClose: () -> Unit, onNavigate: (String) -> Uni
     Dialog(onDismissRequest = { if (!busy) onClose() }) {
         Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(24.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             T(plan.name, 16f, 900, Ink)
-            T("$" + plan.price + " USD • كل " + plan.days + " يوم", 13f, 700, Color(0xFFDB2777))
+            T(Sdg.withUnit(plan.price.toString().toDoubleOrNull() ?: 0.0) + " • كل " + plan.days + " يوم", 13f, 700, Color(0xFFDB2777))
             Entry(target, "معلومات الحساب") { target = it }
             message?.let { T(it, 12f, 700, if (done) Color(0xFF15803D) else Red) }
             Action(if (busy) "جارٍ..." else "اشترك الآن", !busy && !done && target.isNotBlank()) {
@@ -193,7 +193,7 @@ fun InstantBuy(code: CodePackage) {
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     error?.let { T(it, 12f, 700, Red) }
     for (c in codes) T("\u2066$c\u2069  ⧉", 15f, 900, Ink, Modifier.clickable { clipboard.setText(androidx.compose.ui.text.AnnotatedString(c)) }.padding(vertical = 4.dp))
-    if (codes.isEmpty()) Action(if (busy) "جارٍ..." else "شراء الآن • $" + code.price + " USD", !busy) {
+    if (codes.isEmpty()) Action(if (busy) "جارٍ..." else "شراء الآن • " + Sdg.withUnit(code.price.toString().toDoubleOrNull() ?: 0.0), !busy) {
         if (Session.user == null) error = "سجّل الدخول للطلب"
         else {
             busy = true; error = null

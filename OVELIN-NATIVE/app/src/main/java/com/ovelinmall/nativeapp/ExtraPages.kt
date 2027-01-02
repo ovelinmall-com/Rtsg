@@ -21,7 +21,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private fun r(v: Int) = RoundedCornerShape(v.dp)
-private fun usd(v: Double) = "\u200E$" + String.format(java.util.Locale.US, "%,.2f", v) + " USD"
+private fun usd(v: Double) = Sdg.withUnit(v)
 
 data class MyCode(val id: Int, val code: String, val product: String?, val platform: String?, val quantity: String?, val price: Double?, val date: String?)
 

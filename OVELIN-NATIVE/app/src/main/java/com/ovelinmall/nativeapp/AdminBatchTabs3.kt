@@ -65,7 +65,7 @@ private fun Stats(onTab: (String) -> Unit) {
         Card("shopping-bag", "إجمالي الطلبات", n("totalOrders"), 0xEC4899, 0xDB2777),
         Card("clock", "قيد التنفيذ", n("pendingOrders"), 0xF59E0B, 0xF97316),
         Card("check-circle-2", "مكتملة", n("completedOrders"), 0x22C55E, 0x059669),
-        Card("dollar-sign", "الإيرادات", "$" + n("totalRevenue") + " USD", 0xEC4899, 0xBE185D),
+        Card("dollar-sign", "الإيرادات", Sdg.str(n("totalRevenue")), 0xEC4899, 0xBE185D),
         Card("trending-up", "إيداعات معلقة", n("pendingDeposits"), 0xEC4899, 0xE11D48)
     )
     for (row in cards.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -174,7 +174,7 @@ fun ProductScreen(id: Int, onNavigate: (String) -> Unit, onBack: () -> Unit) {
                     T(p.description, 14f, 400, Color.White, Modifier.padding(top = 6.dp))
                     T("السعر", 11f, 400, Color.White, Modifier.padding(top = 16.dp))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        T("$" + String.format(java.util.Locale.US, "%,.2f", price ?: p.price) + " USD", 30f, 900, Color.White, Modifier.weight(1f))
+                        T(Sdg.withUnit(price ?: p.price), 24f, 900, Color.White, Modifier.weight(1f))
                         if (p.badge.isNotEmpty()) T(p.badge, 12f, 700, Color.White, Modifier.background(Color(0x33FFFFFF), RoundedCornerShape(50)).padding(12.dp, 4.dp))
                     }
                 }

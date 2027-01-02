@@ -52,14 +52,14 @@ fun AdminSavedRow(id: String) {
             Box(Modifier.size(48.dp).background(cssGrad(GDir.BR, c(0xFCE7F3), c(0xFFE4E6)), R12), contentAlignment = Alignment.Center) { Lucide("plane", 20.dp, c(0xEC4899)) }
             Column(Modifier.weight(1f)) {
                 T("— • —", 12f, 700, c(0x831843), maxLines = 1)
-                T("$— USD • — نقطة • — أيام", 10f, 400, Muted)
+                T("— ج.س • — نقطة • — أيام", 10f, 400, Muted)
             }
             IconBtn("trash-2")
         }
         "prizes" -> Column(Modifier.fillMaxWidth().background(cssGrad(GDir.BR, c(0xFBBF24), c(0xEC4899)), RoundedCornerShape(16.dp)).padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 T("—", 14f, 700, Color.White, Modifier.weight(1f))
-                T("$— USD", 12f, 400, Color.White.copy(alpha = 0.9f))
+                T("— ج.س", 12f, 400, Color.White.copy(alpha = 0.9f))
             }
             T("🎁 — • ينتهي —", 11f, 400, Color.White.copy(alpha = 0.9f), Modifier.padding(top = 4.dp))
             T("الحالة: —", 10f, 400, Color.White.copy(alpha = 0.8f), Modifier.padding(top = 4.dp))

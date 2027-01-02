@@ -117,7 +117,7 @@ fun ReferralsScreen(onNavigate: (String) -> Unit, onBack: () -> Unit) = Tool("ن
     Section("bar-chart-3", "أرباحي") {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (label in listOf("هذا الشهر", "الشهر الماضي", "إجمالي")) Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                T(label, 10f, 400, Gray); T("$0.00 USD", 13f, 800, Deep)
+                T(label, 10f, 400, Gray); T("0 ج.س", 13f, 800, Deep)
             }
         }
         Btn(if (withdraw) "إخفاء نموذج السحب" else "سحب الأرباح إلى محفظتي") { withdraw = !withdraw }
@@ -127,7 +127,7 @@ fun ReferralsScreen(onNavigate: (String) -> Unit, onBack: () -> Unit) = Tool("ن
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for ((label, v) in listOf("إجمالي الإحالات" to "0", "إجمالي الأرباح" to "$0.00 USD"))
+        for ((label, v) in listOf("إجمالي الإحالات" to "0", "إجمالي الأرباح" to "0 ج.س"))
             Column(Modifier.weight(1f).background(Color.White, RoundedCornerShape(24.dp)).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) { T(v, 20f, 900, Pink); T(label, 11f, 400, Gray) }
     }
     Section("history", "آخر العمولات") { None("لم تربح أي عمولة بعد. شارك رابطك لتبدأ الربح فوراً!") }
@@ -144,7 +144,7 @@ fun TransfersScreen(onNavigate: (String) -> Unit, onBack: () -> Unit) = Tool("ا
     when (tab) {
         0 -> Section("send", "تحويل لمستخدم") {
             T("اسم المستخدم المستلم", 12f, 600, Deep); Input("username")
-            T("المبلغ ($)", 12f, 600, Deep); Input("10.00")
+            T("المبلغ (ج.س)", 12f, 600, Deep); Input("10.00")
             T("رسالة (اختياري)", 12f, 600, Deep); Input("هدية لك ❤️")
             Btn("إرسال", onClick = login)
         }
@@ -169,10 +169,10 @@ fun GiftCardsScreen(onNavigate: (String) -> Unit, onBack: () -> Unit) = Tool("ب
     }
     Tabs(listOf("إرسال هدية", "استرداد كود"), tab) { tab = it }
     if (tab == 0) Section("gift", "إنشاء بطاقة هدية") {
-        T("المبلغ ($)", 12f, 600, Deep)
+        T("المبلغ (ج.س)", 12f, 600, Deep)
         BasicTextField(amount, { amount = it }, Modifier.fillMaxWidth().border(1.dp, Color(0xFFFBCFE8), RoundedCornerShape(16.dp)).padding(16.dp, 12.dp), singleLine = true,
             textStyle = tstyle(14f, 400, Color(0xFF1F2937), 1.4f, TextAlign.Start, 0f, false, null, null))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (a in listOf(5, 10, 25, 50, 100)) Btn("$$a", Modifier.weight(1f)) { amount = a.toString() } }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (a in listOf(5000, 10000, 25000, 50000, 100000)) Btn("$a", Modifier.weight(1f)) { amount = a.toString() } }
         T("رسالة (اختياري)", 12f, 600, Deep); Input("هدية حلوة منك")
         Btn("+ إنشاء البطاقة", onClick = login)
         T("سيُخصم المبلغ من رصيدك. يمكن للمستلم استرداد الكود من نفس الصفحة.", 11f, 400, Gray)

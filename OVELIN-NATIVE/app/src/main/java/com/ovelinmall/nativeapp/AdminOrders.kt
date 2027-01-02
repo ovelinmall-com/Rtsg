@@ -76,8 +76,8 @@ fun GameOrdersTab(id: String) {
                     }
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    T("$—", 18f, 900, c(g.price))
-                    T("USD", 9f, 700, Color(0xFF8A5C73))
+                    T("— ج.س", 18f, 900, c(g.price))
+                    T("ج.س", 9f, 700, Color(0xFF8A5C73))
                     T("⏳ انتظار", 9f, 700, Color(0xFF92400E), Modifier.padding(top = 4.dp).background(Color(0xFFFEF3C7), CircleShape).padding(horizontal = 8.dp, vertical = 2.dp))
                 }
             }
@@ -96,7 +96,7 @@ fun GameOrdersTab(id: String) {
             T("—", 14f, 400, Color(0xFF4B5563), Modifier.padding(bottom = 4.dp))
             Column(Modifier.fillMaxWidth().border(1.dp, Color(0xFFFECDD3), RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 T("سيُستردّ للزبون فوراً 💎", 12f, 700, Color(0xFFE11D48))
-                T("$— USD", 20f, 900, Color(0xFFBE123C))
+                T("— ج.س", 20f, 900, Color(0xFFBE123C))
             }
             T("سيصل للزبون إشعار: «الخدمة غير متوفرة — تم استرداد المبلغ»", 11f, 400, Color(0xFF6B7280), Modifier.padding(top = 4.dp, bottom = 16.dp), align = TextAlign.Center)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

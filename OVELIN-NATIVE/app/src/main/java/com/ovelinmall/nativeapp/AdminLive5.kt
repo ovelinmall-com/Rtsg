@@ -28,13 +28,13 @@ private suspend fun remove(path: String): String? = runCatching { Session.delete
 @Composable
 fun AdminGiftLive() {
     var version by remember { mutableStateOf(0) }
-    Creator("إصدار بطاقة هدية", listOf("amount" to "المبلغ $", "expiresInDays" to "تنتهي خلال (يوم)", "message" to "رسالة (اختياري)", "recipientUserId" to "رقم المستخدم المستلم (اختياري)"),
+    Creator("إصدار بطاقة هدية", listOf("amount" to "المبلغ ج.س", "expiresInDays" to "تنتهي خلال (يوم)", "message" to "رسالة (اختياري)", "recipientUserId" to "رقم المستخدم المستلم (اختياري)"),
         "/api/admin/gift-cards", setOf("amount", "expiresInDays", "recipientUserId"), setOf("amount")) { version++ }
     key(version) {
         LiveList("بطاقات الهدايا", "/api/admin/gift-cards", listOf("code")) { g, act, busy ->
             val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
             T("\u2066" + g.text("code") + "\u2069  ⧉", 14f, 900, Ink, Modifier.clickable { clipboard.setText(androidx.compose.ui.text.AnnotatedString(g.text("code"))) })
-            T("$" + g.text("amount") + " • " + g.text("status"), 11f, 400, Muted)
+            T(Sdg.str(g.text("amount")) + " • " + g.text("status"), 11f, 400, Muted)
             Twice("حذف", enabled = !busy) { act { remove("/api/admin/gift-cards/" + g.getInt("id")) } }
         }
     }
@@ -56,7 +56,7 @@ fun AdminLimitedLive() {
 @Composable
 fun AdminSubscriptionsLive() {
     var version by remember { mutableStateOf(0) }
-    Creator("➕ إضافة خطة جديدة", listOf("productId" to "رقم منتج الاشتراك", "name" to "اسم الخطة", "description" to "وصف (اختياري)", "price" to "السعر (USD)",
+    Creator("➕ إضافة خطة جديدة", listOf("productId" to "رقم منتج الاشتراك", "name" to "اسم الخطة", "description" to "وصف (اختياري)", "price" to "السعر (ج.س)",
         "intervalDays" to "المدة (يوم)", "discountPct" to "خصم %", "sortOrder" to "الترتيب"), "/api/admin/subscription-plans",
         setOf("productId", "price", "intervalDays", "discountPct", "sortOrder"), setOf("productId", "name", "price", "intervalDays")) { version++ }
     key(version) {
@@ -64,8 +64,8 @@ fun AdminSubscriptionsLive() {
             val id = p.getInt("id")
             val active = p.optBoolean("active", true)
             T(p.text("productName") + " • " + p.text("name"), 13f, 800, Ink)
-            T("$" + p.text("price") + " • كل " + p.optInt("intervalDays") + " يوم • " + if (active) "مفعّلة" else "موقوفة", 11f, 400, Muted)
-            EditFields(p, "/api/admin/subscription-plans/$id", listOf("name" to "اسم الخطة", "description" to "وصف", "price" to "السعر (USD)", "intervalDays" to "المدة (يوم)", "discountPct" to "خصم %", "sortOrder" to "الترتيب"), put = true)
+            T(Sdg.str(p.text("price")) + " • كل " + p.optInt("intervalDays") + " يوم • " + if (active) "مفعّلة" else "موقوفة", 11f, 400, Muted)
+            EditFields(p, "/api/admin/subscription-plans/$id", listOf("name" to "اسم الخطة", "description" to "وصف", "price" to "السعر (ج.س)", "intervalDays" to "المدة (يوم)", "discountPct" to "خصم %", "sortOrder" to "الترتيب"), put = true)
             Twice(if (active) "إيقاف" else "تفعيل", Ink, !busy) { act { Session.patch("/api/admin/subscription-plans/$id/toggle", JSONObject()) } }
             Twice("حذف", enabled = !busy) { act { remove("/api/admin/subscription-plans/$id") } }
         }

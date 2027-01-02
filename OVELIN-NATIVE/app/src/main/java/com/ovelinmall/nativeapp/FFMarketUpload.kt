@@ -94,7 +94,7 @@ fun FFUploadForm(game: String, admin: Boolean, onDone: () -> Unit, onClose: () -
         }
         MSection("📋 المعلومات الأساسية")
         MField("اسم الحساب *", v, "مثال: حساب ماسي نادر")
-        MField("سعر الحساب (USD) *", v, number = true)
+        MField("سعر الحساب (ج.س) *", v, number = true)
         MSection("🏆 إحصائيات الحساب")
         for ((a, b) in listOf("المستوى" to "أسلحة Evo", "عدد السكنات" to "عدد الشخصيات", "الرتبة" to "السيرفر")) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -129,7 +129,7 @@ fun FFUploadForm(game: String, admin: Boolean, onDone: () -> Unit, onClose: () -
                         "characters_count" to v["عدد الشخصيات"].orEmpty(), "rank" to v["الرتبة"].orEmpty(), "server" to v["السيرفر"].orEmpty()
                     )
                     val err = FFMarket.createListing(
-                        game, if (slot == 0) 1 else slot, v["اسم الحساب *"].orEmpty(), v["سعر الحساب (USD) *"].orEmpty().toDoubleOrNull() ?: 0.0,
+                        game, if (slot == 0) 1 else slot, v["اسم الحساب *"].orEmpty(), Sdg.toUsd(v["سعر الحساب (ج.س) *"].orEmpty().toDoubleOrNull() ?: 0.0),
                         images.toList(), stats, v["وصف الحساب"].orEmpty(),
                         v["المميزات (كل ميزة في سطر)"].orEmpty().lines().map { it.trim() }.filter { it.isNotEmpty() }, admin
                     )

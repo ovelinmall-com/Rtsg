@@ -121,7 +121,7 @@ fun GameScreen(g: GamePage, onNavigate: (String) -> Unit) {
                             if (g.platform == "Free Fire") Lucide("gem", 16.dp, Color(0xFFB91C1C), fill = Color(0xFFEF4444)) else T(g.emoji, 14f, 700)
                             T("${pick.amount} ${g.currency}", 14f, 700, Color(0xFF1F2937))
                         }
-                        T("$" + String.format(Locale.US, "%,.2f", pick.price) + " USD", 18f, 900, Color(0xFFDC2626))
+                        T(Sdg.withUnit(pick.price), 18f, 900, Color(0xFFDC2626))
                     }
                 }
                 HowTo(g)
@@ -153,8 +153,8 @@ private fun PackageCell(emoji: String, amount: Int, p: CodePackage?, on: Boolean
         T(num(amount.toDouble()), 12f, 900, if (on) Color(0xFFDC2626) else Color(0xFF1F2937), lh = 1f)
         if (p != null && p.price > 0) {
             Spacer(Modifier.height(4.dp))
-            BasicText("$" + num(p.price + 100), style = tstyle(8f, 600, Color(0xFF9CA3AF), 1f, TextAlign.Center, 0f, false, null, null).copy(textDecoration = TextDecoration.LineThrough))
-            T("$" + num(p.price), 9f, 700, Color(0xFFEF4444), lh = 1f)
+            BasicText(Sdg.fmt(p.price + 100), style = tstyle(8f, 600, Color(0xFF9CA3AF), 1f, TextAlign.Center, 0f, false, null, null).copy(textDecoration = TextDecoration.LineThrough))
+            T(Sdg.withUnit(p.price), 8f, 700, Color(0xFFEF4444), lh = 1f)
         }
     }
 }
@@ -236,7 +236,7 @@ private fun HowTo(g: GamePage) {
 @Composable
 private fun Checkout(g: GamePage, pick: CodePackage?, code: CodePackage?, onNavigate: (String) -> Unit, onCancel: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
-    fun money(v: Double) = "$" + String.format(Locale.US, "%,.2f", v)
+    fun money(v: Double) = Sdg.fmt(v)
     Column(Modifier.padding(top = 32.dp).fillMaxWidth().cssShadow(4f, 24f, 0f, Color(0x26DC2626), 16f).background(Color.White, shape).border(1.dp, Color(0xFFFECACA), shape).clip(shape)) {
         Row(
             Modifier.fillMaxWidth().background(cssGradDeg(135f, listOf(0f to Color(0xFFBE185D), 0.33f to Color(0xFFDB2777), 0.66f to Color(0xFFE11D48), 1f to Color(0xFF9F1239)))).padding(horizontal = 20.dp, vertical = 16.dp),
@@ -247,7 +247,7 @@ private fun Checkout(g: GamePage, pick: CodePackage?, code: CodePackage?, onNavi
                 Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     T(money(pick?.price ?: 0.0), 24f, 900, Color.White, lh = 1f)
-                    T("USD", 14f, 700, Color.White)
+                    T("ج.س", 14f, 700, Color.White)
                 }
             }
             Box(Modifier.width(1.dp).height(40.dp).alpha(0.3f).background(Color.White.copy(alpha = 0.5f)))
@@ -256,7 +256,7 @@ private fun Checkout(g: GamePage, pick: CodePackage?, code: CodePackage?, onNavi
                 Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Lucide("wallet", 16.dp, Color.White.copy(alpha = 0.9f))
-                    T(money(0.0) + " USD", 16f, 900, Color.White)
+                    T(money(0.0) + " ج.س", 16f, 900, Color.White)
                 }
             }
         }
@@ -332,7 +332,7 @@ private fun RechargeDialog(g: GamePage, pick: CodePackage, onClose: () -> Unit) 
             } else null
         }
     }
-    val price = "$" + String.format(Locale.US, "%.2f", pick.price) + " USD"
+    val price = Sdg.withUnit(pick.price)
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         CompositionLocalProvider(LocalDensity provides density, LocalLayoutDirection provides LayoutDirection.Rtl) {
             Box(Modifier.padding(16.dp).widthIn(max = 384.dp).fillMaxWidth().background(Color.White, RoundedCornerShape(24.dp))) {

@@ -46,7 +46,7 @@ fun MyCodesRoute(onNavigate: (String) -> Unit) {
         else for (o in list) Column(Modifier.fillMaxWidth().border(1.dp, Color(0xFFFCE7F3), R16).padding(12.dp)) {
             T(o.optString("productName"), 14f, 800, Ink)
             T("\u2066" + o.optString("code") + "\u2069", 16f, 900, Color(0xFF18181B), Modifier.padding(vertical = 6.dp))
-            T("$" + o.optString("price") + " • " + o.optString("soldAt").take(10), 11f, 400, Muted)
+            T(Sdg.withUnit(o.optString("price").toDoubleOrNull() ?: 0.0) + " • " + o.optString("soldAt").take(10), 11f, 400, Muted)
             T("نسخ الكود", 12f, 700, Color(0xFFDB2777), Modifier.clickable { clipboard.setText(androidx.compose.ui.text.AnnotatedString(o.optString("code"))) }.padding(top = 6.dp))
         }
     }
@@ -74,7 +74,7 @@ fun MySubscriptionsList() {
         val id = s.getInt("id")
         val active = s.optString("status") == "active"
         T(s.optString("productName") + " • " + s.optString("planName"), 14f, 800, Ink)
-        T("$" + s.optString("price") + " • " + s.optString("status"), 12f, 700, Color(0xFFDB2777))
+        T(Sdg.withUnit(s.optString("price").toDoubleOrNull() ?: 0.0) + " • " + s.optString("status"), 12f, 700, Color(0xFFDB2777))
         T(s.optString("targetInfo"), 11f, 400, Muted)
         if (active) {
             T("التجديد القادم: " + s.optString("nextBillingAt").take(10), 11f, 400, Muted)

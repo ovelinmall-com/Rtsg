@@ -27,8 +27,8 @@ val SERVICE_GROUPS: List<Pair<String, List<String>>> = listOf(
 fun AdminBatchTab2(id: String) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when (id) {
-            "orders" -> if (ADMIN_PREVIEW) Record("—", "الهدف: —", "$— USD", listOf("pending", "processing", "completed", "cancelled"))
-            "transactions" -> if (ADMIN_PREVIEW) Record("— • @—", "مرجع: —", "+$— USD", listOf("pending", "completed", "rejected"))
+            "orders" -> if (ADMIN_PREVIEW) Record("—", "الهدف: —", "— ج.س", listOf("pending", "processing", "completed", "cancelled"))
+            "transactions" -> if (ADMIN_PREVIEW) Record("— • @—", "مرجع: —", "+— ج.س", listOf("pending", "completed", "rejected"))
             "service-maintenance" -> Maintenance()
             else -> { Achievements(); if (ADMIN_PREVIEW) AdminSavedRow("achievements") }
         }

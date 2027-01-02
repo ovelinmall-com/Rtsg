@@ -54,7 +54,7 @@ fun AdminGameOrdersLive(game: String) = LiveList("طلبات الشحن", "/api/
     T("#$id • @${o.optString("username")} • $status", 13f, 800, Ink)
     T(o.optString("productName"), 12f, 700, Ink)
     T(o.optString("targetInfo"), 14f, 900, Ink)
-    T("$" + o.optString("finalPrice"), 14f, 900, Pink)
+    T(Sdg.str(o.optString("finalPrice")), 14f, 900, Pink)
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (status == "pending") Press("🔄 بدء التنفيذ", enabled = !busy) { set("processing") }
         if (status == "pending" || status == "processing") {
@@ -70,7 +70,7 @@ fun AdminCodesLive(mode: String) {
     val category = when (mode) { "pubg" -> "pubg-codes-uc"; "fortnite" -> "fortnite-code"; "valorant" -> "valorant-code"; else -> "ff-direct-code" }
     LiveList("منتجات الأكواد", "/api/admin/products", listOf("name"), keep = { it.optString("category") == category }) { p, act, busy ->
         var text by remember { mutableStateOf("") }
-        T(p.optString("name") + " • $" + p.optString("price"), 13f, 800, Ink)
+        T(p.optString("name") + " • " + Sdg.str(p.optString("price")), 13f, 800, Ink)
         Entry(text, "الصق الأكواد (كود في كل سطر، أو مفصولة بفاصلة)", 3) { text = it }
         Press("+ إضافة", enabled = !busy && text.isNotBlank()) {
             val codes = text
@@ -175,11 +175,11 @@ fun AdminPricingLive(platform: String, unit: String) {
     val scope = rememberCoroutineScope()
     val price = newPrice.toDoubleOrNull()
     Entry(newName, "اسم الباقة ($unit)") { newName = it }
-    Entry(newPrice, "السعر (USD)") { newPrice = it }
+    Entry(newPrice, "السعر (ج.س)") { newPrice = it }
     Press("➕ إضافة باقة", enabled = !busy && newName.isNotBlank() && price != null && price.isFinite() && price > 0) {
         busy = true
         val name = newName.trim()
-        val body = JSONObject().put("name", name).put("description", "$name — $platform $unit").put("price", newPrice.trim())
+        val body = JSONObject().put("name", name).put("description", "$name — $platform $unit").put("price", Sdg.usdStr(newPrice))
             .put("category", "game_cards").put("platform", platform).put("active", true)
         name.takeWhile { it.isDigit() }.toIntOrNull()?.let { body.put("quantity", it) }
         scope.launch {
@@ -195,14 +195,14 @@ fun AdminPricingLive(platform: String, unit: String) {
             keep = { it.optString("platform") == platform && it.optString("category") == "game_cards" }) { p, act, working ->
             val id = p.getInt("id")
             var name by remember { mutableStateOf(p.optString("name")) }
-            var value by remember { mutableStateOf(p.optString("price")) }
+            var value by remember { mutableStateOf(Sdg.editText(p.optString("price").toDoubleOrNull())) }
             var confirm by remember { mutableStateOf(false) }
             val v = value.toDoubleOrNull()
             Entry(name, "الاسم") { name = it }
-            Entry(value, "السعر (USD)") { value = it }
+            Entry(value, "السعر (ج.س)") { value = it }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Press("حفظ", enabled = !working && name.isNotBlank() && v != null && v.isFinite() && v > 0) {
-                    act { Session.patch("/api/admin/products/$id", JSONObject().put("name", name.trim()).put("price", value.trim())) }
+                    act { Session.patch("/api/admin/products/$id", JSONObject().put("name", name.trim()).put("price", Sdg.usdStr(value))) }
                 }
                 Press(if (confirm) "تأكيد الحذف" else "حذف", Red, !working) {
                     if (!confirm) confirm = true

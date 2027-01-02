@@ -17,10 +17,11 @@ import java.io.File
  */
 const val SUPPORT_ID = -1
 const val SUPPORT_NAME = "الدعم الفني"
-const val FEE_UNIT = "USD"
+const val FEE_UNIT = "ج.س"
 const val SLOT_COUNT = 10
 
-fun fmtMoney(v: Double): String = if (v % 1.0 == 0.0) v.toLong().toString() else String.format(java.util.Locale.US, "%.2f", v)
+/** amounts are kept in USD and shown in ج.س */
+fun fmtMoney(v: Double): String = Sdg.fmt(v)
 
 /** One of the 10 offer squares: the fee a customer pays to upload into it (0 = free) and how many accounts it holds. */
 class OfferSlot(val index: Int, price: Double, capacity: Int) {
@@ -167,7 +168,7 @@ object FFMarket {
         if (meId == 0) return "سجّل الدخول أولاً" to null
         val bal = balance()
         if (bal < plan.price) return "رصيد محفظتك لا يكفي. المطلوب ${fmtMoney(plan.price)} $FEE_UNIT ورصيدك ${fmtMoney(bal)} $FEE_UNIT" to null
-        val title = "${pl.name} — ${plan.name}"
+        val title = "${pl.name} — ${plan.label}"
         val t = ChatThread("t${seq++}", "", title, plan.price, meId, meName, meId, meName, slug, type = "sub", officialUrl = pl.officialUrl)
         threads.add(0, t)
         // what the customer sees is generic; the plan details are for the admin only
@@ -175,7 +176,7 @@ object FFMarket {
         addSystem(t, "طلب ${t.buyerName} اشتراك $title بسعر ${if (plan.price > 0.0) fmtMoney(plan.price) + " " + FEE_UNIT else "حسب الطلب"}", setOf(SUPPORT_ID))
         // admin-only: looks like a message the customer sent, but the customer never sees it
         t.messages.add(Msg(seq++, meId, meName, "buyer", "link",
-            "اشتراك ${pl.name} — خطة ${plan.name} ${if (plan.months > 0) " (${plan.months} شهر)" else ""} بسعر ${if (plan.price > 0.0) fmtMoney(plan.price) + " " + FEE_UNIT else "حسب الطلب — حدّد السعر مع العميل"}", pl.officialUrl, hiddenFor = setOf(meId)))
+            "اشتراك ${pl.name} — خطة ${plan.label} ${if (plan.months > 0) " (${plan.months} شهر)" else ""} بسعر ${if (plan.price > 0.0) fmtMoney(plan.price) + " " + FEE_UNIT else "حسب الطلب — حدّد السعر مع العميل"}", pl.officialUrl, hiddenFor = setOf(meId)))
         t.forceFor.add(meId)
         return null to t.id
     }

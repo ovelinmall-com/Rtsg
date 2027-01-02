@@ -53,14 +53,14 @@ fun AdminBatchTab(id: String) {
         }
         "giftcards" -> Panel("gift", "بطاقات الهدايا", "0 بطاقة") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                In("المبلغ $", modifier = Modifier.weight(1f)); In("تنتهي خلال (يوم)", modifier = Modifier.weight(1f))
+                In("المبلغ ج.س", modifier = Modifier.weight(1f)); In("تنتهي خلال (يوم)", modifier = Modifier.weight(1f))
             }
             In("رسالة (اختياري)"); In("رقم المستخدم المستلم (اختياري)"); Primary("إصدار بطاقة جديدة")
         }
         else -> Panel("trophy", "سحوبات الجوائز", "0 سحب") {
             In("عنوان السحب"); In("الوصف"); In("اسم الجائزة")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                In("قيمة الجائزة (USD)", modifier = Modifier.weight(1f)); In("USD لكل تذكرة", modifier = Modifier.weight(1f))
+                In("قيمة الجائزة (ج.س)", modifier = Modifier.weight(1f)); In("ج.س لكل تذكرة", modifier = Modifier.weight(1f))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 In("yyyy-mm-dd --:--", modifier = Modifier.weight(1f)); In("yyyy-mm-dd --:--", modifier = Modifier.weight(1f))

@@ -56,7 +56,7 @@ private fun AccountRow(onEdit: () -> Unit) {
         Box(Modifier.size(64.dp).background(c(0xFDF2F8), r12), contentAlignment = Alignment.Center) { Lucide("image-plus", 24.dp, PRIMARY.copy(alpha = 0.4f)) }
         Column(Modifier.weight(1f)) {
             T("—", 16f, 700, c(0x111827), maxLines = 1)
-            T("$— USD", 14f, 600, PRIMARY)
+            T("— ج.س", 14f, 600, PRIMARY)
             T("متوفر", 12f, 700, c(0x15803D), Modifier.padding(top = 2.dp).background(c(0xDCFCE7), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 2.dp))
         }
         Box(Modifier.clickable(onClick = onEdit).background(c(0xEFF6FF), r12).padding(8.dp)) { Lucide("edit-3", 16.dp, c(0x2563EB)) }
@@ -86,7 +86,7 @@ private fun AccountForm(onClose: () -> Unit) {
         }
         Section("📋 المعلومات الأساسية")
         Field("اسم الحساب *", v, "مثال: حساب ماسي نادر")
-        Field("السعر (USD) *", v, number = true)
+        Field("السعر (ج.س) *", v, number = true)
         T("الحالة", 12f, 700, c(0x6B7280))
         var menu by remember { mutableStateOf(false) }
         Box {
@@ -146,7 +146,7 @@ private fun OffersPanel(game: String) {
         T("سعر الرفع يُخصم من محفظة العميل (0 = مجاني). المربع 1 يعرض حساباته بالتبديل كل ثانيتين.", 11f, 400, c(0x6B7280), lh = 1.5f)
         for (sl in FFMarket.slotsOf(game)) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             T("${sl.index}", 13f, 900, Color.White, Modifier.size(28.dp).background(PRIMARY, RoundedCornerShape(8.dp)).wrapContentSize(Alignment.Center))
-            SlotNum("$game-${sl.index}-p", "السعر", fmtMoney(sl.price), Modifier.weight(1f)) { sl.price = it.toDoubleOrNull() ?: 0.0 }
+            SlotNum("$game-${sl.index}-p", "السعر", Sdg.editText(sl.price), Modifier.weight(1f)) { sl.price = Sdg.toUsd(it.toDoubleOrNull() ?: 0.0) }
             SlotNum("$game-${sl.index}-c", "عدد الحسابات", sl.capacity.toString(), Modifier.weight(1f)) { sl.capacity = it.filter(Char::isDigit).toIntOrNull() ?: 0 }
         }
     }
@@ -214,7 +214,7 @@ private fun ApprovalPanel() {
             }
             Column(Modifier.weight(1f)) {
                 T(a.name, 14f, 800, c(0x111827), maxLines = 1)
-                T("${FFMarket.gameName(a.game)} · ${fmtMoney(a.price)} USD · مربع ${a.slot}", 11f, 600, PRIMARY, maxLines = 1)
+                T("${FFMarket.gameName(a.game)} · ${fmtMoney(a.price)} ج.س · مربع ${a.slot}", 11f, 600, PRIMARY, maxLines = 1)
                 T("من: ${a.ownerName}" + if (a.fee > 0) " · رسوم ${fmtMoney(a.fee)}" else "", 11f, 400, c(0x6B7280), maxLines = 1)
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -231,7 +231,7 @@ private fun MarketRow(acc: MarketAccount) {
     Row(Modifier.fillMaxWidth().background(Color.White, r16).border(1.dp, c(0xF3F4F6), r16).padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f)) {
             T(acc.name, 15f, 700, c(0x111827), maxLines = 1)
-            T("${FFMarket.gameName(acc.game)} · ${fmtMoney(acc.price)} USD · مربع ${acc.slot} · ${acc.ownerName}", 12f, 600, PRIMARY, maxLines = 1)
+            T("${FFMarket.gameName(acc.game)} · ${fmtMoney(acc.price)} ج.س · مربع ${acc.slot} · ${acc.ownerName}", 12f, 600, PRIMARY, maxLines = 1)
             T(if (!acc.approved) "بانتظار الموافقة" else when (acc.status) { "reserved" -> "محجوز"; "sold" -> "مباع"; else -> "متوفر" }, 12f, 700, c(0x15803D), Modifier.padding(top = 2.dp).background(c(0xDCFCE7), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 2.dp))
         }
         Box(Modifier.clickable { FFMarket.accounts.remove(acc) }.background(c(0xFEF2F2), r12).padding(8.dp)) { Lucide("trash-2", 16.dp, c(0xEF4444)) }

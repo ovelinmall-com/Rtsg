@@ -53,10 +53,10 @@ fun AdminSubsMarketPanel(onNavigate: (String) -> Unit) {
                 T("خطط ${p.name}", 14f, 900, Color(0xFF1F2937))
                 for (pl in p.plans) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Column(Modifier.weight(1f)) {
-                        T(pl.name, 13f, 700, Color(0xFF111827), maxLines = 1)
-                        T("الرسمي: $" + fmtMoney(pl.official) + " • " + (if (pl.months == 1) "شهر" else "${pl.months} شهر"), 10f, 400, Color(0xFF6B7280), maxLines = 1)
+                        T(pl.label, 13f, 700, Color(0xFF111827), maxLines = 1)
+                        T("الرسمي: " + Sdg.withUnit(pl.official) + " • " + (if (pl.months == 1) "شهر" else "${pl.months} شهر"), 10f, 400, Color(0xFF6B7280), maxLines = 1)
                     }
-                    PriceField("${p.slug}-${pl.id}", fmtMoney(pl.price), Modifier.width(96.dp)) { pl.price = it.toDoubleOrNull() ?: pl.price }
+                    PriceField("${p.slug}-${pl.id}", Sdg.editText(pl.price), Modifier.width(96.dp)) { pl.price = it.toDoubleOrNull()?.let { v -> Sdg.toUsd(v) } ?: pl.price }
                 }
                 T(p.officialUrl, 10f, 400, Color(0xFF3B82F6), maxLines = 1)
             }

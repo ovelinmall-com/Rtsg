@@ -48,15 +48,15 @@ fun AdminTopupLive() {
     Card {
         T("⚡ شحن رصيد بالـ ID", 14f, 800, Ink)
         Entry(id, "ID المستخدم (8 أرقام)") { id = it; confirm = false }
-        Entry(amount, "المبلغ USD") { amount = it; confirm = false }
+        Entry(amount, "المبلغ ج.س") { amount = it; confirm = false }
         Entry(note, "ملاحظة (اختياري)") { note = it }
-        Press(if (confirm) "تأكيد: إضافة $$amount إلى ID $id" else "شحن الرصيد",
+        Press(if (confirm) "تأكيد: إضافة $amount ج.س إلى ID $id" else "شحن الرصيد",
             enabled = !busy && id.isNotBlank() && value != null && value.isFinite() && value > 0) {
             if (!confirm) confirm = true
             else {
                 busy = true; confirm = false
                 scope.launch {
-                    val error = Session.send("/api/admin/users/topup-by-display-id", JSONObject().put("displayId", id.trim()).put("amount", amount.trim()).put("note", note.trim()))
+                    val error = Session.send("/api/admin/users/topup-by-display-id", JSONObject().put("displayId", id.trim()).put("amount", Sdg.usdStr(amount)).put("note", note.trim()))
                     busy = false
                     message = error ?: "✅ تم الشحن"
                     if (error == null) { id = ""; amount = ""; note = "" }
@@ -92,7 +92,7 @@ fun AdminWithdrawalsLive() {
         val id = w.getInt("id")
         val status = w.optString("status")
         Card {
-            T("@" + w.optString("username") + " • $" + w.optString("amount") + " • " + status, 13f, 800, Ink)
+            T("@" + w.optString("username") + " • " + Sdg.str(w.optString("amount")) + " • " + status, 13f, 800, Ink)
             T("الطريقة: " + w.optString("method"), 12f, 400, Muted)
             for ((k, label) in listOf("phoneNumber" to "الهاتف", "accountNumber" to "رقم الحساب", "accountName" to "اسم الحساب", "referralBalanceSnapshot" to "رصيد الإحالة وقت الطلب"))
                 if (!w.isNull(k) && w.optString(k).isNotEmpty()) T("$label: ${w.optString(k)}", 12f, 600, Ink)

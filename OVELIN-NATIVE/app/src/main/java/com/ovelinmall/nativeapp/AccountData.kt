@@ -36,7 +36,7 @@ private val P100 = c(0xFCE7F3); private val P200 = c(0xFBCFE8); private val P400
 private val P600 = c(0xDB2777); private val P700 = c(0xBE185D); private val P800 = c(0x9D174D); private val P900 = c(0x831843)
 private val Muted = c(0x64748B); private val Green = c(0x16A34A)
 private val r12 = RoundedCornerShape(12.dp); private val r16 = RoundedCornerShape(16.dp); private val r24 = RoundedCornerShape(24.dp)
-internal fun money(v: Double) = "$" + String.format(Locale.US, "%,.2f", v)
+internal fun money(v: Double) = Sdg.fmt(v)
 
 @Composable
 private fun LetterTile(name: String, size: Int, from: Color, to: Color) {
@@ -54,12 +54,12 @@ private fun PersonRow(name: String, title: String, sub: String, amount: String, 
 
 @Composable
 fun CommissionRows(list: List<Commission>) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    for (x in list) PersonRow(x.from, "عمولة من ${x.from}", x.date, "+${money(x.amount)} USD", Color.White.copy(alpha = 0.7f))
+    for (x in list) PersonRow(x.from, "عمولة من ${x.from}", x.date, "+${money(x.amount)} ج.س", Color.White.copy(alpha = 0.7f))
 }
 
 @Composable
 fun FriendRows(list: List<Friend>) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    for (x in list) PersonRow(x.username, x.username, "انضم ${x.joined}", "+${money(x.earned)} USD", Color.White.copy(alpha = 0.4f))
+    for (x in list) PersonRow(x.username, x.username, "انضم ${x.joined}", "+${money(x.earned)} ج.س", Color.White.copy(alpha = 0.4f))
 }
 
 @Composable
@@ -75,7 +75,7 @@ fun LeaderRows(list: List<Leader>) {
                 Box(Modifier.width(32.dp), contentAlignment = Alignment.Center) { if (i < 3) T(listOf("🥇", "🥈", "🥉")[i], 20f) else T("#${i + 1}", 11f, 900, P400) }
                 LetterTile(x.username, 32, tile.first, tile.second)
                 T(x.username, 13f, 800, ink, Modifier.weight(1f), maxLines = 1)
-                Column(horizontalAlignment = Alignment.End) { T("\u200E${money(x.earned)} USD", 11f, 900, c(0x059669)); T("${x.count} إحالة", 9f, 700, P400) }
+                Column(horizontalAlignment = Alignment.End) { T("\u200E${money(x.earned)} ج.س", 11f, 900, c(0x059669)); T("${x.count} إحالة", 9f, 700, P400) }
             }
         }
     }
@@ -86,7 +86,7 @@ fun OrderRows(list: List<RecentOrder>, onOpen: () -> Unit) = Column(verticalArra
     val labels = mapOf("pending" to "قيد الانتظار", "processing" to "قيد التنفيذ", "completed" to "مكتمل", "cancelled" to "ملغي", "rejected" to "مرفوض", "partial" to "تنفيذ جزئي")
     for (o in list.take(3)) Row(Modifier.fillMaxWidth().pressable(0.99f, onOpen).background(Color.White.copy(alpha = 0.5f), r16).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) { T(o.product, 12f, 700, P900, maxLines = 1); T("#${o.id} • ${o.date}", 10f, 400, Muted) }
-        Column(horizontalAlignment = Alignment.End) { T("\u200E${money(o.price)} USD", 14f, 800, P600); T(labels[o.status] ?: o.status, 9f, 700, P500) }
+        Column(horizontalAlignment = Alignment.End) { T("\u200E${money(o.price)} ج.س", 14f, 800, P600); T(labels[o.status] ?: o.status, 9f, 700, P500) }
     }
 }
 
@@ -94,7 +94,7 @@ fun OrderRows(list: List<RecentOrder>, onOpen: () -> Unit) = Column(verticalArra
 fun ActivityRows(list: List<Activity>) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
     for (a in list.take(8)) Row(Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.4f), r16).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) { T(a.title, 11f, 700, P900, maxLines = 1); T("${a.description} • ${a.date}", 10f, 400, Muted, maxLines = 1) }
-        a.amount?.let { T("\u200E${if (it < 0) "-" else "+"}${money(Math.abs(it))} USD", 11f, 800, if (it < 0) P600 else Green) }
+        a.amount?.let { T("\u200E${if (it < 0) "-" else "+"}${money(Math.abs(it))} ج.س", 11f, 800, if (it < 0) P600 else Green) }
     }
 }
 

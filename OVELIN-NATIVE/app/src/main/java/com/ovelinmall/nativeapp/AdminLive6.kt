@@ -62,12 +62,12 @@ fun AdminAchievementsLive() {
 fun AdminPrizesLive() {
     var version by remember { mutableStateOf(0) }
     Creator("إنشاء سحب (ينتهي بعد 7 أيام لو سبت التاريخ)", listOf("title" to "عنوان السحب", "description" to "الوصف", "prizeName" to "اسم الجائزة",
-        "prizeValue" to "قيمة الجائزة (USD)", "ticketsPerSpend" to "USD لكل تذكرة", "endsAt" to "تاريخ الانتهاء yyyy-mm-dd (اختياري)"),
+        "prizeValue" to "قيمة الجائزة (ج.س)", "ticketsPerSpend" to "ج.س لكل تذكرة", "endsAt" to "تاريخ الانتهاء yyyy-mm-dd (اختياري)"),
         "/api/admin/prize-draws", emptySet(), setOf("title", "prizeName")) { version++ }
     key(version) {
         LiveList("سحوبات الجوائز", "/api/admin/prize-draws", listOf("title", "prizeName")) { p, act, busy ->
             val id = p.getInt("id")
-            T(p.text("title") + " • $" + p.text("prizeValue"), 13f, 800, Ink)
+            T(p.text("title") + " • " + Sdg.str(p.text("prizeValue")), 13f, 800, Ink)
             T("🎁 " + p.text("prizeName") + " • ينتهي " + p.text("endsAt").take(10) + " • " + p.text("status"), 11f, 400, Muted)
             if (p.text("status") == "active") Twice("اختر الفائز", Ink, !busy) { act { Session.send("/api/admin/prize-draws/$id/draw-winner", JSONObject()) } }
             Twice("حذف", enabled = !busy) { act { remove("/api/admin/prize-draws/$id") } }
@@ -95,12 +95,12 @@ fun AdminAbLive() {
 @Composable
 fun AdminTravelLive() {
     var version by remember { mutableStateOf(0) }
-    Creator("إضافة وجهة", listOf("name" to "اسم الوجهة", "country" to "الدولة", "description" to "الوصف", "cashCost" to "السعر $", "pointsCost" to "نقاط VIP",
+    Creator("إضافة وجهة", listOf("name" to "اسم الوجهة", "country" to "الدولة", "description" to "الوصف", "cashCost" to "السعر ج.س", "pointsCost" to "نقاط VIP",
         "imageUrl" to "رابط صورة", "highlights" to "أبرز المعالم (مفصول بفواصل)"), "/api/admin/travel-destinations", setOf("pointsCost"), setOf("name", "country")) { version++ }
     key(version) {
         LiveList("الوجهات", "/api/admin/travel-destinations", listOf("name", "country")) { d, act, busy ->
             T(d.text("name") + " • " + d.text("country"), 13f, 800, Ink)
-            T("$" + d.text("cashCost") + " • " + d.text("pointsCost") + " نقطة", 11f, 400, Muted)
+            T(Sdg.str(d.text("cashCost")) + " • " + d.text("pointsCost") + " نقطة", 11f, 400, Muted)
             Twice("حذف", enabled = !busy) { act { remove("/api/admin/travel-destinations/" + d.getInt("id")) } }
         }
     }

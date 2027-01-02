@@ -29,6 +29,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -235,12 +236,17 @@ fun FFChatScreen(threadId: String, admin: Boolean, onNavigate: (String) -> Unit)
     BackHandler(enabled = !admin) { onNavigate("/chats") }
     val visible = t.messages.filter { it.visibleTo(me, admin) }
     LaunchedEffect(visible.size) { FFMarket.markRead(t, me, admin) }
-    LaunchedEffect(text, recording) { FFMarket.setTyping(t, viewerId, text.isNotBlank() || recording) }
+    val listState = rememberLazyListState()
+    var focused by remember { mutableStateOf(false) }
+    // typing dots show for the other side as soon as the keyboard opens on the message field
+    LaunchedEffect(text, recording, focused) { FFMarket.setTyping(t, viewerId, text.isNotBlank() || recording || focused) }
+    LaunchedEffect(focused) {
+        if (focused) { kotlinx.coroutines.delay(350); val n = listState.layoutInfo.totalItemsCount; if (n > 0) listState.animateScrollToItem(n - 1) }
+    }
     LaunchedEffect(recording) {
         val start = System.currentTimeMillis()
         while (recording) { elapsed = System.currentTimeMillis() - start; recorder.sample(); kotlinx.coroutines.delay(80) }
     }
-    val listState = rememberLazyListState()
     val typingNow = t.typing.any { it.value && it.key != viewerId && (admin || it.key !in t.hidden) }
     LaunchedEffect(visible.size, typingNow) {
         kotlinx.coroutines.delay(40)
@@ -271,7 +277,7 @@ fun FFChatScreen(threadId: String, admin: Boolean, onNavigate: (String) -> Unit)
         text = ""
     }
 
-    Column(Modifier.fillMaxSize().background(CHAT_BG)) {
+    Column(Modifier.fillMaxSize().background(CHAT_BG).imePadding()) {
         // header
         Column(Modifier.fillMaxWidth().background(cssGrad(GDir.R, CPINK, CPINK2)).padding(start = 16.dp, end = 16.dp, top = 40.dp, bottom = 12.dp)) {
             Row(Modifier.clickable { onNavigate(home) }.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -335,7 +341,7 @@ fun FFChatScreen(threadId: String, admin: Boolean, onNavigate: (String) -> Unit)
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
                     if (admin) T(who.joinToString("، ") + " يكتب", 11f, 600, CMUTED, Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
                     Box(Modifier.background(Color.White, RoundedCornerShape(18.dp)).border(1.dp, Color(0xFFEDE9EE), RoundedCornerShape(18.dp)).padding(horizontal = 16.dp, vertical = 14.dp)) {
-                        TypingDots(Color(0xFF9CA3AF))
+                        TypingDots(CPINK)
                     }
                 }
             }
@@ -352,7 +358,7 @@ fun FFChatScreen(threadId: String, admin: Boolean, onNavigate: (String) -> Unit)
             } else {
                 Box(Modifier.size(38.dp).clickable { imagePicker.launch("image/*") }.background(Color(0xFFF3F4F6), CircleShape), contentAlignment = Alignment.Center) { Lucide("image", 18.dp, CMUTED) }
                 BasicTextField(
-                    text, { text = it }, Modifier.weight(1f).background(Color(0xFFF3F4F6), RoundedCornerShape(22.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
+                    text, { text = it }, Modifier.weight(1f).onFocusChanged { focused = it.isFocused }.background(Color(0xFFF3F4F6), RoundedCornerShape(22.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
                     textStyle = tstyle(14f, 400, CINK, 1.4f, TextAlign.Start, 0f, false, null, null), cursorBrush = SolidColor(CPINK), maxLines = 4,
                     decorationBox = { f -> Box { if (text.isEmpty()) T("اكتب رسالة…", 14f, 400, Color(0xFF9CA3AF)); f() } }
                 )
@@ -452,13 +458,13 @@ private fun MessageRow(m: Msg, viewerId: Int) {
     val bg = if (own) cssGrad(GDir.BR, CPINK, CPINK2) else if (support) cssGrad(GDir.B, Color(0xFFEAF5FE), Color(0xFFDDEFFC)) else cssGrad(GDir.B, Color.White, Color.White)
     val ink = if (own) Color.White else CINK
     val sub = if (own) Color.White.copy(alpha = 0.8f) else CMUTED
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = if (own) Alignment.Start else Alignment.End) {
-        if (!own) Box(Modifier.padding(horizontal = 6.dp, vertical = 2.dp)) {
-            if (support) SupportName(11f, BLUE) else T(m.senderName, 11f, 700, CMUTED)
-        }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (own) Arrangement.Start else Arrangement.End, verticalAlignment = Alignment.Bottom) {
+        if (own) { ChatAvatar(m); Spacer(Modifier.width(6.dp)) }
         Column(
-            Modifier.widthIn(max = 290.dp).background(bg, bubbleShape).then(if (own || support) Modifier else Modifier.border(1.dp, Color(0xFFEDE9EE), bubbleShape)).padding(horizontal = 12.dp, vertical = 8.dp)
+            Modifier.widthIn(max = 260.dp).background(bg, bubbleShape).then(if (own || support) Modifier else Modifier.border(1.dp, Color(0xFFEDE9EE), bubbleShape)).padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
+            // the sender's name lives inside the bubble, like WhatsApp groups
+            if (support) SupportName(11.5f, BLUE) else T(m.senderName, 11.5f, 800, if (own) Color.White.copy(alpha = 0.92f) else CPINK, Modifier.padding(bottom = 2.dp), maxLines = 1)
             when (m.kind) {
                 "image" -> AsyncImage(m.uri, null, Modifier.size(210.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
                 "voice" -> VoiceBubble(m, if (own) Color.White else CPINK)
@@ -472,6 +478,19 @@ private fun MessageRow(m: Msg, viewerId: Int) {
                 }
             }
         }
+        if (!own) { Spacer(Modifier.width(6.dp)); ChatAvatar(m) }
+    }
+}
+
+/** support: shield with the blue verification badge; customers: the first letter of their name */
+@Composable
+private fun ChatAvatar(m: Msg) {
+    if (m.role == "support") Box(Modifier.size(36.dp)) {
+        Box(Modifier.size(34.dp).background(Color(0xFFE8F4FE), CircleShape).border(1.dp, Color(0xFFBFDBFE), CircleShape), contentAlignment = Alignment.Center) { Lucide("shield-check", 18.dp, BLUE) }
+        Lucide("badge-check", 15.dp, BLUE, Modifier.align(Alignment.BottomEnd).background(Color.White, CircleShape), fill = BLUE.copy(alpha = 0.15f))
+    }
+    else Box(Modifier.size(34.dp).background(cssGrad(GDir.BR, CPINK, CPINK2), CircleShape), contentAlignment = Alignment.Center) {
+        T(m.senderName.trim().take(1).uppercase().ifEmpty { "؟" }, 15f, 800, Color.White)
     }
 }
 

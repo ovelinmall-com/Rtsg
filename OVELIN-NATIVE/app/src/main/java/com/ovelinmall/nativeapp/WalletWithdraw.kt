@@ -69,7 +69,7 @@ fun WithdrawPanel() {
     var busy by remember { mutableStateOf(false) }
     val available = WalletConfig.referral?.optString("available")?.toDoubleOrNull()
     val min = WalletConfig.minWithdraw?.let { maxOf(1.0, it) }
-    fun usd(v: Double?) = v?.let { "$" + String.format(java.util.Locale.US, "%,.2f", it) } ?: "—"
+    fun usd(v: Double?) = v?.let { Sdg.withUnit(it) } ?: "—"
     var step by rememberSaveable { mutableStateOf(1) }
     var method by rememberSaveable { mutableStateOf("") }
     var phone by rememberSaveable { mutableStateOf("") }
@@ -94,7 +94,7 @@ fun WithdrawPanel() {
                     }
                 }
             }
-            T("الحد الأدنى للسحب ${usd(min)} USD • يُسمح فقط بسحب رصيد الإحالة", 10f, 400, Color(0xCCDB2777), Modifier.fillMaxWidth(), align = TextAlign.Center)
+            T("الحد الأدنى للسحب ${usd(min)} • يُسمح فقط بسحب رصيد الإحالة", 10f, 400, Color(0xCCDB2777), Modifier.fillMaxWidth(), align = TextAlign.Center)
         }
         Column(Modifier.whiteCard(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when (step) {
@@ -142,8 +142,8 @@ fun WithdrawPanel() {
                 }
                 else -> {
                     StepHead("الخطوة 3 من 3 — المبلغ والتأكيد") { step = 2; error = null }
-                    Field("المبلغ — الحد الأدنى ${usd(min)} USD", amount, "") { v -> if (v.all { it.isDigit() || it == '.' }) amount = v }
-                    val value = amount.toDoubleOrNull() ?: 0.0
+                    Field("المبلغ — الحد الأدنى ${usd(min)}", amount, "") { v -> if (v.all { it.isDigit() || it == '.' }) amount = v }
+                    val value = Sdg.toUsd(amount.toDoubleOrNull() ?: 0.0)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         T("المتاح: ${usd(available)}", 10f, 400, P700.copy(alpha = 0.8f))
                     }

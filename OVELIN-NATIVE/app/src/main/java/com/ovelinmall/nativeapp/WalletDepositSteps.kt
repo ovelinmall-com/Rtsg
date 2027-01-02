@@ -135,7 +135,7 @@ fun DepositStepTwo(method: String, icon: String, badge: String, gradient: List<C
                     T("سيصبح رصيدك", 14f, 900, Color(0xFF1E293B))
                 }
                 // الرصيد الحالي 0 إلى أن يتم الربط
-                Box(Modifier.background(Color.White, RoundedCornerShape(12.dp)).border(1.dp, R100, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp)) { T(dollars(usd), 14f, 900, Color(0xFF991B1B)) }
+                Box(Modifier.background(Color.White, RoundedCornerShape(12.dp)).border(1.dp, R100, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp)) { T(if (binance) dollars(usd) else Sdg.withUnit(usd), 14f, 900, Color(0xFF991B1B)) }
             }
         }
         if (!binance) {
@@ -143,10 +143,6 @@ fun DepositStepTwo(method: String, icon: String, badge: String, gradient: List<C
                 Column(Modifier.weight(1f)) {
                     T("الحد الأدنى للشحن العادي", 10f, 700, Color(0xFF64748B))
                     T("٠ جنيه سوداني", 16f, 900, Color(0xFF881337))
-                }
-                Column(Modifier.background(Color.White, RoundedCornerShape(12.dp)).border(1.dp, Color(0xFFFFE4E6), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    T("سعر الصرف المعتمد", 9f, 600, Color(0xFF64748B))
-                    T("\u20661 USD = " + (WalletConfig.rate?.toLong() ?: "—") + " SDG\u2069", 12f, 900, Color(0xFF9F1239))
                 }
             }
         }
@@ -178,7 +174,7 @@ fun DepositStepThree(method: String, icon: String, amount: String, onBack: () ->
                     T("اسم الحساب: " + (WalletConfig.accounts?.get(WalletConfig.methodId(icon))?.name ?: "—"), 10f, 600, Color(0xFF475569))
                     T(WalletConfig.accounts?.get(WalletConfig.methodId(icon))?.number ?: "—", 11f, 400, R700)
                 }
-                T(dollars(usdAmount(amount, icon == "binance")) + " USD", 24f, 400, R900)
+                T(if (icon == "binance") dollars(usdAmount(amount, true)) + " USD" else Sdg.withUnit(usdAmount(amount, false)), 24f, 400, R900)
             }
         }
         T("صورة الإيصال", 14f, 900, R900)

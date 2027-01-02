@@ -50,7 +50,7 @@ fun AdminCodesScreen(pubg: Boolean, onNavigate: (String) -> Unit) {
                 Box(Modifier.size(48.dp).background(cssGrad(GDir.BR, c(0xEC4899), c(0xE11D48)), r12), contentAlignment = Alignment.Center) { T("—", 16f, 900, Color.White) }
                 Column(Modifier.weight(1f)) {
                     T("—", 14f, 700, c(0x831843), maxLines = 1)
-                    T("— • — • $— USD", 11f, 400, c(0xDB2777), maxLines = 1)
+                    T("— • — • — ج.س", 11f, 400, c(0xDB2777), maxLines = 1)
                 }
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Pill("0 متوفر", 0xD1FAE5, 0x047857)

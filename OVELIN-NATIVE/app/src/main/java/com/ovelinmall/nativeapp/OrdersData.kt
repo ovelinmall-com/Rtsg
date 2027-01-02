@@ -73,8 +73,8 @@ fun BuyButton(productId: Int, price: Double, target: String, notes: String, onNa
     LaunchedEffect(signedIn) {
         if (signedIn) runCatching { balance = JSONObject(Session.get("/api/wallet")).str("balance") }
     }
-    val money = "$" + String.format(java.util.Locale.US, "%,.2f", price)
-    PurchaseButton(if (!signedIn) "سجّل الدخول للطلب" else if (busy) "جارٍ..." else "اطلب • $money USD") {
+    val money = Sdg.fmt(price)
+    PurchaseButton(if (!signedIn) "سجّل الدخول للطلب" else if (busy) "جارٍ..." else "اطلب • $money ج.س") {
         when {
             !signedIn -> onNavigate("/login")
             busy -> Unit
@@ -92,5 +92,5 @@ fun BuyButton(productId: Int, price: Double, target: String, notes: String, onNa
         }
     }
     error?.let { T(it, 12f, 700, androidx.compose.ui.graphics.Color(0xFFDC2626)) }
-    if (signedIn) T("سيتم خصم المبلغ من رصيدك. رصيدك: $" + (balance ?: "—"), 11f, 400, androidx.compose.ui.graphics.Color(0xFF8A5C73))
+    if (signedIn) T("سيتم خصم المبلغ من رصيدك. رصيدك: " + (balance?.let { Sdg.str(it.toString()) } ?: "—"), 11f, 400, androidx.compose.ui.graphics.Color(0xFF8A5C73))
 }

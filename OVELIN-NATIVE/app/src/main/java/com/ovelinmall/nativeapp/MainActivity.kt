@@ -34,7 +34,7 @@ class MainActivity : ComponentActivity() {
         window.statusBarColor = Th.RubyDark.toArgb()
         WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
         setContent {
-            androidx.compose.runtime.LaunchedEffect(Unit) { Session.refresh() }
+            androidx.compose.runtime.LaunchedEffect(Unit) { Session.refresh(); Sdg.load() }
             val d = LocalDensity.current
             // Site is RTL (lang=ar) and its px text does not follow the system font scale
             CompositionLocalProvider(

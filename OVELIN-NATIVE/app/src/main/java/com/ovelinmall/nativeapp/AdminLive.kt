@@ -82,7 +82,7 @@ fun AdminOrdersLive() = LiveList("الطلبات", "/api/admin/orders", listOf("
     T("#$id • @${o.optString("username")}", 13f, 800, Ink)
     T(o.optString("productName"), 13f, 700, Ink)
     T("الهدف: " + o.optString("targetInfo"), 11f, 400, Muted)
-    T("$" + o.optString("finalPrice") + " • " + status, 12f, 700, Pink)
+    T(Sdg.str(o.optString("finalPrice")) + " • " + status, 12f, 700, Pink)
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         for (s in listOf("pending", "processing", "completed", "cancelled", "rejected")) if (s != status) {
             val refunds = s == "cancelled" || s == "rejected"
@@ -105,7 +105,7 @@ fun AdminUsersLive() = LiveList("المستخدمون", "/api/admin/users", list
     val blocked = u.optBoolean("isBlocked")
     T("@" + u.optString("username") + " • ID " + u.optString("displayId"), 13f, 800, Ink)
     T(u.optString("email"), 11f, 400, Muted)
-    T("الرصيد: $$current • الصرف: $" + u.optString("totalSpent"), 12f, 700, Pink)
+    T("الرصيد: ${Sdg.str(current)} • الصرف: " + Sdg.str(u.optString("totalSpent")), 12f, 700, Pink)
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Chip("تعديل المحفظة") { editing = !editing; value = current; confirm = false }
         Chip(if (confirm && !editing) "تأكيد" else if (blocked) "فك التجميد" else "تجميد الحساب", Red, !busy) {
@@ -114,13 +114,13 @@ fun AdminUsersLive() = LiveList("المستخدمون", "/api/admin/users", list
         }
     }
     if (editing) {
-        Entry(value, "الرصيد الجديد (USD)") { value = it; confirm = false }
+        Entry(value, "الرصيد الجديد (ج.س)") { value = it; confirm = false }
         val amount = value.toDoubleOrNull()
         val valid = amount != null && amount.isFinite() && amount >= 0
         // the server replaces the balance, it does not add to it
-        Chip(if (confirm) "تأكيد: الرصيد سيصبح $$value بدل $$current" else "حفظ", enabled = valid && !busy) {
+        Chip(if (confirm) "تأكيد: الرصيد سيصبح $value ج.س بدل ${Sdg.str(current)}" else "حفظ", enabled = valid && !busy) {
             if (!confirm) confirm = true
-            else { confirm = false; editing = false; act { Session.patch("/api/admin/users/$id", JSONObject().put("balance", value.trim())) } }
+            else { confirm = false; editing = false; act { Session.patch("/api/admin/users/$id", JSONObject().put("balance", Sdg.usdStr(value))) } }
         }
     }
 }
@@ -133,17 +133,17 @@ fun AdminProductsLive() = LiveList("المنتجات", "/api/admin/products", li
     var price by remember { mutableStateOf("") }
     val active = p.optBoolean("active", true)
     T(p.optString("name"), 13f, 800, Ink)
-    T(p.optString("platform") + " • $" + p.optString("price") + " • " + if (active) "نشط" else "موقوف", 11f, 700, Muted)
+    T(p.optString("platform") + " • " + Sdg.str(p.optString("price")) + " • " + if (active) "نشط" else "موقوف", 11f, 700, Muted)
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Chip("✎ السعر (USD)") { editing = !editing; price = p.optString("price") }
+        Chip("✎ السعر (ج.س)") { editing = !editing; price = Sdg.editText(p.optString("price").toDoubleOrNull()) }
         Chip(if (active) "إيقاف" else "تفعيل", Red, !busy) { act { Session.patch("/api/admin/products/$id", JSONObject().put("active", !active)) } }
     }
     if (editing) {
-        Entry(price, "السعر بالدولار") { price = it }
+        Entry(price, "السعر بالجنيه السوداني") { price = it }
         val v = price.toDoubleOrNull()
         Chip("حفظ", enabled = v != null && v.isFinite() && v > 0 && !busy) {
             editing = false
-            act { Session.patch("/api/admin/products/$id", JSONObject().put("price", price.trim())) }
+            act { Session.patch("/api/admin/products/$id", JSONObject().put("price", Sdg.usdStr(price))) }
         }
     }
 }

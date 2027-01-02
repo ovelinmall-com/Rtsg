@@ -61,7 +61,7 @@ private val Glow = Color(0xFFDB2777) // rgba(219,39,119,…)
 
 /** U+200F keeps the same right-to-left base direction as the page */
 private fun rtl(s: String) = "\u200F$s"
-private fun price(v: Double) = rtl(money(v) + " USD")
+private fun price(v: Double) = rtl(money(v) + " ج.س")
 
 /** ring-N: a solid outline drawn outside the box */
 private fun Modifier.ring(color: Color, width: Float, corner: Float): Modifier = drawBehind {

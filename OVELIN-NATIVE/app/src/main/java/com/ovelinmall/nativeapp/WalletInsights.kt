@@ -43,8 +43,8 @@ internal fun Money(amount: Double, size: Float, weight: Int, color: Color, modif
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             if (sign.isNotEmpty()) T(sign, size, weight, color, Modifier.alignByBaseline())
-            T("$" + String.format(Locale.US, "%,.2f", amount), size, weight, color, Modifier.alignByBaseline())
-            T("USD", 9f, weight, color.copy(alpha = 0.75f), Modifier.alignByBaseline())
+            T(Sdg.fmt(amount), size, weight, color, Modifier.alignByBaseline())
+            T("ج.س", 9f, weight, color.copy(alpha = 0.75f), Modifier.alignByBaseline())
         }
     }
 }

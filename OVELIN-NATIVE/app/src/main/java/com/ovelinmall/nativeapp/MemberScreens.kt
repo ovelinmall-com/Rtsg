@@ -110,7 +110,7 @@ fun PrizesScreen(onNavigate: (String) -> Unit, onBack: () -> Unit) = Shell(onNav
         val gold = cssGrad(GDir.BR, Color(0xFFFBBF24), Color(0xFFEC4899), Color(0xFFE11D48))
         Column(Modifier.fillMaxWidth().background(gold, RoundedCornerShape(24.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { T("🎁 OVELIN MALL", 18f, 800, Color.White); LivePill() }
-            T("كل \$$spend إنفاق = تذكرة سحب مجانية. عضو PRIME = تذاكر مضاعفة!", 12f, 400, Color.White)
+            T("كل ${Sdg.withUnit(spend.toDoubleOrNull() ?: 0.0)} إنفاق = تذكرة سحب مجانية. عضو PRIME = تذاكر مضاعفة!", 12f, 400, Color.White)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for ((label, v) in listOf("تذاكري" to "0", "سحوبات نشطة" to draws.length().toString()))
                     Column(Modifier.weight(1f).background(Color(0x26FFFFFF), RoundedCornerShape(16.dp)).padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -128,7 +128,7 @@ fun PrizesScreen(onNavigate: (String) -> Unit, onBack: () -> Unit) = Shell(onNav
             Column(Modifier.fillMaxWidth().background(gold, RoundedCornerShape(24.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row {
                     Column(Modifier.weight(1f)) { T(d.optString("title"), 18f, 800, Color.White); T(d.optString("description"), 11f, 400, Color.White, maxLines = 2) }
-                    Column(horizontalAlignment = Alignment.End) { T("القيمة", 10f, 400, Color.White); T(String.format(java.util.Locale.US, "$%.2f USD", d.optString("prizeValue").toDoubleOrNull() ?: 0.0), 14f, 800, Color.White) }
+                    Column(horizontalAlignment = Alignment.End) { T("القيمة", 10f, 400, Color.White); T(Sdg.withUnit(d.optString("prizeValue").toDoubleOrNull() ?: 0.0), 14f, 800, Color.White) }
                 }
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                     for (s in listOf("🕒 $left", "🎟 ${d.optInt("totalTickets")} تذكرة", "👑 ${d.optInt("totalParticipants")} مشارك"))

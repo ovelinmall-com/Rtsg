@@ -248,7 +248,7 @@ private fun DirectCodesTab(mode: String) {
                                 Btn("إلغاء", c(0xF4F4F5), c(0x3F3F46)) { editing = null }
                             }
                         } else T(p.name, 14f, 700, c(0x1F2937))
-                        T("\$${"%.2f".format(java.util.Locale.US, p.price)} USD", 14f, 900, c(0xDB2777))
+                        T(Sdg.withUnit(p.price), 14f, 900, c(0xDB2777))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (p.codes.isNotEmpty()) Chip("${p.codes.size} كود متاح", 0xD1FAE5, 0x047857) else Chip("0 كود متاح", 0xFEE2E2, 0xB91C1C)
                             if (p.active) Chip("مفعّل", 0xDBEAFE, 0x1D4ED8) else Chip("موقوف", 0xF4F4F5, 0x71717A)
@@ -356,7 +356,7 @@ private fun PricingTab(g: List<String>) {
                             }
                         } else T(p.name, 14f, 700, c(0x1F2937))
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            T("\$${"%.2f".format(java.util.Locale.US, p.price)} USD", 14f, 900, col(10))
+                            T(Sdg.withUnit(p.price), 14f, 900, col(10))
                             if (p.active) Chip("مفعّل", 0xDBEAFE, 0x1D4ED8) else Chip("موقوف", 0xF4F4F5, 0x71717A)
                         }
                     }

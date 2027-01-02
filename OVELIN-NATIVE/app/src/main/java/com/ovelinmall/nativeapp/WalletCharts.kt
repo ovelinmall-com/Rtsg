@@ -45,9 +45,9 @@ fun CurrencyTicker(t: Ticker?) {
     if (t == null) return
     val items = listOf(
         listOf("USDT/SAR", String.format(Locale.US, "%.2f", t.usdtSar), "dollar-sign") to c(0x059669),
-        listOf("USDT/USD", "$" + String.format(Locale.US, "%.2f", t.usdtUsd), "dollar-sign") to c(0x059669),
-        listOf("BTC/USD", "$" + String.format(Locale.US, "%,d", t.btcUsd.roundToLong()), "bitcoin") to c(0xD97706),
-        listOf("ETH/USD", "$" + String.format(Locale.US, "%,d", t.ethUsd.roundToLong()), "bitcoin") to c(0x4F46E5)
+        listOf("USDT/ج.س", Sdg.fmt(t.usdtUsd), "dollar-sign") to c(0x059669),
+        listOf("BTC/ج.س", Sdg.fmt(t.btcUsd), "bitcoin") to c(0xD97706),
+        listOf("ETH/ج.س", Sdg.fmt(t.ethUsd), "bitcoin") to c(0x4F46E5)
     )
     val s = RoundedCornerShape(24.dp)
     Column(Modifier.fillMaxWidth().cssShadow(20f, 40f, -8f, Color(0x0F000000), 24f).background(Color.White, s).border(2.dp, Color(0x8CC8C8C8), s)) {
@@ -171,7 +171,7 @@ fun StatementResult(d: StatementData, from: String, to: String) {
 
 private fun printStatement(context: Context, d: StatementData, from: String, to: String): WebView {
     fun esc(v: String) = v.replace("&", "&amp;").replace("<", "&lt;")
-    fun money(v: Double) = "<strong>$${num(v)} USD</strong>"
+    fun money(v: Double) = "<strong>${Sdg.withUnit(v)}</strong>"
     val rows = d.rows.joinToString("") {
         "<tr><td>${esc(it.date)}</td><td>${esc(it.type)}</td><td>${esc(it.status)}</td><td style=\"text-align:left; color:${if (it.amount >= 0) "#059669" else "#dc2626"}\">${if (it.amount < 0) "−" else "+"}${money(abs(it.amount))}</td><td>${esc(it.description)}</td></tr>"
     }.ifEmpty { "<tr><td colspan=\"5\" style=\"text-align:center;color:#9ca3af;padding:24px\">لا معاملات في هذه الفترة</td></tr>" }

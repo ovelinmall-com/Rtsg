@@ -55,7 +55,7 @@ fun AdminStatusRow() {
 fun AdminGiftRow() = Row(Modifier.fancy(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     Column(Modifier.weight(1f)) {
         T("\u2066—\u2069", 12f, 700, c(0x831843), maxLines = 1)
-        T("$— • غير مستخدم", 10f, 400, Muted, Modifier.padding(top = 2.dp))
+        T("— ج.س • غير مستخدم", 10f, 400, Muted, Modifier.padding(top = 2.dp))
     }
     Btn("trash-2")
 }

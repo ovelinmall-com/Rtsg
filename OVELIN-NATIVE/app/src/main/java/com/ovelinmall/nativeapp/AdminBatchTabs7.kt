@@ -80,7 +80,7 @@ private fun Chips(labels: List<String>) {
 private fun Users() {
     Box24 {
         Title("⚡ شحن رصيد بالـ ID")
-        Entry("ID المستخدم (8 أرقام)"); Entry("المبلغ USD"); Entry("ملاحظة (اختياري)")
+        Entry("ID المستخدم (8 أرقام)"); Entry("المبلغ ج.س"); Entry("ملاحظة (اختياري)")
         Go("شحن الرصيد")
     }
     Box24 { T("مستخدم نشط الآن — 0", 14f, 700, c(0x15803D)) }
@@ -108,7 +108,7 @@ private fun Products() {
     if (form) Box24 {
         Entry("مثال: instagram أو pubg"); Entry("مثال: نتفليكس بريميوم - شهر"); Entry("مثال: اشتراك نتفليكس مشاركة عائلية", lines = 2)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Entry("السعر (USD)", Modifier.weight(1f)); Entry("السعر القديم", Modifier.weight(1f))
+            Entry("السعر (ج.س)", Modifier.weight(1f)); Entry("السعر القديم", Modifier.weight(1f))
         }
         Entry("مثال: 1000"); Entry("مثال: 1-2 ساعة"); Entry("شارة تظهر على الكرت")
         Go("إنشاء المنتج")

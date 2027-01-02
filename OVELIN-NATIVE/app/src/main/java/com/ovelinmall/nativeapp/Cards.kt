@@ -58,6 +58,7 @@ private val DropShadowSm = Shadow(Color.Black.copy(alpha = 0.1f), Offset(0f, 1f)
 fun StoreCard(
     title: String, hint: String, modifier: Modifier = Modifier,
     inMaintenance: Boolean = false, compact: Boolean = false, onClick: () -> Unit,
+    from: String? = null,
     art: @Composable BoxScope.() -> Unit
 ) {
     var liked by remember { mutableStateOf(false) }
@@ -104,7 +105,7 @@ fun StoreCard(
             Spacer(Modifier.height(if (compact) 8.dp else 12.dp))
             T("يبدأ من", 10f, 500, Th.OnSurfaceMuted)
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                T("0,000", if (compact) 17f else 20f, 800, Th.Pink)   // TODO: ربط السعر بالسيرفر
+                T(from ?: "0,000", if (compact) 17f else 20f, 800, Th.Pink)   // TODO: ربط السعر بالسيرفر
                 T("ج.س.", 10.5f, 500, Th.OnSurfaceMuted, Modifier.padding(bottom = 3.dp))
             }
         }
@@ -117,7 +118,7 @@ fun ServiceCard(item: ServiceItem, tag: String, tagIcon: String, inMaintenance: 
     var showModal by remember { mutableStateOf(false) }
     StoreCard(item.name, item.hint, Modifier.fillMaxWidth(), inMaintenance, false, {
         if (inMaintenance) showModal = true else onNavigate(item.href)
-    }) {
+    }, from = SubCatalog.get(item.slug)?.plans?.map { if (it.price > 0.0) it.price else it.official }?.filter { it > 0.0 }?.minOrNull()?.let { Sdg.fmt(it) }) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val w = maxWidth
             if (item.bgImage != null) {

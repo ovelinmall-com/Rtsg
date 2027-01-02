@@ -92,9 +92,9 @@ fun SubPackagesScreen(platform: String, onNavigate: (String) -> Unit) {
                             }
                             Box(Modifier.width(1.dp).height(56.dp).background(Color(0xFFFCE7F3)))
                             Column(Modifier.widthIn(min = 56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                if (p.oldPrice != null && p.oldPrice > p.price) Text10Strike("$" + whole(p.oldPrice))
-                                T("$" + whole(p.price), 24f, 900, Color(0xFFBE185D), lh = 1f)
-                                T("USD", 9f, 700, PINK_TEXT, Modifier.padding(bottom = 8.dp))
+                                if (p.oldPrice != null && p.oldPrice > p.price) Text10Strike(Sdg.fmt(p.oldPrice))
+                                T(Sdg.fmt(p.price), 22f, 900, Color(0xFFBE185D), lh = 1f)
+                                T("ج.س", 9f, 700, PINK_TEXT, Modifier.padding(bottom = 8.dp))
                                 T("اشتراك", 11f, 700, Color.White, Modifier.background(cssGrad(GDir.BR, PINK_TEXT, Color(0xFFE11D48)), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 6.dp))
                             }
                         }
@@ -156,10 +156,10 @@ fun SubDetailScreen(id: Int, onNavigate: (String) -> Unit, onBack: () -> Unit) {
                         T("(${p.ratings} تقييم)", 12f, 400, Color(0x99FFFFFF))
                     }
                     Row(Modifier.padding(top = 20.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        T("$" + sdg(p.price), 48f, 900, Color.White, lh = 1f)
-                        T("USD", 20f, 700, Color(0xCCFFFFFF))
+                        T(Sdg.fmt(p.price), 40f, 900, Color.White, lh = 1f)
+                        T("ج.س", 20f, 700, Color(0xCCFFFFFF))
                         p.oldPrice?.let {
-                            androidx.compose.foundation.text.BasicText("$" + sdg(it), style = tstyle(16f, 400, Color(0x8CFFFFFF), 1.4f, TextAlign.Center, 0f, false, null, null)
+                            androidx.compose.foundation.text.BasicText(Sdg.fmt(it), style = tstyle(16f, 400, Color(0x8CFFFFFF), 1.4f, TextAlign.Center, 0f, false, null, null)
                                 .copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough))
                         }
                     }

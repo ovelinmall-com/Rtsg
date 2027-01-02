@@ -22,7 +22,7 @@ data class WalletData(
     val referralBalance: Double = 0.0, val pendingCount: Int = 0, val updatedAt: String = "—", val vipTier: String? = null
 )
 
-private fun usd(v: Double) = "$" + String.format(Locale.US, "%,.2f", v)
+private fun usd(v: Double) = Sdg.fmt(v)
 
 /** pages/wallet.tsx */
 @Composable
@@ -92,7 +92,7 @@ private fun white(a: Float) = Color.White.copy(alpha = a)
 fun BalanceCard(w: WalletData, onRefresh: () -> Unit) {
     var hidden by remember { mutableStateOf(false) }
     val spent = if (w.totalDeposits > 0) minOf(100.0, w.totalSpent / w.totalDeposits * 100).toFloat() else 0f
-    fun money(v: Double) = if (hidden) "•••••• USD" else usd(v) + " USD"
+    fun money(v: Double) = if (hidden) "•••••• ج.س" else usd(v) + " ج.س"
     val shape = RoundedCornerShape(32.dp)
     Box(Modifier.fillMaxWidth().cssShadow(24f, 60f, -12f, Color(0x99F43F5E), 32f).clip(shape)) {
         AsyncImage("file:///android_asset/ovelin-bag.jpg", null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
@@ -127,8 +127,8 @@ fun BalanceCard(w: WalletData, onRefresh: () -> Unit) {
                 }
             }
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                T(if (hidden) "••••••" else usd(w.balance), 48f, 600, Color.White, lh = 1.1f)
-                T("USD", 12f, 400, white(0.8f))
+                T(if (hidden) "••••••" else usd(w.balance), 36f, 600, Color.White, lh = 1.1f)
+                T("ج.س", 12f, 400, white(0.8f))
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Lucide("clock", 10.dp, white(0.5f))

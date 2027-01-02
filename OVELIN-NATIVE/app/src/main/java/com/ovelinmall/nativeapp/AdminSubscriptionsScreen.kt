@@ -56,7 +56,7 @@ fun AdminSubscriptionsScreen(onNavigate: (String) -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Stat("0", "نشط", 0x059669, 0xD1FAE5, 24f, Modifier.weight(1f))
                     Stat("0", "ملغي", 0xEF4444, 0xFEE2E2, 24f, Modifier.weight(1f))
-                    Stat("0", "إيراد نشط (USD)", 0xDB2777, 0xE4E4E7, 18f, Modifier.weight(1f))
+                    Stat("0", "إيراد نشط (ج.س)", 0xDB2777, 0xE4E4E7, 18f, Modifier.weight(1f))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     for ((v, label) in listOf("all" to "الكل", "active" to "نشط", "cancelled" to "ملغي", "expired" to "منتهي")) {
@@ -106,7 +106,7 @@ private fun PlanCard(onEdit: () -> Unit) {
             T("—", 14f, 800, c(0x831843), lh = 1.25f)
             T("—", 11f, 500, c(0xDB2777))
             Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for ((t, fg, line) in listOf(Triple("$— USD", 0xBE185DL, 0xFBCFE8L), Triple("كل — يوم", 0xBE123CL, 0xFECDD3L))) {
+                for ((t, fg, line) in listOf(Triple("— ج.س", 0xBE185DL, 0xFBCFE8L), Triple("كل — يوم", 0xBE123CL, 0xFECDD3L))) {
                     T(t, 10f, 700, c(fg), Modifier.line(Color.White, line, CircleShape).padding(horizontal = 8.dp, vertical = 2.dp))
                 }
             }
@@ -139,7 +139,7 @@ private fun PlanForm(editing: Boolean) {
         Field(v, "name", null, "اسم الخطة (مثال: شهر واحد)")
         Field(v, "desc", null, "وصف (اختياري)")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.weight(1f)) { Field(v, "price", "السعر (USD)", "9.99") }
+            Box(Modifier.weight(1f)) { Field(v, "price", "السعر (ج.س)", "9.99") }
             Box(Modifier.weight(1f)) { Field(v, "days", "المدة (يوم)", "30") }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

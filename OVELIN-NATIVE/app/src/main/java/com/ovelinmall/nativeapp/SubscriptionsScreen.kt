@@ -51,7 +51,7 @@ fun SubscriptionsScreen(onNavigate: (String) -> Unit) {
                             T(p.product, 12f, 400, Color(0xFF71717A))
                             T("كل ${p.days} يوم", 12f, 400, Color(0xFFDB2777))
                         }
-                        T("$" + String.format(java.util.Locale.US, "%.2f", p.price) + " USD", 16f, 700, Color(0xFFDB2777))
+                        T(Sdg.withUnit(p.price), 16f, 700, Color(0xFFDB2777))
                     }
                     if (p.description.isNotEmpty()) T(p.description, 12f, 400, Color(0xFF52525B), Modifier.padding(top = 8.dp))
                     BasicTextField(target, { target = it }, Modifier.padding(top = 12.dp).fillMaxWidth(), singleLine = true,

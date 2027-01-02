@@ -64,10 +64,10 @@ fun SubMarketScreen(slug: String, onNavigate: (String) -> Unit) {
                     Row(Modifier.padding(top = 16.dp).fillMaxWidth().border(1.dp, Color(0xFFFECACA), RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(Modifier.weight(1f)) {
-                            T("${pl.name} — ${pick.name}", 14f, 800, SM_INK, maxLines = 2)
+                            T("${pl.name} — ${pick.label}", 14f, 800, SM_INK, maxLines = 2)
                             T(smDuration(pick.months), 11f, 600, Color(0xFF6B7280))
                         }
-                        T(if (pick.price <= 0.0) "حسب الطلب" else "$" + fmtMoney(pick.price) + " USD", 18f, 900, SM_RED)
+                        T(if (pick.price <= 0.0) "حسب الطلب" else Sdg.withUnit(pick.price), 18f, 900, SM_RED)
                     }
                     Row(
                         Modifier.padding(top = 12.dp).fillMaxWidth().alpha(if (busy) 0.6f else 1f).pressable(0.97f) {
@@ -113,13 +113,13 @@ private fun SmPlanCell(p: SubPlan, on: Boolean, modifier: Modifier, onClick: () 
                 Lucide(p.icon, 17.dp, Color.White)
             }
             Spacer(Modifier.height(6.dp))
-            T(p.name, 11f, 900, if (on) SM_RED else SM_INK, align = TextAlign.Center, lh = 1.2f, maxLines = 2)
+            T(p.label, 11f, 900, if (on) SM_RED else SM_INK, align = TextAlign.Center, lh = 1.2f, maxLines = 2)
             Spacer(Modifier.height(5.dp))
             T(if (p.months <= 0) "باقة" else if (p.months == 1) "شهر" else if (p.months == 12) "سنة" else if (p.months == 24) "سنتان" else "${p.months} أشهر", 9f, 700, SM_RED_DARK,
                 Modifier.background(Color(0xFFFEE2E2), CircleShape).padding(horizontal = 8.dp, vertical = 1.dp))
             Spacer(Modifier.height(5.dp))
             if (p.price <= 0.0) T("حسب الطلب", 12f, 900, SM_RED, lh = 1.1f)
-            else T("$" + fmtMoney(p.price), 16f, 900, SM_RED, lh = 1.1f)
+            else T(Sdg.withUnit(p.price), 12.5f, 900, SM_RED, lh = 1.1f, maxLines = 1)
         }
         if (p.best) T("★", 9f, 900, Color.White, Modifier.align(AbsoluteAlignment.TopRight).padding(5.dp)
             .background(cssGrad(GDir.R, Color(0xFFEF4444), Color(0xFFBE185D)), CircleShape).padding(horizontal = 8.dp, vertical = 2.dp))

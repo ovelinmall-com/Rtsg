@@ -151,7 +151,7 @@ fun AdminAnalyticsScreen(onNavigate: (String) -> Unit) = Page("📊 التحلي
     val stats = listOf(
         Triple("أحداث 24س", "0", 0xFFF472B6 to 0xFFDB2777), Triple("جلسات 24س", "0", 0xFFF472B6 to 0xFFDB2777),
         Triple("مستخدمين جدد", "0", 0xFFF472B6 to 0xFFDB2777), Triple("طلبات 24س", "0", 0xFFFB7185 to 0xFFE11D48),
-        Triple("إيرادات 24س", "0.00$", 0xFFEC4899 to 0xFFEC4899), Triple("طلبات معلقة", "0", 0xFFFACC15 to 0xFFF97316),
+        Triple("إيرادات 24س", "0 ج.س", 0xFFEC4899 to 0xFFEC4899), Triple("طلبات معلقة", "0", 0xFFFACC15 to 0xFFF97316),
         Triple("إيداعات معلقة", "0", 0xFF60A5FA to 0xFF06B6D4), Triple("تذاكر مفتوحة", "0", 0xFF4ADE80 to 0xFF10B981)
     )
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

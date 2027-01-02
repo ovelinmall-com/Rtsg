@@ -64,7 +64,7 @@ fun AccountScreen(onNavigate: (String) -> Unit, username: String = "—", referr
                 Earnings(d)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Kpi("users", "${d.totalReferrals}", "إجمالي الإحالات", P600, P100, P900, Modifier.weight(1f))
-                    Kpi("trending-up", "${money(d.totalEarned)} USD", "إجمالي الأرباح", R600, c(0xFFE4E6), c(0xBE123C), Modifier.weight(1f))
+                    Kpi("trending-up", "${money(d.totalEarned)} ج.س", "إجمالي الأرباح", R600, c(0xFFE4E6), c(0xBE123C), Modifier.weight(1f))
                 }
                 Section("history", "آخر العمولات") { if (d.commissions.isEmpty()) Empty("لم تربح أي عمولة بعد. شارك رابطك لتبدأ الربح فوراً!") else CommissionRows(d.commissions) }
                 Section("gift", "أصدقائي", live = false) { if (d.friends.isEmpty()) Empty("لم يسجل أي صديق بعد. شارك رابطك الآن!") else FriendRows(d.friends) }
@@ -203,7 +203,7 @@ private fun Referral(code: String, bonus: Double, enabled: Boolean) {
     fun copy() { clipboard.setText(AnnotatedString(link)); copied = true }
     Column(Modifier.fillMaxWidth().background(cssGrad(GDir.BR, P500, P600, c(0xBE123C)), r24).padding(24.dp)) {
         if (bonus > 0 && enabled) Box(Modifier.padding(bottom = 8.dp).background(Color(0x40FACC15), CircleShape).border(1.dp, Color(0x66FDE047), CircleShape).padding(horizontal = 12.dp, vertical = 4.dp)) {
-            T("🎁 مكافأة التسجيل ${money(bonus)} USD", 12f, 800, c(0xFEF9C3))
+            T("🎁 مكافأة التسجيل ${money(bonus)} ج.س", 12f, 800, c(0xFEF9C3))
         }
         if (!enabled) Row(Modifier.padding(bottom = 12.dp).fillMaxWidth().background(Color(0x66DC2626), r16).border(1.dp, Color(0x99F87171), r16).padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Lucide("alert-circle", 16.dp, c(0xFECACA))
@@ -258,7 +258,7 @@ private fun Earnings(d: AccountData) = Section("bar-chart-3", "أرباحي") {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for ((i, k) in listOf("هذا الشهر", "الشهر الماضي", "إجمالي").withIndex()) Column(
             Modifier.weight(1f).background(cssGrad(GDir.BR, Color.White, if (i == 1) c(0xFFE4E6) else P100), r16).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            T(k, 10f, 400, P700); T(money(listOf(d.thisMonth, d.lastMonth, d.allTime)[i]), 16f, 900, P900); T("USD", 10f, 900, P900)
+            T(k, 10f, 400, P700); T(money(listOf(d.thisMonth, d.lastMonth, d.allTime)[i]), 16f, 900, P900); T("ج.س", 10f, 900, P900)
         }
     }
     MonthlyBars(d.monthly)

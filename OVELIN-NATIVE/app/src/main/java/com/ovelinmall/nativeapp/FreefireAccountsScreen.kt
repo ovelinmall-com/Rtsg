@@ -137,8 +137,8 @@ private fun AccountCard(a: FFAccount, onClick: () -> Unit) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp)) {
             T(a.name, 16f, 700, Color(0xFF111827), maxLines = 1)
             Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                T("$" + String.format(java.util.Locale.US, "%.2f", a.price), 24f, 800, REDX)
-                T("USD", 14f, 500, Color(0xFF9CA3AF))
+                T(Sdg.fmt(a.price), 24f, 800, REDX)
+                T("ج.س", 14f, 500, Color(0xFF9CA3AF))
             }
             FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for ((icon, label) in a.tags) Row(Modifier.background(Color(0xFFFEF2F2), CircleShape).border(1.dp, Color(0xFFFECACA), CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
@@ -198,8 +198,8 @@ private fun DetailSheet(a: FFAccount, gameName: String, onBuy: () -> Unit, onSup
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             T("السعر", 11f, 500, Color(0xFF9CA3AF))
-                            T(java.text.NumberFormat.getNumberInstance(java.util.Locale.US).format(a.price), 30f, 800, REDX, lh = 1.25f)
-                            T("USD", 12f, 700, Color(0xFF9CA3AF))
+                            T(Sdg.fmt(a.price), 30f, 800, REDX, lh = 1.25f)
+                            T("ج.س", 12f, 700, Color(0xFF9CA3AF))
                         }
                     }
                     val stats = listOf(

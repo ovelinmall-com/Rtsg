@@ -100,14 +100,14 @@ fun AdminProfitResult() {
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         T("📅 من — → —", 11f, 400, Color.White.copy(alpha = 0.19f))
         T("الربح الإجمالي من الطلبات", 11f, 400, Color.White.copy(alpha = 0.25f))
-        T("$—", 28f, 900, c(0xF4C842))
+        T("— ج.س", 28f, 900, c(0xF4C842))
         Row(Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.03f), RoundedCornerShape(10.dp)).padding(horizontal = 14.dp, vertical = 8.dp)) {
             T("🤝 خصم إحالات (— إحالة)", 12f, 400, Color.White.copy(alpha = 0.31f), Modifier.weight(1f))
-            T("$—", 12f, 700, c(0xF87171))
+            T("— ج.س", 12f, 700, c(0xF87171))
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x20F4C842)))
         T("✅ صافي الربح", 12f, 700, c(0x86EFAC))
-        T("+$—", 44f, 900, c(0x22C55E))
+        T("+— ج.س", 44f, 900, c(0x22C55E))
         T("— طلب منفّذ", 11f, 400, Color.White.copy(alpha = 0.25f))
     }
 }
